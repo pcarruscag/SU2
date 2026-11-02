@@ -30,31 +30,32 @@
 #ifndef SU2_COMMON_LINEAR_ALGEBRA_GPUCOMMS_CUH
 #define SU2_COMMON_LINEAR_ALGEBRA_GPUCOMMS_CUH
 
-#include<cuda_runtime.h>
-#include<iostream>
+#include <cuda_runtime.h>
+#include <iostream>
 
-namespace KernelParameters{
+namespace KernelParameters {
 
 inline constexpr int round_up_division(const int multiple, int x) { return ((x + multiple - 1) / multiple); }
 
 static constexpr int MVP_BLOCK_SIZE = 1024;
 static constexpr int MVP_WARP_SIZE = 32;
-}
+}  // namespace KernelParameters
 /*!
-* \brief assert style function that reads return codes after intercepting CUDA API calls.
-*        It returns the result code and its location if the call is unsuccessful.
-* \param[in] code - result code of CUDA function
-* \param[in] file - name of file holding the function
-* \param[in] line - line containing the function
-*/
+ * \brief assert style function that reads return codes after intercepting CUDA API calls.
+ *        It returns the result code and its location if the call is unsuccessful.
+ * \param[in] code - result code of CUDA function
+ * \param[in] file - name of file holding the function
+ * \param[in] line - line containing the function
+ */
 
-inline void gpuAssert(cudaError_t code, const char *file, int line, bool abort=true){
-  if (code != cudaSuccess){
-     fprintf(stderr,"GPUassert: %s %s %d\n", cudaGetErrorString(code), file, line);
-     if (abort) exit(code);
+inline void gpuAssert(cudaError_t code, const char* file, int line, bool abort = true) {
+  if (code != cudaSuccess) {
+    fprintf(stderr, "GPUassert: %s %s %d\n", cudaGetErrorString(code), file, line);
+    if (abort) exit(code);
   }
 }
 
-#define gpuErrChk(ans) { gpuAssert((ans), __FILE__, __LINE__); }
+#define gpuErrChk(ans) \
+  { gpuAssert((ans), __FILE__, __LINE__); }
 
 #endif  // SU2_COMMON_LINEAR_ALGEBRA_GPUCOMMS_CUH

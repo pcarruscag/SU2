@@ -215,8 +215,8 @@ ScalarType CSysVector<ScalarType>::dotGPU(const CSysVector& other) const {
 
   const auto blocks = static_cast<unsigned int>(
       std::min<unsigned long>((nElmDomain + DOT_THREADS_PER_BLOCK - 1) / DOT_THREADS_PER_BLOCK, 1024));
-  DotKernel<ScalarType><<<blocks, DOT_THREADS_PER_BLOCK>>>(GetDevicePointer(), other.GetDevicePointer(), nElmDomain,
-                                                           d_result);
+  DotKernel<ScalarType>
+      <<<blocks, DOT_THREADS_PER_BLOCK>>>(GetDevicePointer(), other.GetDevicePointer(), nElmDomain, d_result);
 
   ScalarType local_dot = ScalarType(0);
   gpuErrChk(cudaMemcpyAsync(&local_dot, d_result, sizeof(ScalarType), cudaMemcpyDeviceToHost));
@@ -244,9 +244,10 @@ su2matrix<ScalarType> CSysVector<ScalarType>::multiDotGPU(const std::vector<CSys
                                                           const size_t m) {
   const size_t nm = n * m;
   if (nm > MULTIDOT_MAX_NM) {
-    SU2_MPI::Error("CSysVector::multiDotGPU: n*m exceeds MULTIDOT_MAX_NM, raise that constant in "
-                   "CSysVectorGPU.cu.",
-                   CURRENT_FUNCTION);
+    SU2_MPI::Error(
+        "CSysVector::multiDotGPU: n*m exceeds MULTIDOT_MAX_NM, raise that constant in "
+        "CSysVectorGPU.cu.",
+        CURRENT_FUNCTION);
   }
 
   su2matrix<ScalarType> local;
@@ -257,9 +258,10 @@ su2matrix<ScalarType> CSysVector<ScalarType>::multiDotGPU(const std::vector<CSys
   const size_t aCount = swap ? m : n;
   const size_t bCount = swap ? n : m;
   if (aCount > MULTIDOT_MAX_VEC_LARGE || bCount > MULTIDOT_MAX_VEC_SMALL) {
-    SU2_MPI::Error("CSysVector::multiDotGPU: n or m exceeds MULTIDOT_MAX_VEC_LARGE/SMALL, raise "
-                   "those constants in CSysVectorGPU.cu.",
-                   CURRENT_FUNCTION);
+    SU2_MPI::Error(
+        "CSysVector::multiDotGPU: n or m exceeds MULTIDOT_MAX_VEC_LARGE/SMALL, raise "
+        "those constants in CSysVectorGPU.cu.",
+        CURRENT_FUNCTION);
   }
 
   const size_t size = V[0].nElmDomain;
@@ -312,8 +314,8 @@ su2matrix<ScalarType> CSysVector<ScalarType>::multiDotGPU(const std::vector<CSys
     optedInSharedBytes = sharedBytes;
   }
 
-  MultiDotKernel<ScalarType><<<blocks, threadsPerBlock, sharedBytes>>>(
-      aPtrs, static_cast<unsigned int>(aCount), bPtrs, static_cast<unsigned int>(bCount), size, ws.d_D);
+  MultiDotKernel<ScalarType><<<blocks, threadsPerBlock, sharedBytes>>>(aPtrs, static_cast<unsigned int>(aCount), bPtrs,
+                                                                       static_cast<unsigned int>(bCount), size, ws.d_D);
 
   if (!swap) {
     gpuErrChk(cudaMemcpyAsync(local.data(), ws.d_D, nm * sizeof(ScalarType), cudaMemcpyDeviceToHost));
@@ -388,23 +390,23 @@ using DeviceBcgsDir = VecExpr::add_<DeviceLScaleSub<S>, Vec<S>, S>;
 
 }  // namespace
 
-#define DEVICE_EXPRESSION_SHAPES(SCALAR)                  \
-  INSTANTIATE_DEVICE_ASSIGN_EXPR(SCALAR, DeviceBcast);    \
-  INSTANTIATE_DEVICE_ASSIGN_EXPR(SCALAR, DeviceView);     \
-  INSTANTIATE_DEVICE_ASSIGN_EXPR(SCALAR, DeviceNeg);      \
-  INSTANTIATE_DEVICE_ASSIGN_EXPR(SCALAR, DeviceScale);    \
-  INSTANTIATE_DEVICE_ASSIGN_EXPR(SCALAR, DeviceLScale);   \
-  INSTANTIATE_DEVICE_ASSIGN_EXPR(SCALAR, DeviceDivScale); \
-  INSTANTIATE_DEVICE_ASSIGN_EXPR(SCALAR, DeviceScale2);   \
-  INSTANTIATE_DEVICE_ASSIGN_EXPR(SCALAR, DeviceScale3);   \
-  INSTANTIATE_DEVICE_ASSIGN_EXPR(SCALAR, DeviceScale4);   \
-  INSTANTIATE_DEVICE_ASSIGN_EXPR(SCALAR, DeviceSub);      \
+#define DEVICE_EXPRESSION_SHAPES(SCALAR)                    \
+  INSTANTIATE_DEVICE_ASSIGN_EXPR(SCALAR, DeviceBcast);      \
+  INSTANTIATE_DEVICE_ASSIGN_EXPR(SCALAR, DeviceView);       \
+  INSTANTIATE_DEVICE_ASSIGN_EXPR(SCALAR, DeviceNeg);        \
+  INSTANTIATE_DEVICE_ASSIGN_EXPR(SCALAR, DeviceScale);      \
+  INSTANTIATE_DEVICE_ASSIGN_EXPR(SCALAR, DeviceLScale);     \
+  INSTANTIATE_DEVICE_ASSIGN_EXPR(SCALAR, DeviceDivScale);   \
+  INSTANTIATE_DEVICE_ASSIGN_EXPR(SCALAR, DeviceScale2);     \
+  INSTANTIATE_DEVICE_ASSIGN_EXPR(SCALAR, DeviceScale3);     \
+  INSTANTIATE_DEVICE_ASSIGN_EXPR(SCALAR, DeviceScale4);     \
+  INSTANTIATE_DEVICE_ASSIGN_EXPR(SCALAR, DeviceSub);        \
   INSTANTIATE_DEVICE_ASSIGN_EXPR(SCALAR, DeviceLScalePlus); \
   INSTANTIATE_DEVICE_ASSIGN_EXPR(SCALAR, DeviceSubLScale);  \
   INSTANTIATE_DEVICE_ASSIGN_EXPR(SCALAR, DeviceLScaleSub);  \
   INSTANTIATE_DEVICE_ASSIGN_EXPR(SCALAR, DeviceBcgsDir)
 
-#define INSTANTIATE_DEVICE_ASSIGN(SCALAR, OP, EXPR)                                          \
+#define INSTANTIATE_DEVICE_ASSIGN(SCALAR, OP, EXPR)                                                 \
   template void VecExpr::AssignDeviceExpression<VecExpr::DeviceAssignOp::OP, SCALAR, EXPR<SCALAR>>( \
       SCALAR*, unsigned long, const VecExpr::CVecExpr<EXPR<SCALAR>, SCALAR>&)
 
@@ -424,7 +426,6 @@ DEVICE_EXPRESSION_SHAPES(passivedouble);
 #undef DEVICE_EXPRESSION_SHAPES
 #undef INSTANTIATE_DEVICE_ASSIGN_EXPR
 #undef INSTANTIATE_DEVICE_ASSIGN
-
 
 template void CSysVector<su2mixedfloat>::HtDTransfer(bool trigger) const;
 template void CSysVector<su2mixedfloat>::DtHTransfer(bool trigger) const;

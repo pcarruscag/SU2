@@ -11,7 +11,7 @@ repos:
             ^TestCases|
             ^legacy
             )
-        types_or: [c++, c]
+        types_or: [c++, c, cuda]
   # black repo for python formatting
   - repo: https://github.com/ambv/black
     rev: 22.6.0

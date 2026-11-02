@@ -50,9 +50,9 @@ namespace {
  *        would.
  */
 template <class ScalarType>
-__global__ void ApplyJacobiPreconditionerKernel(const ScalarType* __restrict__ invM,
-                                                const ScalarType* __restrict__ vec, ScalarType* __restrict__ prod,
-                                                unsigned long nPointDomain, unsigned long nVar) {
+__global__ void ApplyJacobiPreconditionerKernel(const ScalarType* __restrict__ invM, const ScalarType* __restrict__ vec,
+                                                ScalarType* __restrict__ prod, unsigned long nPointDomain,
+                                                unsigned long nVar) {
   const unsigned long rowsPerBlock = blockDim.x / nVar;
   const unsigned long iVar = threadIdx.x % nVar;
   const unsigned long iPoint = static_cast<unsigned long>(blockIdx.x) * rowsPerBlock + threadIdx.x / nVar;
@@ -128,7 +128,7 @@ __device__ FORCEINLINE ScalarType* GetBlockILU(const DeviceLDU<ScalarType>& M, u
  */
 template <class ScalarType>
 __device__ FORCEINLINE void ParallelMatrixInverse(unsigned long nVar, unsigned long i, unsigned long j,
-                                                   ScalarType* __restrict__ A, ScalarType* __restrict__ Inv) {
+                                                  ScalarType* __restrict__ A, ScalarType* __restrict__ Inv) {
   for (auto k = 0ul; k < nVar; ++k) {
     /*--- Regularize the pivot (shared with the host path, same clamp value). ---*/
     if (i == k && j == k) SU2_LinAlg::RegularizePivot(A[k * nVar + k]);
@@ -203,7 +203,7 @@ __global__ void QuantizeDiagonalBlocksKernel(unsigned long nRows, unsigned long 
 
   const auto* blk = mat_d + iPoint * nVar * nVar;
   EncodeQuantRow([&](unsigned long r, unsigned long c) { return blk[r * nVar + c]; }, q_scale_d[iPoint * nVar + iVar],
-                q_blocks_d + iPoint * nVar * nVar + iVar * nVar, nVar, iVar);
+                 q_blocks_d + iPoint * nVar * nVar + iVar * nVar, nVar, iVar);
 }
 
 /*!
@@ -317,17 +317,18 @@ __global__ void IluFactorColorKernel(const su2uint* __restrict__ color_idx, unsi
  * \note used for L.x* and U.x* in ILU and LU-SGS preconditioners
  */
 template <class ScalarType>
-__device__ FORCEINLINE ScalarType DeviceSparseBlockMatVec(unsigned long iRow, unsigned long iVar, unsigned long jVar, unsigned long nVar,
-                                                          const su2uint* __restrict__ row_ptr, const su2uint* __restrict__ col_ind,
-                                                          const ScalarType* __restrict__ blk, const ScalarType* __restrict__ x,
-                                                          unsigned long nRows= ~0ul) {
-
+__device__ FORCEINLINE ScalarType DeviceSparseBlockMatVec(unsigned long iRow, unsigned long iVar, unsigned long jVar,
+                                                          unsigned long nVar, const su2uint* __restrict__ row_ptr,
+                                                          const su2uint* __restrict__ col_ind,
+                                                          const ScalarType* __restrict__ blk,
+                                                          const ScalarType* __restrict__ x,
+                                                          unsigned long nRows = ~0ul) {
   const auto blockSize = nVar * nVar;
   // compute blk[iVar,jVar].x[col,jVar] and sum over row
   ScalarType acc = 0;
   for (auto k = row_ptr[iRow]; k < row_ptr[iRow + 1]; ++k) {
     const unsigned long jPoint = col_ind[k];
-    if (jPoint >= nRows) break; //default is largest possible value thus skipped by default
+    if (jPoint >= nRows) break;  // default is largest possible value thus skipped by default
     acc += blk[k * blockSize + iVar * nVar + jVar] * x[jPoint * nVar + jVar];
   }
   return acc;
@@ -337,31 +338,31 @@ __device__ FORCEINLINE ScalarType DeviceSparseBlockMatVec(unsigned long iRow, un
  * \brief Compute Quantized blk[iVar,jVar].x[col,jVar] and sum over neighbor rows on device
  */
 template <class ScalarType, class QuantType, class QuantScaleType>
-__device__ FORCEINLINE ScalarType QuantizedDeviceSparseBlockMatVec(unsigned long iRow, unsigned long iVar, unsigned long jVar, unsigned long nVar,
-                                                                   const su2uint* __restrict__ row_ptr, const su2uint* __restrict__ col_ind,
-                                                                   const QuantType* __restrict__ q_blk, const QuantScaleType* __restrict__ q_scale,
-                                                                   const ScalarType* __restrict__ x, unsigned long nRows= ~0ul) {
-
+__device__ FORCEINLINE ScalarType QuantizedDeviceSparseBlockMatVec(
+    unsigned long iRow, unsigned long iVar, unsigned long jVar, unsigned long nVar, const su2uint* __restrict__ row_ptr,
+    const su2uint* __restrict__ col_ind, const QuantType* __restrict__ q_blk,
+    const QuantScaleType* __restrict__ q_scale, const ScalarType* __restrict__ x, unsigned long nRows = ~0ul) {
   const auto blockSize = nVar * nVar;
   ScalarType acc = 0;
 
   for (auto k = row_ptr[iRow]; k < row_ptr[iRow + 1]; ++k) {
     const unsigned long jPoint = col_ind[k];
-    if (jPoint >= nRows) break; //default is largest possible value thus skipped by default
+    if (jPoint >= nRows) break;  // default is largest possible value thus skipped by default
     const float scale = DecodeQuantScale(q_scale[k * nVar + iVar]);
-    ScalarType q_val = static_cast<ScalarType>(q_blk[k * blockSize + iVar * nVar + jVar]); // directly cast to ScalarType
-    acc +=  scale * q_val * x[jPoint * nVar + jVar];
+    ScalarType q_val =
+        static_cast<ScalarType>(q_blk[k * blockSize + iVar * nVar + jVar]);  // directly cast to ScalarType
+    acc += scale * q_val * x[jPoint * nVar + jVar];
   }
   return acc;
 }
-
 
 /*!
  * \brief Compute the partial sum across a row on device
  * \note used after DeviceSparseBlockMatVec, it completes the dot product for a given iVar
  */
 template <class ScalarType>
-__device__ FORCEINLINE ScalarType DeviceReduceBlockRow(const ScalarType* __restrict__ x, unsigned long iVar, unsigned long nVar) {
+__device__ FORCEINLINE ScalarType DeviceReduceBlockRow(const ScalarType* __restrict__ x, unsigned long iVar,
+                                                       unsigned long nVar) {
   ScalarType sum = 0;
   for (auto j = 0ul; j < nVar; ++j) sum += x[iVar * nVar + j];
   return sum;
@@ -371,10 +372,10 @@ __device__ FORCEINLINE ScalarType DeviceReduceBlockRow(const ScalarType* __restr
  * \brief Compute the block by vector multiplication
  */
 template <class ScalarType>
- __device__ FORCEINLINE ScalarType DeviceDenseBlockMatVec(const ScalarType* __restrict__ blk, const ScalarType* __restrict__ x,
-                                                          ScalarType* __restrict__ partial, unsigned long tid,
-                                                          unsigned long iVar, unsigned long jVar, unsigned long nVar) {
-
+__device__ FORCEINLINE ScalarType DeviceDenseBlockMatVec(const ScalarType* __restrict__ blk,
+                                                         const ScalarType* __restrict__ x,
+                                                         ScalarType* __restrict__ partial, unsigned long tid,
+                                                         unsigned long iVar, unsigned long jVar, unsigned long nVar) {
   // Compute blk.x
   partial[tid] = blk[iVar * nVar + jVar] * x[jVar];
   __syncthreads();
@@ -457,14 +458,10 @@ __global__ void IluBackwardKernel(const su2uint* __restrict__ level_idx, unsigne
  *        (row-within-block, output variable) as (threadIdx.x / nVar, threadIdx.x % nVar).
  */
 template <class ScalarType>
-__global__ void BlockLDU_SpMV_kernel(unsigned long nRows, unsigned long nVar,
-                                     const su2uint* __restrict__ row_ptr_l,
-                                     const su2uint* __restrict__ col_ind_l,
-                                     const ScalarType* __restrict__ mat_l,
-                                     const ScalarType* __restrict__ mat_d,
-                                     const su2uint* __restrict__ row_ptr_u,
-                                     const su2uint* __restrict__ col_ind_u,
-                                     const ScalarType* __restrict__ mat_u,
+__global__ void BlockLDU_SpMV_kernel(unsigned long nRows, unsigned long nVar, const su2uint* __restrict__ row_ptr_l,
+                                     const su2uint* __restrict__ col_ind_l, const ScalarType* __restrict__ mat_l,
+                                     const ScalarType* __restrict__ mat_d, const su2uint* __restrict__ row_ptr_u,
+                                     const su2uint* __restrict__ col_ind_u, const ScalarType* __restrict__ mat_u,
                                      const ScalarType* __restrict__ x, ScalarType* __restrict__ y) {
   const unsigned long rowsPerBlock = blockDim.x / nVar;
   const unsigned long iVar = threadIdx.x % nVar;
@@ -499,11 +496,10 @@ __global__ void BlockLDU_SpMV_kernel(unsigned long nRows, unsigned long nVar,
 template <class ScalarType>
 __global__ void QuantizedBlockLDU_SpMV_kernel(
     unsigned long nRows, unsigned long nVar, const su2uint* __restrict__ row_ptr_l,
-    const su2uint* __restrict__ col_ind_l, const uint8_t* __restrict__ q_scale_l,
-    const int8_t* __restrict__ q_blocks_l, const uint8_t* __restrict__ q_scale_d,
-    const int8_t* __restrict__ q_blocks_d, const su2uint* __restrict__ row_ptr_u,
-    const su2uint* __restrict__ col_ind_u, const uint8_t* __restrict__ q_scale_u,
-    const int8_t* __restrict__ q_blocks_u, const ScalarType* __restrict__ x, ScalarType* __restrict__ y) {
+    const su2uint* __restrict__ col_ind_l, const uint8_t* __restrict__ q_scale_l, const int8_t* __restrict__ q_blocks_l,
+    const uint8_t* __restrict__ q_scale_d, const int8_t* __restrict__ q_blocks_d, const su2uint* __restrict__ row_ptr_u,
+    const su2uint* __restrict__ col_ind_u, const uint8_t* __restrict__ q_scale_u, const int8_t* __restrict__ q_blocks_u,
+    const ScalarType* __restrict__ x, ScalarType* __restrict__ y) {
   const unsigned long rowsPerBlock = blockDim.x / nVar;
   const unsigned long iVar = threadIdx.x % nVar;
   const unsigned long iRow = static_cast<unsigned long>(blockIdx.x) * rowsPerBlock + threadIdx.x / nVar;
@@ -629,8 +625,9 @@ void CSysMatrix<ScalarType>::BuildJacobiPreconditionerGPU() {
   /*--- The matrix is expected to be on the device already, it is uploaded once per solve by
    * CSysMatrixVectorProduct, which is created before the preconditioner is built. ---*/
   const auto blockSize = static_cast<unsigned>(nVar * nVar);
-  InvertDiagonalBlocksKernel<ScalarType><<<static_cast<unsigned>(nPointDomain), blockSize,
-                                           2 * blockSize * sizeof(ScalarType)>>>(nPointDomain, nVar, gpu.d, d_invM);
+  InvertDiagonalBlocksKernel<ScalarType>
+      <<<static_cast<unsigned>(nPointDomain), blockSize, 2 * blockSize * sizeof(ScalarType)>>>(nPointDomain, nVar,
+                                                                                               gpu.d, d_invM);
   /*--- Sync so the zone above actually times the kernel, not just the (async) launch call. ---*/
   gpuErrChk(cudaStreamSynchronize(nullptr));
   gpuErrChk(cudaGetLastError());
@@ -647,8 +644,7 @@ void CSysMatrix<ScalarType>::BuildILUPreconditionerGPU() {
 
   /*--- The matrix is expected to be on the device already, it is uploaded once per solve by
    * CSysMatrixVectorProduct, which is created before the preconditioner is built. ---*/
-  const DeviceLDU<ScalarType> A{gpu.d,         gpu.l,         gpu.u,        gpu.row_ptr_l,
-                                gpu.col_ind_l, gpu.row_ptr_u, gpu.col_ind_u};
+  const DeviceLDU<ScalarType> A{gpu.d, gpu.l, gpu.u, gpu.row_ptr_l, gpu.col_ind_l, gpu.row_ptr_u, gpu.col_ind_u};
   const DeviceLDU<ScalarType> M{gpu_ilu.d,         gpu_ilu.l,         gpu_ilu.u,        gpu_ilu.row_ptr_l,
                                 gpu_ilu.col_ind_l, gpu_ilu.row_ptr_u, gpu_ilu.col_ind_u};
 
@@ -766,8 +762,8 @@ void CSysMatrix<ScalarType>::ComputeILUPreconditionerGPU(const CSysVector<Scalar
       const auto begin = precond_level_ptr[level];
       const auto size = precond_level_ptr[level + 1] - begin;
       if (size == 0) continue;
-      IluBackwardKernel<ScalarType>
-          <<<size, threads, sharedBackward, aux_stream>>>(d_precond_level_idx, begin, size, nPointDomain, nVar, M, d_prod);
+      IluBackwardKernel<ScalarType><<<size, threads, sharedBackward, aux_stream>>>(d_precond_level_idx, begin, size,
+                                                                                   nPointDomain, nVar, M, d_prod);
     }
 
     gpuErrChk(cudaStreamEndCapture(aux_stream, &graph));
@@ -800,12 +796,13 @@ __global__ void LU_SGS_ForwardKernel(const su2uint* __restrict__ level_idx, unsi
   const auto iVar = tid / nVar, jVar = tid % nVar;
 
   extern __shared__ __align__(sizeof(double)) char smem[];
-  auto* partial = reinterpret_cast<ScalarType*>(smem); // serves nVar * nVar threads
-  auto* aux = partial + blockSize; // skip nVar * nVar threads, serves nVar threads
+  auto* partial = reinterpret_cast<ScalarType*>(smem);  // serves nVar * nVar threads
+  auto* aux = partial + blockSize;                      // skip nVar * nVar threads, serves nVar threads
 
   // Compute L.x*
   if constexpr (Quantized) {
-    partial[tid] = QuantizedDeviceSparseBlockMatVec(iRow, iVar, jVar, nVar, M.row_ptr_l, M.col_ind_l, q_l, q_scale_l, prod);
+    partial[tid] =
+        QuantizedDeviceSparseBlockMatVec(iRow, iVar, jVar, nVar, M.row_ptr_l, M.col_ind_l, q_l, q_scale_l, prod);
   } else {
     partial[tid] = DeviceSparseBlockMatVec(iRow, iVar, jVar, nVar, M.row_ptr_l, M.col_ind_l, M.l, prod);
   }
@@ -820,17 +817,16 @@ __global__ void LU_SGS_ForwardKernel(const su2uint* __restrict__ level_idx, unsi
   if (jVar == 0) prod[iRow * nVar + iVar] = out;
 }
 
-
 /*!
  * \brief Exact backward substitution for the rows of one level, x* = D^{-1}.(D.x* - U.x) = x* - D^{-1}.U.x
  * \note See notes in IluBackwardKernel for more details
  */
 template <class ScalarType, class QuantType, class QuantScaleType, bool Quantized>
 __global__ void LU_SGS_BackwardKernel(const su2uint* __restrict__ level_idx, unsigned long level_begin,
-                                     unsigned long level_size, unsigned long nRows, unsigned long nVar,
-                                     DeviceLDU<ScalarType> M, const QuantType* __restrict__ q_u,
-                                     const QuantScaleType* __restrict__ q_scale_u, const ScalarType* __restrict__ invD,
-                                     ScalarType* __restrict__ prod) {
+                                      unsigned long level_size, unsigned long nRows, unsigned long nVar,
+                                      DeviceLDU<ScalarType> M, const QuantType* __restrict__ q_u,
+                                      const QuantScaleType* __restrict__ q_scale_u, const ScalarType* __restrict__ invD,
+                                      ScalarType* __restrict__ prod) {
   if (blockIdx.x >= level_size) return;
 
   const unsigned long iRow = level_idx[level_begin + blockIdx.x];
@@ -839,17 +835,17 @@ __global__ void LU_SGS_BackwardKernel(const su2uint* __restrict__ level_idx, uns
   const auto iVar = tid / nVar, jVar = tid % nVar;
 
   extern __shared__ __align__(sizeof(double)) char smem[];
-  auto* partial = reinterpret_cast<ScalarType*>(smem); // serves nVar * nVar threads
-  auto* aux = partial + blockSize; // skip nVar * nVar threads, serves nVar threads
+  auto* partial = reinterpret_cast<ScalarType*>(smem);  // serves nVar * nVar threads
+  auto* aux = partial + blockSize;                      // skip nVar * nVar threads, serves nVar threads
 
   // Compute U.x
   if constexpr (Quantized) {
-    partial[tid] = QuantizedDeviceSparseBlockMatVec(iRow, iVar, jVar, nVar, M.row_ptr_u, M.col_ind_u, q_u, q_scale_u, prod, nRows);
+    partial[tid] =
+        QuantizedDeviceSparseBlockMatVec(iRow, iVar, jVar, nVar, M.row_ptr_u, M.col_ind_u, q_u, q_scale_u, prod, nRows);
   } else {
     partial[tid] = DeviceSparseBlockMatVec(iRow, iVar, jVar, nVar, M.row_ptr_u, M.col_ind_u, M.u, prod, nRows);
   }
   __syncthreads();
-
 
   if (jVar == 0) aux[iVar] = DeviceReduceBlockRow(partial, iVar, nVar);
   __syncthreads();
@@ -857,7 +853,6 @@ __global__ void LU_SGS_BackwardKernel(const su2uint* __restrict__ level_idx, uns
   // Compute x* - D^{-1}.(U.x)
   ScalarType correction = DeviceDenseBlockMatVec(invD + iRow * blockSize, aux, partial, tid, iVar, jVar, nVar);
   if (jVar == 0) prod[iRow * nVar + iVar] -= correction;
-
 }
 
 /*!
@@ -874,8 +869,9 @@ void CSysMatrix<ScalarType>::BuildLU_SGSPreconditionerGPU() {
   /*--- The matrix is expected to be on the device already, it is uploaded once per solve by
    * CSysMatrixVectorProduct, which is created before the preconditioner is built. ---*/
   const auto blockSize = static_cast<unsigned>(nVar * nVar);
-  InvertDiagonalBlocksKernel<ScalarType><<<static_cast<unsigned>(nPointDomain), blockSize,
-                                           2 * blockSize * sizeof(ScalarType)>>>(nPointDomain, nVar, gpu.d, d_invM);
+  InvertDiagonalBlocksKernel<ScalarType>
+      <<<static_cast<unsigned>(nPointDomain), blockSize, 2 * blockSize * sizeof(ScalarType)>>>(nPointDomain, nVar,
+                                                                                               gpu.d, d_invM);
   /*--- Sync so the zone above actually times the kernel, not just the (async) launch call. ---*/
   gpuErrChk(cudaStreamSynchronize(nullptr));
   gpuErrChk(cudaGetLastError());
@@ -894,8 +890,7 @@ void CSysMatrix<ScalarType>::ComputeLU_SGSForwardGPU(const CSysVector<ScalarType
   }
   if (nPointDomain == 0) return;
 
-  const DeviceLDU<ScalarType> M{gpu.d,         gpu.l,         gpu.u,        gpu.row_ptr_l,
-                                gpu.col_ind_l, gpu.row_ptr_u, gpu.col_ind_u};
+  const DeviceLDU<ScalarType> M{gpu.d, gpu.l, gpu.u, gpu.row_ptr_l, gpu.col_ind_l, gpu.row_ptr_u, gpu.col_ind_u};
 
   auto* d_vec = vec.GetDevicePointer();
   auto* d_prod = prod.GetDevicePointer();
@@ -940,13 +935,11 @@ void CSysMatrix<ScalarType>::ComputeLU_SGSForwardGPU(const CSysVector<ScalarType
     gpuErrChk(cudaGraphDestroy(graph));
     precond_fwd_graph_vec = d_vec;
     precond_fwd_graph_prod = d_prod;
-
   }
 
   gpuErrChk(cudaGraphLaunch(precond_fwd_graph_exec, aux_stream));
   gpuErrChk(cudaStreamSynchronize(aux_stream));
   gpuErrChk(cudaGetLastError());
-
 }
 
 /*!
@@ -961,8 +954,7 @@ void CSysMatrix<ScalarType>::ComputeLU_SGSBackwardGPU(CSysVector<ScalarType>& pr
   }
   if (nPointDomain == 0) return;
 
-  const DeviceLDU<ScalarType> M{gpu.d,         gpu.l,         gpu.u,        gpu.row_ptr_l,
-                                gpu.col_ind_l, gpu.row_ptr_u, gpu.col_ind_u};
+  const DeviceLDU<ScalarType> M{gpu.d, gpu.l, gpu.u, gpu.row_ptr_l, gpu.col_ind_l, gpu.row_ptr_u, gpu.col_ind_u};
 
   auto* d_prod = prod.GetDevicePointer();
 
@@ -1003,13 +995,11 @@ void CSysMatrix<ScalarType>::ComputeLU_SGSBackwardGPU(CSysVector<ScalarType>& pr
     InstantiateOrUpdateGraph(precond_bwd_graph_exec, graph, "LU-SGS backward");
     gpuErrChk(cudaGraphDestroy(graph));
     precond_bwd_graph_prod = d_prod;
-
   }
 
   gpuErrChk(cudaGraphLaunch(precond_bwd_graph_exec, aux_stream));
   gpuErrChk(cudaStreamSynchronize(aux_stream));
   gpuErrChk(cudaGetLastError());
-
 }
 
 template <class ScalarType>
@@ -1064,34 +1054,28 @@ void CSysMatrix<ScalarType>::MatrixVectorProductGPU(const CSysVector<ScalarType>
         nPointDomain, nVar, gpu.row_ptr_l, gpu.col_ind_l, d_q_scale.l, d_q_blocks.l, d_q_scale.d, d_q_blocks.d,
         gpu.row_ptr_u, gpu.col_ind_u, d_q_scale.u, d_q_blocks.u, d_vec, d_prod);
   } else {
-    BlockLDU_SpMV_kernel<ScalarType><<<gridDim, blockDim>>>(
-        nPointDomain, nVar, gpu.row_ptr_l, gpu.col_ind_l, gpu.l, gpu.d,
-        gpu.row_ptr_u, gpu.col_ind_u, gpu.u, d_vec, d_prod);
+    BlockLDU_SpMV_kernel<ScalarType><<<gridDim, blockDim>>>(nPointDomain, nVar, gpu.row_ptr_l, gpu.col_ind_l, gpu.l,
+                                                            gpu.d, gpu.row_ptr_u, gpu.col_ind_u, gpu.u, d_vec, d_prod);
   }
   /*--- Sync so the zone above actually times the kernel, not just the (async) launch call. ---*/
   gpuErrChk(cudaStreamSynchronize(nullptr));
   gpuErrChk(cudaGetLastError());
 }
 
-#define INSTANTIATE_MATRIX(TYPE)                                                            \
-template void CSysMatrix<TYPE>::HtDTransfer(bool trigger) const;                            \
-template void CSysMatrix<TYPE>::MatrixVectorProductGPU(const CSysVector<TYPE>& vec,         \
-                                                       CSysVector<TYPE>& prod,              \
-                                                       CGeometry* geometry,                 \
-                                                       const CConfig* config) const;        \
-template void CSysMatrix<TYPE>::QuantizeDiagonalBlocksGPU();                                \
-template void CSysMatrix<TYPE>::BuildJacobiPreconditionerGPU();                             \
-template void CSysMatrix<TYPE>::BuildILUPreconditionerGPU();                                \
-template void CSysMatrix<TYPE>::BuildLU_SGSPreconditionerGPU();                             \
-template void CSysMatrix<TYPE>::ComputeILUPreconditionerGPU(const CSysVector<TYPE>& vec,    \
-                                                            CSysVector<TYPE>& prod) const;  \
-template void CSysMatrix<TYPE>::ComputeJacobiPreconditionerGPU(const CSysVector<TYPE>& vec, \
-                                                               CSysVector<TYPE>& prod,      \
-                                                               CGeometry* geometry,         \
-                                                               const CConfig* config) const;\
-template void CSysMatrix<TYPE>::ComputeLU_SGSForwardGPU(const CSysVector<TYPE>& vec,        \
-                                                        CSysVector<TYPE>& prod) const;      \
-template void CSysMatrix<TYPE>::ComputeLU_SGSBackwardGPU(CSysVector<TYPE>& prod) const;
+#define INSTANTIATE_MATRIX(TYPE)                                                                                      \
+  template void CSysMatrix<TYPE>::HtDTransfer(bool trigger) const;                                                    \
+  template void CSysMatrix<TYPE>::MatrixVectorProductGPU(const CSysVector<TYPE>& vec, CSysVector<TYPE>& prod,         \
+                                                         CGeometry* geometry, const CConfig* config) const;           \
+  template void CSysMatrix<TYPE>::QuantizeDiagonalBlocksGPU();                                                        \
+  template void CSysMatrix<TYPE>::BuildJacobiPreconditionerGPU();                                                     \
+  template void CSysMatrix<TYPE>::BuildILUPreconditionerGPU();                                                        \
+  template void CSysMatrix<TYPE>::BuildLU_SGSPreconditionerGPU();                                                     \
+  template void CSysMatrix<TYPE>::ComputeILUPreconditionerGPU(const CSysVector<TYPE>& vec, CSysVector<TYPE>& prod)    \
+      const;                                                                                                          \
+  template void CSysMatrix<TYPE>::ComputeJacobiPreconditionerGPU(const CSysVector<TYPE>& vec, CSysVector<TYPE>& prod, \
+                                                                 CGeometry* geometry, const CConfig* config) const;   \
+  template void CSysMatrix<TYPE>::ComputeLU_SGSForwardGPU(const CSysVector<TYPE>& vec, CSysVector<TYPE>& prod) const; \
+  template void CSysMatrix<TYPE>::ComputeLU_SGSBackwardGPU(CSysVector<TYPE>& prod) const;
 INSTANTIATE_MATRIX(su2mixedfloat)
 
 #if defined(USE_MIXED_PRECISION) && !defined(USE_SINGLE_PRECISION)
