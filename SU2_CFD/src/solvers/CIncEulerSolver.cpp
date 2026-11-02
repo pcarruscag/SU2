@@ -540,7 +540,7 @@ void CIncEulerSolver::SetNondimensionalization(CConfig* config, unsigned short i
   /*--- Create one final fluid model object per OpenMP thread to be able to use them in parallel.
    *    GetFluidModel() should be used to automatically access the "right" object of each thread. ---*/
 
-  assert(FluidModel.empty() && "Potential memory leak!");
+  assert(fluidModel.empty() && "Potential memory leak!");
   fluidModel.resize(omp_get_max_threads());
 
   for (auto& valFluidModel : fluidModel) {

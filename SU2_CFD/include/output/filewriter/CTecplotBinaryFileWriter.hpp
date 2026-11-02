@@ -85,7 +85,7 @@ class CTecplotBinaryFileWriter final : public CFileWriter {
           --numExtraNodes;
         }
       }
-      assert(m_node_range[numRanks] == globalNumNodes);
+      assert(mNodeRange[numRanks] == globalNumNodes);
     }
 
     /*!

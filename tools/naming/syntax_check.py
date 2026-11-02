@@ -3,7 +3,7 @@
 
 A quick check that all configurations still compile, without building dependencies or linking.
 
-Usage: syntax_check.py BUILD_DIR [BUILD_DIR ...] [-j N] [--regex REGEX]
+Usage: syntax_check.py BUILD_DIR [BUILD_DIR ...] [-j N] [--regex REGEX] [--extra-arg ARG ...]
 """
 
 import argparse
@@ -33,7 +33,7 @@ EXTRA_FLAGS = [
 ]
 
 
-def check(entry):
+def check(entry, extra=()):
     args = shlex.split(entry["command"])
     out, skip = [], False
     for a in args:
@@ -44,7 +44,10 @@ def check(entry):
         elif a not in ("-MD", "-MMD"):
             out.append(a)
     proc = subprocess.run(
-        out + EXTRA_FLAGS, cwd=entry["directory"], capture_output=True, text=True
+        out + EXTRA_FLAGS + list(extra),
+        cwd=entry["directory"],
+        capture_output=True,
+        text=True,
     )
     return entry, proc.returncode, proc.stderr
 
@@ -65,6 +68,12 @@ def main():
     parser.add_argument("build_dirs", nargs="+")
     parser.add_argument("-j", type=int, default=os.cpu_count())
     parser.add_argument("--regex", default="")
+    parser.add_argument(
+        "--extra-arg",
+        action="append",
+        default=[],
+        help="e.g. -UNDEBUG to check asserts.",
+    )
     args = parser.parse_args()
 
     entries = []
@@ -79,7 +88,9 @@ def main():
 
     failed = 0
     with ThreadPoolExecutor(args.j) as pool:
-        for i, (entry, code, stderr) in enumerate(pool.map(check, entries)):
+        for i, (entry, code, stderr) in enumerate(
+            pool.map(lambda e: check(e, args.extra_arg), entries)
+        ):
             if code != 0:
                 failed += 1
                 errors = [l for l in stderr.splitlines() if "error" in l]

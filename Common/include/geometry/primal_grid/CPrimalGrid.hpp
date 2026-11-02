@@ -472,7 +472,7 @@ class CPrimalGridWithConnectivity : public CPrimalGrid {
   inline unsigned short GetnFaces() const final { return Connectivity::N_FACES; }
 
   inline unsigned short GetnNodesFace(unsigned short face) const final {
-    assert(face < Connectivity::nFaces);
+    assert(face < Connectivity::N_FACES);
     return Connectivity::N_NODES_FACE[face];
   }
 
@@ -484,12 +484,12 @@ class CPrimalGridWithConnectivity : public CPrimalGrid {
   }
 
   inline unsigned short GetnNeighborNodes(unsigned short node) const final {
-    assert(node < Connectivity::nNodes);
+    assert(node < Connectivity::N_NODES);
     return Connectivity::N_NEIGHBOR_NODES[node];
   }
 
   inline unsigned short GetNeighborNodes(unsigned short node, unsigned short index) const final {
-    assert(node < Connectivity::nNodes && index < GetnNeighborNodes(node));
+    assert(node < Connectivity::N_NODES && index < GetnNeighborNodes(node));
     return Connectivity::NEIGHBOR_NODES[node][index];
   }
 

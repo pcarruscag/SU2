@@ -251,12 +251,12 @@ class CSolver {
    * \return Nodes of the solver.
    */
   inline CVariable* GetNodes() {
-    assert(base_nodes != nullptr &&
+    assert(baseNodes != nullptr &&
            "CSolver::base_nodes was not set properly, see brief for CSolver::SetBaseClassPointerToNodes()");
     return baseNodes;
   }
   inline const CVariable* GetNodes() const {
-    assert(base_nodes != nullptr &&
+    assert(baseNodes != nullptr &&
            "CSolver::base_nodes was not set properly, see brief for CSolver::SetBaseClassPointerToNodes()");
     return baseNodes;
   }
