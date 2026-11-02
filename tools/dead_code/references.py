@@ -263,7 +263,9 @@ def visit(tu, key, out):
             if loc is None:
                 continue
             if loc[0] != main_file:
-                seen = (key, loc, kind)
+                # With the USR: headers included several times with different macros declare
+                # different things at the same location (special_vectorization.hpp).
+                seen = (key, loc, kind, cursor.get_usr() if kind in TRACKED else "")
                 if seen in SEEN:
                     continue
                 SEEN.add(seen)

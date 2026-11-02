@@ -290,6 +290,19 @@ def main():
         for r in out_rows:
             f.write("\t".join(r) + "\n")
 
+    # Every location of the dead declarations, including the members of dead classes, for remove.py.
+    dead = [
+        {
+            "name": nodes[g]["qual"],
+            "kind": nodes[g]["kind"],
+            "locs": sorted(nodes[g]["locs"]),
+        }
+        for g, category, _, _ in rows
+        if category == "dead"
+    ]
+    with open(os.path.join(args.out_dir, "dead.json"), "w") as f:
+        json.dump(dead, f, indent=1)
+
     # Files that no build compiles.
     compiled = set()
     for d in datas:

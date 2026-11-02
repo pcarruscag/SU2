@@ -67,6 +67,24 @@ Members of a class with the same category are counted in `members_hidden` instea
 the result. Also written: `not_compiled.txt` (source files that no build compiles) and
 `inactive_lines.txt` (lines per file that no build compiles).
 
+## 5. Removal
+
+`remove.py` removes the declarations of the `dead` category (`dead.json` in the report directory),
+with their documentation, finding their exact extent with libclang in a build that compiles them.
+Fields declared in one statement with others (`int a, b;`) are removed from the statement.
+```
+cd tools/dead_code
+../../build_tidy/venv/bin/python remove.py ../../dead_code/report/dead.json ../../build_gc/* --keep REGEX
+```
+`--keep` excludes declarations by qualified name. Then build every configuration, and repair what the
+compiler reports with `--fix-errors`: the `override`/`final` of methods that are used but whose base
+(never called through the base class) was removed, and the initialization of removed fields in
+constructors.
+```
+../../build_tidy/venv/bin/python remove.py x ../../build_gc/BaseMPI --fix-errors BUILD.log
+```
+Any other error means that something was used after all (see the limitations); keep it.
+
 Limitations:
 - A field that is only initialized in a constructor's initializer list is reported as unused, but
   one that is written and never read is not.
