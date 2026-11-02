@@ -85,10 +85,10 @@ struct DeviceLDU {
   ScalarType* d;
   ScalarType* l;
   ScalarType* u;
-  const su2uint* row_ptr_l;
-  const su2uint* col_ind_l;
-  const su2uint* row_ptr_u;
-  const su2uint* col_ind_u;
+  const su2uint* rowPtrL;
+  const su2uint* colIndL;
+  const su2uint* rowPtrU;
+  const su2uint* colIndU;
 };
 
 /*!
@@ -101,8 +101,8 @@ __device__ FORCEINLINE ScalarType* GetBlockILU(const DeviceLDU<ScalarType>& M, u
   if (block_i == block_j) return M.d + block_i * blockSize;
 
   const bool lower = block_j < block_i;
-  const auto* row_ptr = lower ? M.row_ptr_l : M.row_ptr_u;
-  const auto* col_ind = lower ? M.col_ind_l : M.col_ind_u;
+  const auto* row_ptr = lower ? M.rowPtrL : M.rowPtrU;
+  const auto* col_ind = lower ? M.colIndL : M.colIndU;
   auto* vals = lower ? M.l : M.u;
 
   for (auto k = row_ptr[block_i]; k < row_ptr[block_i + 1]; ++k) {
@@ -255,18 +255,18 @@ __global__ void IluFactorColorKernel(const su2uint* __restrict__ color_idx, unsi
       }
     }
   };
-  scatter(A.row_ptr_l, A.col_ind_l, A.l, M.row_ptr_l, M.col_ind_l, M.l);
-  scatter(A.row_ptr_u, A.col_ind_u, A.u, M.row_ptr_u, M.col_ind_u, M.u);
+  scatter(A.rowPtrL, A.colIndL, A.l, M.rowPtrL, M.colIndL, M.l);
+  scatter(A.rowPtrU, A.colIndU, A.u, M.rowPtrU, M.colIndU, M.u);
   __syncthreads();
 
   /*--- For this row (unknown), loop over its lower diagonal entries. ---*/
-  for (auto kl = M.row_ptr_l[iRow]; kl < M.row_ptr_l[iRow + 1]; ++kl) {
+  for (auto kl = M.rowPtrL[iRow]; kl < M.rowPtrL[iRow + 1]; ++kl) {
     /*--- All threads must be done with the previous entry: Lij is about to be overwritten,
      * and the blocks of this row updated below are read here across threads. ---*/
     __syncthreads();
 
     /*--- jPoint is the column index (jPoint < iRow). ---*/
-    const unsigned long jPoint = M.col_ind_l[kl];
+    const unsigned long jPoint = M.colIndL[kl];
 
     /*--- Multiply the block by the inverse of the corresponding diagonal block. ---*/
     auto* Block_ij = M.l + kl * blockSize;
@@ -278,9 +278,9 @@ __global__ void IluFactorColorKernel(const su2uint* __restrict__ color_idx, unsi
     __syncthreads();
 
     /*--- Lij holds Aij*inv(Ujj). Jump to the upper part of the jPoint row. ---*/
-    for (auto ku = M.row_ptr_u[jPoint]; ku < M.row_ptr_u[jPoint + 1]; ++ku) {
+    for (auto ku = M.rowPtrU[jPoint]; ku < M.rowPtrU[jPoint + 1]; ++ku) {
       /*--- Get the column index (kPoint > jPoint), halo columns are not factorized. ---*/
-      const unsigned long kPoint = M.col_ind_u[ku];
+      const unsigned long kPoint = M.colIndU[ku];
       if (kPoint >= nRows) break;
 
       /*--- If Aik exists, update it: Aik -= Lij * Ujk ---*/
@@ -407,7 +407,7 @@ __global__ void IluForwardKernel(const su2uint* __restrict__ level_idx, unsigned
   extern __shared__ __align__(sizeof(double)) char smem[];
   auto* partial = reinterpret_cast<ScalarType*>(smem);
 
-  partial[tid] = DeviceSparseBlockMatVec(iRow, iVar, jVar, nVar, M.row_ptr_l, M.col_ind_l, M.l, prod);
+  partial[tid] = DeviceSparseBlockMatVec(iRow, iVar, jVar, nVar, M.rowPtrL, M.colIndL, M.l, prod);
   __syncthreads();
 
   if (jVar == 0) prod[iRow * nVar + iVar] = vec[iRow * nVar + iVar] - DeviceReduceBlockRow(partial, iVar, nVar);
@@ -439,7 +439,7 @@ __global__ void IluBackwardKernel(const su2uint* __restrict__ level_idx, unsigne
   auto* partial = reinterpret_cast<ScalarType*>(smem);
   auto* aux = partial + blockSize;
 
-  partial[tid] = DeviceSparseBlockMatVec(iRow, iVar, jVar, nVar, M.row_ptr_u, M.col_ind_u, M.u, prod, nRows);
+  partial[tid] = DeviceSparseBlockMatVec(iRow, iVar, jVar, nVar, M.rowPtrU, M.colIndU, M.u, prod, nRows);
   __syncthreads();
 
   if (jVar == 0) aux[iVar] = prod[iRow * nVar + iVar] - DeviceReduceBlockRow(partial, iVar, nVar);
@@ -458,10 +458,10 @@ __global__ void IluBackwardKernel(const su2uint* __restrict__ level_idx, unsigne
  *        (row-within-block, output variable) as (threadIdx.x / nVar, threadIdx.x % nVar).
  */
 template <class ScalarType>
-__global__ void BlockLDU_SpMV_kernel(unsigned long nRows, unsigned long nVar, const su2uint* __restrict__ row_ptr_l,
-                                     const su2uint* __restrict__ col_ind_l, const ScalarType* __restrict__ mat_l,
-                                     const ScalarType* __restrict__ mat_d, const su2uint* __restrict__ row_ptr_u,
-                                     const su2uint* __restrict__ col_ind_u, const ScalarType* __restrict__ mat_u,
+__global__ void BlockLDU_SpMV_kernel(unsigned long nRows, unsigned long nVar, const su2uint* __restrict__ rowPtrL,
+                                     const su2uint* __restrict__ colIndL, const ScalarType* __restrict__ mat_l,
+                                     const ScalarType* __restrict__ mat_d, const su2uint* __restrict__ rowPtrU,
+                                     const su2uint* __restrict__ colIndU, const ScalarType* __restrict__ mat_u,
                                      const ScalarType* __restrict__ x, ScalarType* __restrict__ y) {
   const unsigned long rowsPerBlock = blockDim.x / nVar;
   const unsigned long iVar = threadIdx.x % nVar;
@@ -470,8 +470,8 @@ __global__ void BlockLDU_SpMV_kernel(unsigned long nRows, unsigned long nVar, co
 
   ScalarType sum = 0;
   /* Lower */
-  for (auto k = row_ptr_l[iRow]; k < row_ptr_l[iRow + 1]; ++k) {
-    const auto col = col_ind_l[k];
+  for (auto k = rowPtrL[iRow]; k < rowPtrL[iRow + 1]; ++k) {
+    const auto col = colIndL[k];
     const ScalarType* blk = mat_l + k * nVar * nVar + iVar * nVar;
     for (unsigned long jVar = 0; jVar < nVar; ++jVar) sum += blk[jVar] * x[col * nVar + jVar];
   }
@@ -481,8 +481,8 @@ __global__ void BlockLDU_SpMV_kernel(unsigned long nRows, unsigned long nVar, co
     for (unsigned long jVar = 0; jVar < nVar; ++jVar) sum += blk[jVar] * x[iRow * nVar + jVar];
   }
   /* Upper */
-  for (auto k = row_ptr_u[iRow]; k < row_ptr_u[iRow + 1]; ++k) {
-    const auto col = col_ind_u[k];
+  for (auto k = rowPtrU[iRow]; k < rowPtrU[iRow + 1]; ++k) {
+    const auto col = colIndU[k];
     const ScalarType* blk = mat_u + k * nVar * nVar + iVar * nVar;
     for (unsigned long jVar = 0; jVar < nVar; ++jVar) sum += blk[jVar] * x[col * nVar + jVar];
   }
@@ -495,11 +495,11 @@ __global__ void BlockLDU_SpMV_kernel(unsigned long nRows, unsigned long nVar, co
  */
 template <class ScalarType>
 __global__ void QuantizedBlockLDU_SpMV_kernel(
-    unsigned long nRows, unsigned long nVar, const su2uint* __restrict__ row_ptr_l,
-    const su2uint* __restrict__ col_ind_l, const uint8_t* __restrict__ q_scale_l, const int8_t* __restrict__ q_blocks_l,
-    const uint8_t* __restrict__ q_scale_d, const int8_t* __restrict__ q_blocks_d, const su2uint* __restrict__ row_ptr_u,
-    const su2uint* __restrict__ col_ind_u, const uint8_t* __restrict__ q_scale_u, const int8_t* __restrict__ q_blocks_u,
-    const ScalarType* __restrict__ x, ScalarType* __restrict__ y) {
+    unsigned long nRows, unsigned long nVar, const su2uint* __restrict__ rowPtrL, const su2uint* __restrict__ colIndL,
+    const uint8_t* __restrict__ q_scale_l, const int8_t* __restrict__ q_blocks_l, const uint8_t* __restrict__ q_scale_d,
+    const int8_t* __restrict__ q_blocks_d, const su2uint* __restrict__ rowPtrU, const su2uint* __restrict__ colIndU,
+    const uint8_t* __restrict__ q_scale_u, const int8_t* __restrict__ q_blocks_u, const ScalarType* __restrict__ x,
+    ScalarType* __restrict__ y) {
   const unsigned long rowsPerBlock = blockDim.x / nVar;
   const unsigned long iVar = threadIdx.x % nVar;
   const unsigned long iRow = static_cast<unsigned long>(blockIdx.x) * rowsPerBlock + threadIdx.x / nVar;
@@ -527,15 +527,15 @@ __global__ void QuantizedBlockLDU_SpMV_kernel(
 
   ScalarType sum = 0;
   /* Lower */
-  for (auto k = row_ptr_l[iRow]; k < row_ptr_l[iRow + 1]; ++k) {
-    const auto col = col_ind_l[k];
+  for (auto k = rowPtrL[iRow]; k < rowPtrL[iRow + 1]; ++k) {
+    const auto col = colIndL[k];
     sum += addBlock(q_scale_l + k * nVar, q_blocks_l + k * nVar * nVar, x + col * nVar);
   }
   /* Diagonal */
   sum += addBlock(q_scale_d + iRow * nVar, q_blocks_d + iRow * nVar * nVar, x + iRow * nVar);
   /* Upper */
-  for (auto k = row_ptr_u[iRow]; k < row_ptr_u[iRow + 1]; ++k) {
-    const auto col = col_ind_u[k];
+  for (auto k = rowPtrU[iRow]; k < rowPtrU[iRow + 1]; ++k) {
+    const auto col = colIndU[k];
     sum += addBlock(q_scale_u + k * nVar, q_blocks_u + k * nVar * nVar, x + col * nVar);
   }
   y[iRow * nVar + iVar] = sum;
@@ -579,7 +579,7 @@ void CSysMatrix<ScalarType>::ComputeJacobiPreconditionerGPU(const CSysVector<Sca
 
   SU2_ZONE_SCOPED
 
-  if (d_invM == nullptr) {
+  if (dInvM == nullptr) {
     SU2_MPI::Error("CUDA Jacobi preconditioner used before BuildJacobiPreconditionerGPU.", CURRENT_FUNCTION);
   }
 
@@ -587,7 +587,7 @@ void CSysMatrix<ScalarType>::ComputeJacobiPreconditionerGPU(const CSysVector<Sca
   const auto rowsPerBlock = std::max<unsigned long>(1, targetThreadsPerBlock / nVar);
   const auto threadsPerBlock = static_cast<unsigned>(rowsPerBlock * nVar);
   const auto blocks = static_cast<unsigned>((nPointDomain + rowsPerBlock - 1) / rowsPerBlock);
-  ApplyJacobiPreconditionerKernel<<<blocks, threadsPerBlock>>>(d_invM, vec.GetDevicePointer(), prod.GetDevicePointer(),
+  ApplyJacobiPreconditionerKernel<<<blocks, threadsPerBlock>>>(dInvM, vec.GetDevicePointer(), prod.GetDevicePointer(),
                                                                nPointDomain, nVar);
   /*--- Sync so the zone above actually times the kernel, not just the (async) launch call. ---*/
   gpuErrChk(cudaStreamSynchronize(nullptr));
@@ -607,7 +607,7 @@ void CSysMatrix<ScalarType>::QuantizeDiagonalBlocksGPU() {
   const auto threadsPerBlock = static_cast<unsigned>(rowsPerBlock * nVar);
   const auto blocks = static_cast<unsigned>((nPointDomain + rowsPerBlock - 1) / rowsPerBlock);
   QuantizeDiagonalBlocksKernel<ScalarType>
-      <<<blocks, threadsPerBlock>>>(nPointDomain, nVar, gpu.d, d_q_scale.d, d_q_blocks.d);
+      <<<blocks, threadsPerBlock>>>(nPointDomain, nVar, gpu.d, dQScale.d, dQBlocks.d);
   /*--- Sync so the zone above actually times the kernel, not just the (async) launch call. ---*/
   gpuErrChk(cudaStreamSynchronize(nullptr));
   gpuErrChk(cudaGetLastError());
@@ -617,7 +617,7 @@ template <class ScalarType>
 void CSysMatrix<ScalarType>::BuildJacobiPreconditionerGPU() {
   SU2_ZONE_SCOPED
 
-  if (d_invM == nullptr) {
+  if (dInvM == nullptr) {
     SU2_MPI::Error("CUDA Jacobi preconditioner used without device storage.", CURRENT_FUNCTION);
   }
   if (nPointDomain == 0) return;
@@ -627,7 +627,7 @@ void CSysMatrix<ScalarType>::BuildJacobiPreconditionerGPU() {
   const auto blockSize = static_cast<unsigned>(nVar * nVar);
   InvertDiagonalBlocksKernel<ScalarType>
       <<<static_cast<unsigned>(nPointDomain), blockSize, 2 * blockSize * sizeof(ScalarType)>>>(nPointDomain, nVar,
-                                                                                               gpu.d, d_invM);
+                                                                                               gpu.d, dInvM);
   /*--- Sync so the zone above actually times the kernel, not just the (async) launch call. ---*/
   gpuErrChk(cudaStreamSynchronize(nullptr));
   gpuErrChk(cudaGetLastError());
@@ -637,16 +637,16 @@ template <class ScalarType>
 void CSysMatrix<ScalarType>::BuildILUPreconditionerGPU() {
   SU2_ZONE_SCOPED
 
-  if (gpu_ilu.d == nullptr) {
+  if (gpuIlu.d == nullptr) {
     SU2_MPI::Error("CUDA ILU preconditioner used without device storage.", CURRENT_FUNCTION);
   }
   if (nPointDomain == 0) return;
 
   /*--- The matrix is expected to be on the device already, it is uploaded once per solve by
    * CSysMatrixVectorProduct, which is created before the preconditioner is built. ---*/
-  const DeviceLDU<ScalarType> A{gpu.d, gpu.l, gpu.u, gpu.row_ptr_l, gpu.col_ind_l, gpu.row_ptr_u, gpu.col_ind_u};
-  const DeviceLDU<ScalarType> M{gpu_ilu.d,         gpu_ilu.l,         gpu_ilu.u,        gpu_ilu.row_ptr_l,
-                                gpu_ilu.col_ind_l, gpu_ilu.row_ptr_u, gpu_ilu.col_ind_u};
+  const DeviceLDU<ScalarType> A{gpu.d, gpu.l, gpu.u, gpu.rowPtrL, gpu.colIndL, gpu.rowPtrU, gpu.colIndU};
+  const DeviceLDU<ScalarType> M{gpuIlu.d,       gpuIlu.l,       gpuIlu.u,      gpuIlu.rowPtrL,
+                                gpuIlu.colIndL, gpuIlu.rowPtrU, gpuIlu.colIndU};
 
   const auto blockSize = static_cast<unsigned>(nVar * nVar);
   const auto shared = 2 * blockSize * sizeof(ScalarType);
@@ -654,24 +654,24 @@ void CSysMatrix<ScalarType>::BuildILUPreconditionerGPU() {
   /*--- The legacy default stream cannot be captured, so the graph lives on its own stream,
    * created once. Every launch below is followed by a sync back to the host, so this does not
    * change execution order relative to the rest of the (single-stream) solver. ---*/
-  if (aux_stream == nullptr) gpuErrChk(cudaStreamCreate(&aux_stream));
+  if (auxStream == nullptr) gpuErrChk(cudaStreamCreate(&auxStream));
 
-  /*--- Once the matrix is transposed the factors cannot be refined, see ilu_can_refine, so
+  /*--- Once the matrix is transposed the factors cannot be refined, see iluCanRefine, so
    * launch by levels instead of colors to eliminate the dependence on previous factors. ---*/
-  if (!ilu_can_refine) {
-    for (auto level = 0ul; level + 1 < precond_level_ptr.size(); ++level) {
-      const auto begin = precond_level_ptr[level];
-      const auto size = precond_level_ptr[level + 1] - begin;
+  if (!iluCanRefine) {
+    for (auto level = 0ul; level + 1 < precondLevelPtr.size(); ++level) {
+      const auto begin = precondLevelPtr[level];
+      const auto size = precondLevelPtr[level + 1] - begin;
       if (size == 0) continue;
       IluFactorColorKernel<ScalarType>
-          <<<size, blockSize, shared, aux_stream>>>(d_precond_level_idx, begin, size, nPointDomain, nVar, A, M);
+          <<<size, blockSize, shared, auxStream>>>(dPrecondLevelIdx, begin, size, nPointDomain, nVar, A, M);
     }
-    gpuErrChk(cudaStreamSynchronize(aux_stream));
+    gpuErrChk(cudaStreamSynchronize(auxStream));
     gpuErrChk(cudaGetLastError());
     return;
   }
 
-  /*--- The launch sequence (ilu_gpu_sweeps passes over all colors) is identical on every call:
+  /*--- The launch sequence (iluGpuSweeps passes over all colors) is identical on every call:
    * the grid and block sizes only depend on the (fixed) sparsity pattern/coloring and the device
    * pointers are fixed members, allocated once. Capture it into a CUDA graph the first time and
    * replay that from then on, which removes the per-launch host-side overhead without touching
@@ -681,27 +681,27 @@ void CSysMatrix<ScalarType>::BuildILUPreconditionerGPU() {
    * are not reset between calls to BuildILUPreconditionerGPU, so with LINEAR_SOLVER_ILU_GPU_SWEEPS
    * set low (even 1), each call refines the previous one's result rather than reconverging from
    * scratch, relying on the matrix changing little between outer/pseudo-time iterations. ---*/
-  if (ilu_build_graph_exec == nullptr) {
+  if (iluBuildGraphExec == nullptr) {
     cudaGraph_t graph;
-    gpuErrChk(cudaStreamBeginCapture(aux_stream, cudaStreamCaptureModeThreadLocal));
+    gpuErrChk(cudaStreamBeginCapture(auxStream, cudaStreamCaptureModeThreadLocal));
 
-    for (unsigned short sweep = 0; sweep < ilu_gpu_sweeps; ++sweep) {
-      for (auto color = 0ul; color + 1 < ilu_color_ptr.size(); ++color) {
-        const auto begin = ilu_color_ptr[color];
-        const auto size = ilu_color_ptr[color + 1] - begin;
+    for (unsigned short sweep = 0; sweep < iluGpuSweeps; ++sweep) {
+      for (auto color = 0ul; color + 1 < iluColorPtr.size(); ++color) {
+        const auto begin = iluColorPtr[color];
+        const auto size = iluColorPtr[color + 1] - begin;
         if (size == 0) continue;
         IluFactorColorKernel<ScalarType>
-            <<<size, blockSize, shared, aux_stream>>>(d_ilu_color_idx, begin, size, nPointDomain, nVar, A, M);
+            <<<size, blockSize, shared, auxStream>>>(dIluColorIdx, begin, size, nPointDomain, nVar, A, M);
       }
     }
 
-    gpuErrChk(cudaStreamEndCapture(aux_stream, &graph));
-    gpuErrChk(cudaGraphInstantiate(&ilu_build_graph_exec, graph, nullptr, nullptr, 0));
+    gpuErrChk(cudaStreamEndCapture(auxStream, &graph));
+    gpuErrChk(cudaGraphInstantiate(&iluBuildGraphExec, graph, nullptr, nullptr, 0));
     gpuErrChk(cudaGraphDestroy(graph));
   }
 
-  gpuErrChk(cudaGraphLaunch(ilu_build_graph_exec, aux_stream));
-  gpuErrChk(cudaStreamSynchronize(aux_stream));
+  gpuErrChk(cudaGraphLaunch(iluBuildGraphExec, auxStream));
+  gpuErrChk(cudaStreamSynchronize(auxStream));
   gpuErrChk(cudaGetLastError());
 }
 
@@ -710,18 +710,18 @@ void CSysMatrix<ScalarType>::ComputeILUPreconditionerGPU(const CSysVector<Scalar
                                                          CSysVector<ScalarType>& prod) const {
   SU2_ZONE_SCOPED
 
-  if (gpu_ilu.d == nullptr) {
+  if (gpuIlu.d == nullptr) {
     SU2_MPI::Error("CUDA ILU preconditioner used before BuildILUPreconditionerGPU.", CURRENT_FUNCTION);
   }
   if (nPointDomain == 0) return;
 
-  const DeviceLDU<ScalarType> M{gpu_ilu.d,         gpu_ilu.l,         gpu_ilu.u,        gpu_ilu.row_ptr_l,
-                                gpu_ilu.col_ind_l, gpu_ilu.row_ptr_u, gpu_ilu.col_ind_u};
+  const DeviceLDU<ScalarType> M{gpuIlu.d,       gpuIlu.l,       gpuIlu.u,      gpuIlu.rowPtrL,
+                                gpuIlu.colIndL, gpuIlu.rowPtrU, gpuIlu.colIndU};
 
   auto* d_vec = vec.GetDevicePointer();
   auto* d_prod = prod.GetDevicePointer();
 
-  const auto nLevels = precond_level_ptr.size() - 1;
+  const auto nLevels = precondLevelPtr.size() - 1;
 
   /*--- One thread per block entry, like the factorization kernel: spreads each row's neighbor
    * dot products over nVar*nVar threads instead of doing them serially in nVar threads, without
@@ -731,7 +731,7 @@ void CSysMatrix<ScalarType>::ComputeILUPreconditionerGPU(const CSysVector<Scalar
   const auto sharedForward = threads * sizeof(ScalarType);
   const auto sharedBackward = (threads + nVar) * sizeof(ScalarType);
 
-  if (aux_stream == nullptr) gpuErrChk(cudaStreamCreate(&aux_stream));
+  if (auxStream == nullptr) gpuErrChk(cudaStreamCreate(&auxStream));
 
   /*--- Same idea as BuildILUPreconditionerGPU: the launch sequence only depends on the (fixed)
    * level structure, plus the vec/prod device pointers. Unlike the build graph those pointers do
@@ -739,42 +739,42 @@ void CSysMatrix<ScalarType>::ComputeILUPreconditionerGPU(const CSysVector<Scalar
    * Krylov basis and differ on every call. The topology does not change though, so we re-record
    * and let InstantiateOrUpdateGraph patch the new arguments into the executable graph instead of
    * building a new one. ---*/
-  if (precond_fwd_graph_exec == nullptr || precond_fwd_graph_vec != d_vec || precond_fwd_graph_prod != d_prod) {
+  if (precondFwdGraphExec == nullptr || precondFwdGraphVec != d_vec || precondFwdGraphProd != d_prod) {
     SU2_ZONE_SCOPED_N("ILU graph recapture")
 
     cudaGraph_t graph;
-    gpuErrChk(cudaStreamBeginCapture(aux_stream, cudaStreamCaptureModeThreadLocal));
+    gpuErrChk(cudaStreamBeginCapture(auxStream, cudaStreamCaptureModeThreadLocal));
 
     /*--- Forward substitution: one exact pass over the levels in increasing order,
      * (L+I).prod = vec, see IluForwardKernel. ---*/
     for (auto level = 0ul; level < nLevels; ++level) {
-      const auto begin = precond_level_ptr[level];
-      const auto size = precond_level_ptr[level + 1] - begin;
+      const auto begin = precondLevelPtr[level];
+      const auto size = precondLevelPtr[level + 1] - begin;
       if (size == 0) continue;
       IluForwardKernel<ScalarType>
-          <<<size, threads, sharedForward, aux_stream>>>(d_precond_level_idx, begin, size, nVar, M, d_vec, d_prod);
+          <<<size, threads, sharedForward, auxStream>>>(dPrecondLevelIdx, begin, size, nVar, M, d_vec, d_prod);
     }
 
     /*--- Backward substitution: one exact pass over the levels in decreasing order,
      * U.prod = prod, see IluBackwardKernel. ---*/
     for (auto level = nLevels; level > 0;) {
       --level;
-      const auto begin = precond_level_ptr[level];
-      const auto size = precond_level_ptr[level + 1] - begin;
+      const auto begin = precondLevelPtr[level];
+      const auto size = precondLevelPtr[level + 1] - begin;
       if (size == 0) continue;
-      IluBackwardKernel<ScalarType><<<size, threads, sharedBackward, aux_stream>>>(d_precond_level_idx, begin, size,
-                                                                                   nPointDomain, nVar, M, d_prod);
+      IluBackwardKernel<ScalarType>
+          <<<size, threads, sharedBackward, auxStream>>>(dPrecondLevelIdx, begin, size, nPointDomain, nVar, M, d_prod);
     }
 
-    gpuErrChk(cudaStreamEndCapture(aux_stream, &graph));
-    InstantiateOrUpdateGraph(precond_fwd_graph_exec, graph, "ILU preconditioner");
+    gpuErrChk(cudaStreamEndCapture(auxStream, &graph));
+    InstantiateOrUpdateGraph(precondFwdGraphExec, graph, "ILU preconditioner");
     gpuErrChk(cudaGraphDestroy(graph));
-    precond_fwd_graph_vec = d_vec;
-    precond_fwd_graph_prod = d_prod;
+    precondFwdGraphVec = d_vec;
+    precondFwdGraphProd = d_prod;
   }
 
-  gpuErrChk(cudaGraphLaunch(precond_fwd_graph_exec, aux_stream));
-  gpuErrChk(cudaStreamSynchronize(aux_stream));
+  gpuErrChk(cudaGraphLaunch(precondFwdGraphExec, auxStream));
+  gpuErrChk(cudaStreamSynchronize(auxStream));
   gpuErrChk(cudaGetLastError());
 }
 
@@ -801,10 +801,9 @@ __global__ void LU_SGS_ForwardKernel(const su2uint* __restrict__ level_idx, unsi
 
   // Compute L.x*
   if constexpr (Quantized) {
-    partial[tid] =
-        QuantizedDeviceSparseBlockMatVec(iRow, iVar, jVar, nVar, M.row_ptr_l, M.col_ind_l, q_l, q_scale_l, prod);
+    partial[tid] = QuantizedDeviceSparseBlockMatVec(iRow, iVar, jVar, nVar, M.rowPtrL, M.colIndL, q_l, q_scale_l, prod);
   } else {
-    partial[tid] = DeviceSparseBlockMatVec(iRow, iVar, jVar, nVar, M.row_ptr_l, M.col_ind_l, M.l, prod);
+    partial[tid] = DeviceSparseBlockMatVec(iRow, iVar, jVar, nVar, M.rowPtrL, M.colIndL, M.l, prod);
   }
   __syncthreads();
 
@@ -841,9 +840,9 @@ __global__ void LU_SGS_BackwardKernel(const su2uint* __restrict__ level_idx, uns
   // Compute U.x
   if constexpr (Quantized) {
     partial[tid] =
-        QuantizedDeviceSparseBlockMatVec(iRow, iVar, jVar, nVar, M.row_ptr_u, M.col_ind_u, q_u, q_scale_u, prod, nRows);
+        QuantizedDeviceSparseBlockMatVec(iRow, iVar, jVar, nVar, M.rowPtrU, M.colIndU, q_u, q_scale_u, prod, nRows);
   } else {
-    partial[tid] = DeviceSparseBlockMatVec(iRow, iVar, jVar, nVar, M.row_ptr_u, M.col_ind_u, M.u, prod, nRows);
+    partial[tid] = DeviceSparseBlockMatVec(iRow, iVar, jVar, nVar, M.rowPtrU, M.colIndU, M.u, prod, nRows);
   }
   __syncthreads();
 
@@ -859,9 +858,9 @@ __global__ void LU_SGS_BackwardKernel(const su2uint* __restrict__ level_idx, uns
  * \brief Pre-calculates the inverse of the diagonal matrix D, same as for the Jacobi preconditioner
  */
 template <class ScalarType>
-void CSysMatrix<ScalarType>::BuildLU_SGSPreconditionerGPU() {
+void CSysMatrix<ScalarType>::BuildLUSGSPreconditionerGPU() {
   SU2_ZONE_SCOPED
-  if (d_invM == nullptr) {
+  if (dInvM == nullptr) {
     SU2_MPI::Error("CUDA LU-SGS preconditioner used without device storage.", CURRENT_FUNCTION);
   }
   if (nPointDomain == 0) return;
@@ -871,7 +870,7 @@ void CSysMatrix<ScalarType>::BuildLU_SGSPreconditionerGPU() {
   const auto blockSize = static_cast<unsigned>(nVar * nVar);
   InvertDiagonalBlocksKernel<ScalarType>
       <<<static_cast<unsigned>(nPointDomain), blockSize, 2 * blockSize * sizeof(ScalarType)>>>(nPointDomain, nVar,
-                                                                                               gpu.d, d_invM);
+                                                                                               gpu.d, dInvM);
   /*--- Sync so the zone above actually times the kernel, not just the (async) launch call. ---*/
   gpuErrChk(cudaStreamSynchronize(nullptr));
   gpuErrChk(cudaGetLastError());
@@ -881,16 +880,16 @@ void CSysMatrix<ScalarType>::BuildLU_SGSPreconditionerGPU() {
  * \brief Compute the LU-SGS preconditioner forward pass
  */
 template <class ScalarType>
-void CSysMatrix<ScalarType>::ComputeLU_SGSForwardGPU(const CSysVector<ScalarType>& vec,
-                                                     CSysVector<ScalarType>& prod) const {
+void CSysMatrix<ScalarType>::ComputeLUSGSForwardGPU(const CSysVector<ScalarType>& vec,
+                                                    CSysVector<ScalarType>& prod) const {
   SU2_ZONE_SCOPED
 
-  if (d_invM == nullptr) {
+  if (dInvM == nullptr) {
     SU2_MPI::Error("CUDA LU-SGS preconditioner used without device storage.", CURRENT_FUNCTION);
   }
   if (nPointDomain == 0) return;
 
-  const DeviceLDU<ScalarType> M{gpu.d, gpu.l, gpu.u, gpu.row_ptr_l, gpu.col_ind_l, gpu.row_ptr_u, gpu.col_ind_u};
+  const DeviceLDU<ScalarType> M{gpu.d, gpu.l, gpu.u, gpu.rowPtrL, gpu.colIndL, gpu.rowPtrU, gpu.colIndU};
 
   auto* d_vec = vec.GetDevicePointer();
   auto* d_prod = prod.GetDevicePointer();
@@ -899,16 +898,16 @@ void CSysMatrix<ScalarType>::ComputeLU_SGSForwardGPU(const CSysVector<ScalarType
   const auto threads = static_cast<unsigned>(nVar * nVar);
   const auto sharedForward = (threads + nVar) * sizeof(ScalarType);
 
-  if (aux_stream == nullptr) gpuErrChk(cudaStreamCreate(&aux_stream));
+  if (auxStream == nullptr) gpuErrChk(cudaStreamCreate(&auxStream));
 
   /*--- First part of the symmetric iteration: (D+L).x* = b ---*/
-  if (precond_fwd_graph_exec == nullptr || precond_fwd_graph_vec != d_vec || precond_fwd_graph_prod != d_prod) {
+  if (precondFwdGraphExec == nullptr || precondFwdGraphVec != d_vec || precondFwdGraphProd != d_prod) {
     SU2_ZONE_SCOPED_N("LU-SGS fwd graph recapture")
 
     cudaGraph_t graph;
-    gpuErrChk(cudaStreamBeginCapture(aux_stream, cudaStreamCaptureModeThreadLocal));
+    gpuErrChk(cudaStreamBeginCapture(auxStream, cudaStreamCaptureModeThreadLocal));
 
-    const auto nLevels = precond_level_ptr.size() - 1;
+    const auto nLevels = precondLevelPtr.size() - 1;
     /*--- Forward substitution: compute x* = D^{-1}.(vec - L.x*). Whether the off-diagonal blocks
      * are quantized is fixed for the lifetime of the matrix (Initialize decides it from the
      * preconditioner type), so it selects the kernel instantiation here rather than being tested
@@ -916,12 +915,12 @@ void CSysMatrix<ScalarType>::ComputeLU_SGSForwardGPU(const CSysVector<ScalarType
      * not compiled at all. ---*/
     auto RecordSweep = [&](auto quantized) {
       for (auto level = 0ul; level < nLevels; ++level) {
-        const auto begin = precond_level_ptr[level];
-        const auto size = precond_level_ptr[level + 1] - begin;
+        const auto begin = precondLevelPtr[level];
+        const auto size = precondLevelPtr[level + 1] - begin;
         if (size == 0) continue;
         LU_SGS_ForwardKernel<ScalarType, QuantType, QuantScaleType, decltype(quantized)::value>
-            <<<size, threads, sharedForward, aux_stream>>>(d_precond_level_idx, begin, size, nVar, M, d_q_blocks.l,
-                                                           d_q_scale.l, d_invM, d_vec, d_prod);
+            <<<size, threads, sharedForward, auxStream>>>(dPrecondLevelIdx, begin, size, nVar, M, dQBlocks.l, dQScale.l,
+                                                          dInvM, d_vec, d_prod);
       }
     };
     if (quantized_mode) {
@@ -930,15 +929,15 @@ void CSysMatrix<ScalarType>::ComputeLU_SGSForwardGPU(const CSysVector<ScalarType
       RecordSweep(std::false_type{});
     }
 
-    gpuErrChk(cudaStreamEndCapture(aux_stream, &graph));
-    InstantiateOrUpdateGraph(precond_fwd_graph_exec, graph, "LU-SGS forward");
+    gpuErrChk(cudaStreamEndCapture(auxStream, &graph));
+    InstantiateOrUpdateGraph(precondFwdGraphExec, graph, "LU-SGS forward");
     gpuErrChk(cudaGraphDestroy(graph));
-    precond_fwd_graph_vec = d_vec;
-    precond_fwd_graph_prod = d_prod;
+    precondFwdGraphVec = d_vec;
+    precondFwdGraphProd = d_prod;
   }
 
-  gpuErrChk(cudaGraphLaunch(precond_fwd_graph_exec, aux_stream));
-  gpuErrChk(cudaStreamSynchronize(aux_stream));
+  gpuErrChk(cudaGraphLaunch(precondFwdGraphExec, auxStream));
+  gpuErrChk(cudaStreamSynchronize(auxStream));
   gpuErrChk(cudaGetLastError());
 }
 
@@ -946,15 +945,15 @@ void CSysMatrix<ScalarType>::ComputeLU_SGSForwardGPU(const CSysVector<ScalarType
  * \brief Compute the LU-SGS preconditioner forward pass
  */
 template <class ScalarType>
-void CSysMatrix<ScalarType>::ComputeLU_SGSBackwardGPU(CSysVector<ScalarType>& prod) const {
+void CSysMatrix<ScalarType>::ComputeLUSGSBackwardGPU(CSysVector<ScalarType>& prod) const {
   SU2_ZONE_SCOPED
 
-  if (d_invM == nullptr) {
+  if (dInvM == nullptr) {
     SU2_MPI::Error("CUDA LU-SGS preconditioner used without device storage.", CURRENT_FUNCTION);
   }
   if (nPointDomain == 0) return;
 
-  const DeviceLDU<ScalarType> M{gpu.d, gpu.l, gpu.u, gpu.row_ptr_l, gpu.col_ind_l, gpu.row_ptr_u, gpu.col_ind_u};
+  const DeviceLDU<ScalarType> M{gpu.d, gpu.l, gpu.u, gpu.rowPtrL, gpu.colIndL, gpu.rowPtrU, gpu.colIndU};
 
   auto* d_prod = prod.GetDevicePointer();
 
@@ -962,27 +961,27 @@ void CSysMatrix<ScalarType>::ComputeLU_SGSBackwardGPU(CSysVector<ScalarType>& pr
   const auto threads = static_cast<unsigned>(nVar * nVar);
   const auto sharedBackward = (threads + nVar) * sizeof(ScalarType);
 
-  if (aux_stream == nullptr) gpuErrChk(cudaStreamCreate(&aux_stream));
+  if (auxStream == nullptr) gpuErrChk(cudaStreamCreate(&auxStream));
 
   /*--- Second part of the symmetric iteration: (D+U).x_(1) = D.x* ---*/
-  if (precond_bwd_graph_exec == nullptr || precond_bwd_graph_prod != d_prod) {
+  if (precondBwdGraphExec == nullptr || precondBwdGraphProd != d_prod) {
     SU2_ZONE_SCOPED_N("LU-SGS bwd graph recapture")
 
     cudaGraph_t graph;
-    gpuErrChk(cudaStreamBeginCapture(aux_stream, cudaStreamCaptureModeThreadLocal));
+    gpuErrChk(cudaStreamBeginCapture(auxStream, cudaStreamCaptureModeThreadLocal));
 
-    const auto nLevels = precond_level_ptr.size() - 1;
+    const auto nLevels = precondLevelPtr.size() - 1;
     /*--- Backward substitution: compute x* = D^{-1}.(D.x* - U.x) = x* - D^{-1}.U.x. Quantization
      * selects the kernel instantiation, see the forward sweep. ---*/
     auto RecordSweep = [&](auto quantized) {
       for (auto level = nLevels; level > 0;) {
         --level;
-        const auto begin = precond_level_ptr[level];
-        const auto size = precond_level_ptr[level + 1] - begin;
+        const auto begin = precondLevelPtr[level];
+        const auto size = precondLevelPtr[level + 1] - begin;
         if (size == 0) continue;
         LU_SGS_BackwardKernel<ScalarType, QuantType, QuantScaleType, decltype(quantized)::value>
-            <<<size, threads, sharedBackward, aux_stream>>>(d_precond_level_idx, begin, size, nPointDomain, nVar, M,
-                                                            d_q_blocks.u, d_q_scale.u, d_invM, d_prod);
+            <<<size, threads, sharedBackward, auxStream>>>(dPrecondLevelIdx, begin, size, nPointDomain, nVar, M,
+                                                           dQBlocks.u, dQScale.u, dInvM, d_prod);
       }
     };
     if (quantized_mode) {
@@ -991,14 +990,14 @@ void CSysMatrix<ScalarType>::ComputeLU_SGSBackwardGPU(CSysVector<ScalarType>& pr
       RecordSweep(std::false_type{});
     }
 
-    gpuErrChk(cudaStreamEndCapture(aux_stream, &graph));
-    InstantiateOrUpdateGraph(precond_bwd_graph_exec, graph, "LU-SGS backward");
+    gpuErrChk(cudaStreamEndCapture(auxStream, &graph));
+    InstantiateOrUpdateGraph(precondBwdGraphExec, graph, "LU-SGS backward");
     gpuErrChk(cudaGraphDestroy(graph));
-    precond_bwd_graph_prod = d_prod;
+    precondBwdGraphProd = d_prod;
   }
 
-  gpuErrChk(cudaGraphLaunch(precond_bwd_graph_exec, aux_stream));
-  gpuErrChk(cudaStreamSynchronize(aux_stream));
+  gpuErrChk(cudaGraphLaunch(precondBwdGraphExec, auxStream));
+  gpuErrChk(cudaStreamSynchronize(auxStream));
   gpuErrChk(cudaGetLastError());
 }
 
@@ -1009,25 +1008,25 @@ void CSysMatrix<ScalarType>::HtDTransfer(bool trigger) const {
   gpuErrChk(cudaMemcpy(gpu.d, mat.d, sizeof(ScalarType) * nPoint * nVar * nEqn, cudaMemcpyHostToDevice));
   if (quantized_mode) {
     /*--- No gpu.l/gpu.u to transfer (never allocated); mirror the host quantized off-diagonal
-     * storage instead (the diagonal mirrors, d_q_scale.d/d_q_blocks.d, are not touched here at
+     * storage instead (the diagonal mirrors, dQScale.d/dQBlocks.d, are not touched here at
      * all - QuantizeDiagonalBlocksGPU() populates them straight from gpu.d, just uploaded above,
      * with no host round trip). Issued as async copies on a dedicated stream so this transfer can
      * run concurrently with whatever the preconditioner's Build() launches next on the default
      * stream. ---*/
-    if (aux_stream == nullptr) gpuErrChk(cudaStreamCreate(&aux_stream));
-    if (htd_event == nullptr) gpuErrChk(cudaEventCreateWithFlags(&htd_event, cudaEventDisableTiming));
-    gpuErrChk(cudaMemcpyAsync(d_q_scale.l, q_scale.l, sizeof(QuantScaleType) * mat.nnz_l * nVar, cudaMemcpyHostToDevice,
-                              aux_stream));
-    gpuErrChk(cudaMemcpyAsync(d_q_blocks.l, q_blocks.l, sizeof(QuantType) * mat.nnz_l * nVar * nEqn,
-                              cudaMemcpyHostToDevice, aux_stream));
-    gpuErrChk(cudaMemcpyAsync(d_q_scale.u, q_scale.u, sizeof(QuantScaleType) * mat.nnz_u * nVar, cudaMemcpyHostToDevice,
-                              aux_stream));
-    gpuErrChk(cudaMemcpyAsync(d_q_blocks.u, q_blocks.u, sizeof(QuantType) * mat.nnz_u * nVar * nEqn,
-                              cudaMemcpyHostToDevice, aux_stream));
-    gpuErrChk(cudaEventRecord(htd_event, aux_stream));
+    if (auxStream == nullptr) gpuErrChk(cudaStreamCreate(&auxStream));
+    if (htdEvent == nullptr) gpuErrChk(cudaEventCreateWithFlags(&htdEvent, cudaEventDisableTiming));
+    gpuErrChk(cudaMemcpyAsync(dQScale.l, q_scale.l, sizeof(QuantScaleType) * mat.nnzL * nVar, cudaMemcpyHostToDevice,
+                              auxStream));
+    gpuErrChk(cudaMemcpyAsync(dQBlocks.l, q_blocks.l, sizeof(QuantType) * mat.nnzL * nVar * nEqn,
+                              cudaMemcpyHostToDevice, auxStream));
+    gpuErrChk(cudaMemcpyAsync(dQScale.u, q_scale.u, sizeof(QuantScaleType) * mat.nnzU * nVar, cudaMemcpyHostToDevice,
+                              auxStream));
+    gpuErrChk(cudaMemcpyAsync(dQBlocks.u, q_blocks.u, sizeof(QuantType) * mat.nnzU * nVar * nEqn,
+                              cudaMemcpyHostToDevice, auxStream));
+    gpuErrChk(cudaEventRecord(htdEvent, auxStream));
   } else {
-    gpuErrChk(cudaMemcpy(gpu.l, mat.l, sizeof(ScalarType) * mat.nnz_l * nVar * nEqn, cudaMemcpyHostToDevice));
-    gpuErrChk(cudaMemcpy(gpu.u, mat.u, sizeof(ScalarType) * mat.nnz_u * nVar * nEqn, cudaMemcpyHostToDevice));
+    gpuErrChk(cudaMemcpy(gpu.l, mat.l, sizeof(ScalarType) * mat.nnzL * nVar * nEqn, cudaMemcpyHostToDevice));
+    gpuErrChk(cudaMemcpy(gpu.u, mat.u, sizeof(ScalarType) * mat.nnzU * nVar * nEqn, cudaMemcpyHostToDevice));
   }
 }
 
@@ -1048,14 +1047,14 @@ void CSysMatrix<ScalarType>::MatrixVectorProductGPU(const CSysVector<ScalarType>
   dim3 gridDim(static_cast<unsigned>((nPointDomain + rowsPerBlock - 1) / rowsPerBlock), 1, 1);
   if (quantized_mode) {
     /*--- Wait (on the device, no host block) for HtDTransfer's async L/U copy on its own stream
-     * to finish before this default-stream kernel reads d_q_scale.l/.u/d_q_blocks.l/.u. ---*/
-    gpuErrChk(cudaStreamWaitEvent(nullptr, htd_event, 0));
-    QuantizedBlockLDU_SpMV_kernel<ScalarType><<<gridDim, blockDim>>>(
-        nPointDomain, nVar, gpu.row_ptr_l, gpu.col_ind_l, d_q_scale.l, d_q_blocks.l, d_q_scale.d, d_q_blocks.d,
-        gpu.row_ptr_u, gpu.col_ind_u, d_q_scale.u, d_q_blocks.u, d_vec, d_prod);
+     * to finish before this default-stream kernel reads dQScale.l/.u/dQBlocks.l/.u. ---*/
+    gpuErrChk(cudaStreamWaitEvent(nullptr, htdEvent, 0));
+    QuantizedBlockLDU_SpMV_kernel<ScalarType>
+        <<<gridDim, blockDim>>>(nPointDomain, nVar, gpu.rowPtrL, gpu.colIndL, dQScale.l, dQBlocks.l, dQScale.d,
+                                dQBlocks.d, gpu.rowPtrU, gpu.colIndU, dQScale.u, dQBlocks.u, d_vec, d_prod);
   } else {
-    BlockLDU_SpMV_kernel<ScalarType><<<gridDim, blockDim>>>(nPointDomain, nVar, gpu.row_ptr_l, gpu.col_ind_l, gpu.l,
-                                                            gpu.d, gpu.row_ptr_u, gpu.col_ind_u, gpu.u, d_vec, d_prod);
+    BlockLDU_SpMV_kernel<ScalarType><<<gridDim, blockDim>>>(nPointDomain, nVar, gpu.rowPtrL, gpu.colIndL, gpu.l, gpu.d,
+                                                            gpu.rowPtrU, gpu.colIndU, gpu.u, d_vec, d_prod);
   }
   /*--- Sync so the zone above actually times the kernel, not just the (async) launch call. ---*/
   gpuErrChk(cudaStreamSynchronize(nullptr));
@@ -1069,13 +1068,13 @@ void CSysMatrix<ScalarType>::MatrixVectorProductGPU(const CSysVector<ScalarType>
   template void CSysMatrix<TYPE>::QuantizeDiagonalBlocksGPU();                                                        \
   template void CSysMatrix<TYPE>::BuildJacobiPreconditionerGPU();                                                     \
   template void CSysMatrix<TYPE>::BuildILUPreconditionerGPU();                                                        \
-  template void CSysMatrix<TYPE>::BuildLU_SGSPreconditionerGPU();                                                     \
+  template void CSysMatrix<TYPE>::BuildLUSGSPreconditionerGPU();                                                      \
   template void CSysMatrix<TYPE>::ComputeILUPreconditionerGPU(const CSysVector<TYPE>& vec, CSysVector<TYPE>& prod)    \
       const;                                                                                                          \
   template void CSysMatrix<TYPE>::ComputeJacobiPreconditionerGPU(const CSysVector<TYPE>& vec, CSysVector<TYPE>& prod, \
                                                                  CGeometry* geometry, const CConfig* config) const;   \
-  template void CSysMatrix<TYPE>::ComputeLU_SGSForwardGPU(const CSysVector<TYPE>& vec, CSysVector<TYPE>& prod) const; \
-  template void CSysMatrix<TYPE>::ComputeLU_SGSBackwardGPU(CSysVector<TYPE>& prod) const;
+  template void CSysMatrix<TYPE>::ComputeLUSGSForwardGPU(const CSysVector<TYPE>& vec, CSysVector<TYPE>& prod) const;  \
+  template void CSysMatrix<TYPE>::ComputeLUSGSBackwardGPU(CSysVector<TYPE>& prod) const;
 INSTANTIATE_MATRIX(su2mixedfloat)
 
 #if defined(USE_MIXED_PRECISION) && !defined(USE_SINGLE_PRECISION)

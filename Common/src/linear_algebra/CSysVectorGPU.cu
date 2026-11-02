@@ -85,7 +85,7 @@ __global__ void DotKernel(const ScalarType* __restrict__ x, const ScalarType* __
  *        FGCRODR's Ritz-value path (CSysSolve.cpp) can reach n = m+1 with m =
  *        LINEAR_SOLVER_RESTART_DEFLATION (user-configurable, default 4 but not uncommon to raise
  *        into the tens), so n*m grows quadratically with that setting - e.g. m=10 already needs
- *        110. Sized generously above realistic usage; multiDotGPU raises a clear SU2_MPI::Error
+ *        110. Sized generously above realistic usage; MultiDotGPU raises a clear SU2_MPI::Error
  *        rather than silently truncating if a caller ever needs more.
  */
 constexpr unsigned int MULTIDOT_MAX_NM = 1024;
@@ -94,7 +94,7 @@ constexpr unsigned int MULTIDOT_MAX_NM = 1024;
  * \brief Caps on the individual vector counts n and m, bounding the fixed-size pointer arrays
  *        passed into MultiDotKernel by value as ordinary launch parameters.
  *        Asymmetric because the two call sites in this codebase produce genuinely asymmetric
- *        shapes. multiDotGPU always puts whichever of n, m is larger into the "large" kernel
+ *        shapes. MultiDotGPU always puts whichever of n, m is larger into the "large" kernel
  *        argument (transposing the result back if needed).
  */
 constexpr unsigned int MULTIDOT_MAX_VEC_LARGE = 256;
@@ -122,7 +122,7 @@ struct MultiDotPointers {
  *       warp-shuffle reduction, then one shared-memory combine and one atomicAdd per (a,b) per
  *       block, so total atomics are O(aCount*bCount * numBlocks), not O(aCount*bCount * size).
  * \note A is the "large" argument (up to MULTIDOT_MAX_VEC_LARGE), B the "small" one (up to
- *       MULTIDOT_MAX_VEC_SMALL) - the caller (multiDotGPU) is responsible for putting the larger
+ *       MULTIDOT_MAX_VEC_SMALL) - the caller (MultiDotGPU) is responsible for putting the larger
  *       of its two vector counts into A, and transposing the result back if it had to swap.
  */
 template <class ScalarType>
@@ -193,18 +193,18 @@ template <class ScalarType>
 void CSysVector<ScalarType>::HtDTransfer(bool trigger) const {
   SU2_ZONE_SCOPED
   if (trigger)
-    gpuErrChk(cudaMemcpy((void*)(d_vec_val), (void*)&vec_val[0], (sizeof(ScalarType) * nElm), cudaMemcpyHostToDevice));
+    gpuErrChk(cudaMemcpy((void*)(dVecVal), (void*)&vec_val[0], (sizeof(ScalarType) * nElm), cudaMemcpyHostToDevice));
 }
 
 template <class ScalarType>
 void CSysVector<ScalarType>::DtHTransfer(bool trigger) const {
   SU2_ZONE_SCOPED
   if (trigger)
-    gpuErrChk(cudaMemcpy((void*)(&vec_val[0]), (void*)d_vec_val, (sizeof(ScalarType) * nElm), cudaMemcpyDeviceToHost));
+    gpuErrChk(cudaMemcpy((void*)(&vec_val[0]), (void*)dVecVal, (sizeof(ScalarType) * nElm), cudaMemcpyDeviceToHost));
 }
 
 template <class ScalarType>
-ScalarType CSysVector<ScalarType>::dotGPU(const CSysVector& other) const {
+ScalarType CSysVector<ScalarType>::DotGPU(const CSysVector& other) const {
   SU2_ZONE_SCOPED
   /*--- Both operands are already on the device, the caller owns the transfers. This reduces over
    * MPI, so it must be called by a single thread (see SU2_DEVICE_REGION). ---*/
@@ -239,13 +239,13 @@ ScalarType CSysVector<ScalarType>::dotGPU(const CSysVector& other) const {
  *       MULTIDOT_MAX_NM elements, nowhere near the size of the reduction itself).
  */
 template <class ScalarType>
-su2matrix<ScalarType> CSysVector<ScalarType>::multiDotGPU(const std::vector<CSysVector<ScalarType>>& V, const size_t i0,
+su2matrix<ScalarType> CSysVector<ScalarType>::MultiDotGPU(const std::vector<CSysVector<ScalarType>>& V, const size_t i0,
                                                           const size_t n, const std::vector<CSysVector<ScalarType>>& W,
                                                           const size_t m) {
   const size_t nm = n * m;
   if (nm > MULTIDOT_MAX_NM) {
     SU2_MPI::Error(
-        "CSysVector::multiDotGPU: n*m exceeds MULTIDOT_MAX_NM, raise that constant in "
+        "CSysVector::MultiDotGPU: n*m exceeds MULTIDOT_MAX_NM, raise that constant in "
         "CSysVectorGPU.cu.",
         CURRENT_FUNCTION);
   }
@@ -259,7 +259,7 @@ su2matrix<ScalarType> CSysVector<ScalarType>::multiDotGPU(const std::vector<CSys
   const size_t bCount = swap ? n : m;
   if (aCount > MULTIDOT_MAX_VEC_LARGE || bCount > MULTIDOT_MAX_VEC_SMALL) {
     SU2_MPI::Error(
-        "CSysVector::multiDotGPU: n or m exceeds MULTIDOT_MAX_VEC_LARGE/SMALL, raise "
+        "CSysVector::MultiDotGPU: n or m exceeds MULTIDOT_MAX_VEC_LARGE/SMALL, raise "
         "those constants in CSysVectorGPU.cu.",
         CURRENT_FUNCTION);
   }
@@ -411,11 +411,11 @@ using DeviceBcgsDir = VecExpr::add_<DeviceLScaleSub<S>, Vec<S>, S>;
       SCALAR*, unsigned long, const VecExpr::CVecExpr<EXPR<SCALAR>, SCALAR>&)
 
 #define INSTANTIATE_DEVICE_ASSIGN_EXPR(SCALAR, EXPR) \
-  INSTANTIATE_DEVICE_ASSIGN(SCALAR, Assign, EXPR);   \
-  INSTANTIATE_DEVICE_ASSIGN(SCALAR, Add, EXPR);      \
-  INSTANTIATE_DEVICE_ASSIGN(SCALAR, Subtract, EXPR); \
-  INSTANTIATE_DEVICE_ASSIGN(SCALAR, Multiply, EXPR); \
-  INSTANTIATE_DEVICE_ASSIGN(SCALAR, Divide, EXPR)
+  INSTANTIATE_DEVICE_ASSIGN(SCALAR, ASSIGN, EXPR);   \
+  INSTANTIATE_DEVICE_ASSIGN(SCALAR, ADD, EXPR);      \
+  INSTANTIATE_DEVICE_ASSIGN(SCALAR, SUBTRACT, EXPR); \
+  INSTANTIATE_DEVICE_ASSIGN(SCALAR, MULTIPLY, EXPR); \
+  INSTANTIATE_DEVICE_ASSIGN(SCALAR, DIVIDE, EXPR)
 
 DEVICE_EXPRESSION_SHAPES(su2mixedfloat);
 
@@ -429,16 +429,16 @@ DEVICE_EXPRESSION_SHAPES(passivedouble);
 
 template void CSysVector<su2mixedfloat>::HtDTransfer(bool trigger) const;
 template void CSysVector<su2mixedfloat>::DtHTransfer(bool trigger) const;
-template su2mixedfloat CSysVector<su2mixedfloat>::dotGPU(const CSysVector<su2mixedfloat>& other) const;
-template su2matrix<su2mixedfloat> CSysVector<su2mixedfloat>::multiDotGPU(
+template su2mixedfloat CSysVector<su2mixedfloat>::DotGPU(const CSysVector<su2mixedfloat>& other) const;
+template su2matrix<su2mixedfloat> CSysVector<su2mixedfloat>::MultiDotGPU(
     const std::vector<CSysVector<su2mixedfloat>>& V, size_t i0, size_t n,
     const std::vector<CSysVector<su2mixedfloat>>& W, size_t m);
 
 #if defined(USE_MIXED_PRECISION) && !defined(USE_SINGLE_PRECISION)
 template void CSysVector<passivedouble>::HtDTransfer(bool trigger) const;
 template void CSysVector<passivedouble>::DtHTransfer(bool trigger) const;
-template passivedouble CSysVector<passivedouble>::dotGPU(const CSysVector<passivedouble>& other) const;
-template su2matrix<passivedouble> CSysVector<passivedouble>::multiDotGPU(
+template passivedouble CSysVector<passivedouble>::DotGPU(const CSysVector<passivedouble>& other) const;
+template su2matrix<passivedouble> CSysVector<passivedouble>::MultiDotGPU(
     const std::vector<CSysVector<passivedouble>>& V, size_t i0, size_t n,
     const std::vector<CSysVector<passivedouble>>& W, size_t m);
 #endif

@@ -86,7 +86,7 @@ class CSysMatrixVectorProduct final : public CMatrixVectorProduct<ScalarType> {
     /*--- The matrix does not change while this object lives, so it crosses the bus once,
      * here. The vectors are uploaded by CSysSolve, see HandleTemporariesIn. ---*/
 #ifdef SU2_ENABLE_CUDA_KERNELS
-    if constexpr (su2_gpu_capable_v<ScalarType>) {
+    if constexpr (SU2_GPU_CAPABLE_V<ScalarType>) {
       if (config->GetCUDA()) {
         SU2_DEVICE_REGION(matrix.HtDTransfer();)
       }

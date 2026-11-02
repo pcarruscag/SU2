@@ -216,11 +216,11 @@ void CPastixWrapper<ScalarType>::AssembleValues() {
   const auto *d = matrix.d, *l = matrix.l, *u = matrix.u;
   for (auto iPoint = 0ul; iPoint < nDomain; ++iPoint) {
     auto* dst = values.data() + csr_row_ptr[iPoint] * blkSz;
-    for (auto k = matrix.row_ptr_l[iPoint]; k < matrix.row_ptr_l[iPoint + 1]; ++k, dst += blkSz)
+    for (auto k = matrix.rowPtrL[iPoint]; k < matrix.rowPtrL[iPoint + 1]; ++k, dst += blkSz)
       for (auto b = 0ul; b < blkSz; ++b) dst[b] = SU2_TYPE::GetValue(l[k * blkSz + b]);
     for (auto b = 0ul; b < blkSz; ++b) dst[b] = SU2_TYPE::GetValue(d[iPoint * blkSz + b]);
     dst += blkSz;
-    for (auto k = matrix.row_ptr_u[iPoint]; k < matrix.row_ptr_u[iPoint + 1]; ++k, dst += blkSz)
+    for (auto k = matrix.rowPtrU[iPoint]; k < matrix.rowPtrU[iPoint + 1]; ++k, dst += blkSz)
       for (auto b = 0ul; b < blkSz; ++b) dst[b] = SU2_TYPE::GetValue(u[k * blkSz + b]);
   }
 }

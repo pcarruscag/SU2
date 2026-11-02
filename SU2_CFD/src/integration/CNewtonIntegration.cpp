@@ -216,9 +216,9 @@ void CNewtonIntegration::MultiGridIteration(CGeometry**** valGeometry, CSolver**
       /*--- The Jacobian is normally uploaded by CSysMatrixVectorProduct, but the outer product
        * here is matrix free, so nothing else would upload it for Build(). ---*/
 #ifdef SU2_ENABLE_CUDA_KERNELS
-      if constexpr (su2_gpu_capable_v<MixedScalar>) {
+      if constexpr (SU2_GPU_CAPABLE_V<MixedScalar>) {
         if (config->GetCUDA()) {
-          SU2_DEVICE_REGION(solvers[FLOW_SOL]->Jacobian.HtDTransfer();)
+          SU2_DEVICE_REGION(solvers[FLOW_SOL]->jacobian.HtDTransfer();)
         }
       }
 #endif

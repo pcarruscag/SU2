@@ -286,8 +286,8 @@ class CSysMatrix {
    *        device copy (gpu), and the ILU factorization (ilu). Ownership of the value arrays
    *        (d/l/u) and whether the pointers address host or device memory is managed by
    *        CSysMatrix. Also reused with T = QuantType to group the quantized scale/blocks
-   *        storage (q_scale, q_blocks, d_q_scale, d_q_blocks) the same way; for those the pattern
-   *        fields (row_ptr_l, col_ind_l, row_ptr_u, col_ind_u, nnz_l, nnz_u) are simply left
+   *        storage (q_scale, q_blocks, dQScale, dQBlocks) the same way; for those the pattern
+   *        fields (rowPtrL, colIndL, rowPtrU, colIndU, nnzL, nnzU) are simply left
    *        unused, since the sparsity pattern is already available from mat/gpu.
    */
   template <class T>
@@ -326,12 +326,12 @@ class CSysMatrix {
 #else
   static constexpr bool quantized_mode = false;
 #endif
-  /*!< \brief Per-row biased exponents; .l/.u sized [nnz_l/u * nVar], .d [nPoint * nVar]. .l/.u are
+  /*!< \brief Per-row biased exponents; .l/.u sized [nnzL/u * nVar], .d [nPoint * nVar]. .l/.u are
    *          populated during assembly (quantized on the fly); .d is populated by
    *          QuantizeDiagonalBlocks(). .l/.u are pinned (cudaMallocHost) rather than
    *          aligned_alloc when useCuda, so HtDTransfer()'s async uploads them. */
   LDU<QuantScaleType> q_scale;
-  /*!< \brief Quantized block entries; .l/.u sized [nnz_l/u * nVar * nEqn], .d [nPoint * nVar * nEqn]. */
+  /*!< \brief Quantized block entries; .l/.u sized [nnzL/u * nVar * nEqn], .d [nPoint * nVar * nEqn]. */
   LDU<QuantType> q_blocks;
 
   /*!< \brief Device mirrors of the quantized storage, only allocated when quantized_mode. */
@@ -360,11 +360,11 @@ class CSysMatrix {
    * rows in level k only depend on rows in levels < k. The same table drives the forward
    * (increasing level) and backward (decreasing level) substitution, because the U pattern is
    * the transpose of the L pattern. Used directly by the host/OMP substitution, and flattened
-   * into ilu_level_ptr / d_precond_level_idx below for the GPU triangular solves. */
+   * into ilu_level_ptr / dPrecondLevelIdx below for the GPU triangular solves. */
   CCompressedSparsePatternUL levelsIlu;
 
   /*!< \brief Coloring of the (domain-only) ILU dependency graph, used only by the GPU iterative
-   * factorization (see IluFactorColorKernel and ilu_color_ptr / d_ilu_color_idx below). The
+   * factorization (see IluFactorColorKernel and iluColorPtr / dIluColorIdx below). The
    * host/OMP path and the GPU triangular solves use levels_ilu instead. */
   CCompressedSparsePatternUL colorIlu;
 
@@ -374,10 +374,10 @@ class CSysMatrix {
    * exact, one pass per level (see IluForwardKernel / IluBackwardKernel). */
   unsigned short iluGpuSweeps = 1;
 
-  vector<su2uint> iluColorPtr;     /*!< \brief Start of each color in d_ilu_color_idx, size nColors+1. */
+  vector<su2uint> iluColorPtr;     /*!< \brief Start of each color in dIluColorIdx, size nColors+1. */
   su2uint* dIluColorIdx = nullptr; /*!< \brief Row indices, grouped by color. */
 
-  vector<su2uint> precondLevelPtr;     /*!< \brief Start of each level in d_precond_level_idx, size nLevels+1. */
+  vector<su2uint> precondLevelPtr;     /*!< \brief Start of each level in dPrecondLevelIdx, size nLevels+1. */
   su2uint* dPrecondLevelIdx = nullptr; /*!< \brief Row indices, grouped by level. */
 
   /*--- The per-color (factorization) and per-level (triangular solves) kernel launch sequences
@@ -389,7 +389,7 @@ class CSysMatrix {
   /*!< \brief Whether a build may refine the factors already on the device instead of computing
    * them exactly. TransposeInPlace() clears it for good: from then on this matrix is used in
    * both orientations, and the factors of one are a bad starting point for the other, which the
-   * ilu_gpu_sweeps colored sweeps cannot recover from. It is not restored after a build because
+   * iluGpuSweeps colored sweeps cannot recover from. It is not restored after a build because
    * the orientation flips again on the next one (and the solver refills the matrix in between
    * without going through TransposeInPlace). Only the discrete adjoint transposes, so the primal
    * keeps refining as before. */
@@ -412,8 +412,8 @@ class CSysMatrix {
    * instead of queueing behind them on the same stream. The two are mutually exclusive for ILU
    * (never quantized) but not for Q_LU_SGS, which uses both; sharing one stream still needs no
    * extra synchronization, and in fact gives the right answer for free: the apply graph is
-   * launched into aux_stream, hence ordered after the transfer of the quantized blocks its
-   * kernels read. htd_event marks the end of the H2D transfer specifically, so a *default*-stream
+   * launched into auxStream, hence ordered after the transfer of the quantized blocks its
+   * kernels read. htdEvent marks the end of the H2D transfer specifically, so a *default*-stream
    * kernel that reads the result (the quantized SpMV) can wait on it without a host-side
    * block. ---*/
   mutable struct CUstream_st* auxStream = nullptr;

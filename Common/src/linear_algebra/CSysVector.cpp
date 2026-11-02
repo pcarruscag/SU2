@@ -85,9 +85,9 @@ const su2matrix<ScalarType>& CSysVector<ScalarType>::MultiDot(const std::vector<
 
   if (VecExpr::UseDeviceExpressions()) {
 #ifdef SU2_ENABLE_CUDA_KERNELS
-    if constexpr (su2_gpu_capable_v<ScalarType>) {
+    if constexpr (SU2_GPU_CAPABLE_V<ScalarType>) {
       BEGIN_SU2_DEVICE_REGION
-      local = multiDotGPU(V, i0, n, W, m);
+      local = MultiDotGPU(V, i0, n, W, m);
       END_SU2_DEVICE_REGION
     } else {
       SU2_MPI::Error("GPU acceleration is not supported for AD scalar types.", CURRENT_FUNCTION);

@@ -58,7 +58,7 @@ class CSysVector;
  */
 #ifdef SU2_ENABLE_CUDA_KERNELS
 template <class ScalarType>
-inline constexpr bool su2_gpu_capable_v = std::is_floating_point_v<ScalarType>;
+inline constexpr bool SU2_GPU_CAPABLE_V = std::is_floating_point_v<ScalarType>;
 #else
 template <class ScalarType>
 inline constexpr bool SU2_GPU_CAPABLE_V = false;
@@ -161,13 +161,13 @@ __global__ void DeviceAssignKernel(Scalar* data, unsigned long size, T expr) {
   const unsigned long i = static_cast<unsigned long>(blockIdx.x) * blockDim.x + threadIdx.x;
   if (i >= size) return;
 
-  if constexpr (Op == DeviceAssignOp::Assign) {
+  if constexpr (Op == DeviceAssignOp::ASSIGN) {
     data[i] = expr[i];
-  } else if constexpr (Op == DeviceAssignOp::Add) {
+  } else if constexpr (Op == DeviceAssignOp::ADD) {
     data[i] += expr[i];
-  } else if constexpr (Op == DeviceAssignOp::Subtract) {
+  } else if constexpr (Op == DeviceAssignOp::SUBTRACT) {
     data[i] -= expr[i];
-  } else if constexpr (Op == DeviceAssignOp::Multiply) {
+  } else if constexpr (Op == DeviceAssignOp::MULTIPLY) {
     data[i] *= expr[i];
   } else {
     data[i] /= expr[i];
@@ -245,10 +245,10 @@ class CSysVector : public VecExpr::CVecExpr<CSysVector<ScalarType>, ScalarType> 
   template <VecExpr::DeviceAssignOp Op, class T>
   CSysVector& AssignDevice(const VecExpr::CVecExpr<T, ScalarType>& expr) {
 #ifdef SU2_ENABLE_CUDA_KERNELS
-    if constexpr (su2_gpu_capable_v<ScalarType>) {
+    if constexpr (SU2_GPU_CAPABLE_V<ScalarType>) {
       BEGIN_SU2_DEVICE_REGION {
         VecExpr::store_t<const T> stored_expr(expr.derived());
-        VecExpr::AssignDeviceExpression<Op>(d_vec_val, nElm, stored_expr);
+        VecExpr::AssignDeviceExpression<Op>(dVecVal, nElm, stored_expr);
       }
       END_SU2_DEVICE_REGION
     }
@@ -259,9 +259,9 @@ class CSysVector : public VecExpr::CVecExpr<CSysVector<ScalarType>, ScalarType> 
   template <VecExpr::DeviceAssignOp Op>
   CSysVector& AssignDevice(ScalarType val) {
 #ifdef SU2_ENABLE_CUDA_KERNELS
-    if constexpr (su2_gpu_capable_v<ScalarType>) {
+    if constexpr (SU2_GPU_CAPABLE_V<ScalarType>) {
       BEGIN_SU2_DEVICE_REGION
-      VecExpr::AssignDeviceExpression<Op>(d_vec_val, nElm, VecExpr::Bcast<ScalarType>(val));
+      VecExpr::AssignDeviceExpression<Op>(dVecVal, nElm, VecExpr::Bcast<ScalarType>(val));
       END_SU2_DEVICE_REGION
     }
 #endif
@@ -471,8 +471,8 @@ class CSysVector : public VecExpr::CVecExpr<CSysVector<ScalarType>, ScalarType> 
    */
   CSysVector& operator=(const CSysVector& other) {
 #ifdef SU2_ENABLE_CUDA_KERNELS
-    if constexpr (su2_gpu_capable_v<ScalarType>) {
-      if (VecExpr::UseDeviceExpressions()) return AssignDevice<VecExpr::DeviceAssignOp::Assign>(other);
+    if constexpr (SU2_GPU_CAPABLE_V<ScalarType>) {
+      if (VecExpr::UseDeviceExpressions()) return AssignDevice<VecExpr::DeviceAssignOp::ASSIGN>(other);
     }
 #endif
     CSYSVEC_PARFOR
@@ -525,14 +525,14 @@ class CSysVector : public VecExpr::CVecExpr<CSysVector<ScalarType>, ScalarType> 
   template <class T>
   ScalarType dot(const VecExpr::CVecExpr<T, ScalarType>& expr) const {
 #ifdef SU2_ENABLE_CUDA_KERNELS
-    if constexpr (su2_gpu_capable_v<ScalarType>) {
+    if constexpr (SU2_GPU_CAPABLE_V<ScalarType>) {
       using DeviceExpr = std::remove_cv_t<VecExpr::remove_reference_t<T>>;
       static_assert(std::is_same_v<DeviceExpr, CSysVector>,
-                    "On the device the dot product needs a real device pointer (dotGPU takes a "
+                    "On the device the dot product needs a real device pointer (DotGPU takes a "
                     "materialized vector, not an expression template), so it only takes vectors. "
                     "Assign the expression to a vector first.");
       if (VecExpr::UseDeviceExpressions()) {
-        /*--- dotGPU reduces over MPI, which has to happen once for the team, so the result
+        /*--- DotGPU reduces over MPI, which has to happen once for the team, so the result
          * is published through the same scratch slot the host reduction below uses. ---*/
         SU2_DEVICE_REGION(dotScratch[0] = DotGPU(expr.derived());)
         return dotScratch[0];

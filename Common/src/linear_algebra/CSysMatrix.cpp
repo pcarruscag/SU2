@@ -164,11 +164,11 @@ CSysMatrix<ScalarType>::~CSysMatrix() {
     GPUMemoryAllocation::GpuFree(dIluColorIdx);
     GPUMemoryAllocation::GpuFree(dPrecondLevelIdx);
 #ifdef SU2_ENABLE_CUDA_KERNELS
-    if (ilu_build_graph_exec != nullptr) cudaGraphExecDestroy(ilu_build_graph_exec);
-    if (precond_fwd_graph_exec != nullptr) cudaGraphExecDestroy(precond_fwd_graph_exec);
-    if (precond_bwd_graph_exec != nullptr) cudaGraphExecDestroy(precond_bwd_graph_exec);
-    if (aux_stream != nullptr) cudaStreamDestroy(aux_stream);
-    if (htd_event != nullptr) cudaEventDestroy(htd_event);
+    if (iluBuildGraphExec != nullptr) cudaGraphExecDestroy(iluBuildGraphExec);
+    if (precondFwdGraphExec != nullptr) cudaGraphExecDestroy(precondFwdGraphExec);
+    if (precondBwdGraphExec != nullptr) cudaGraphExecDestroy(precondBwdGraphExec);
+    if (auxStream != nullptr) cudaStreamDestroy(auxStream);
+    if (htdEvent != nullptr) cudaEventDestroy(htdEvent);
 #endif
   }
 
@@ -307,7 +307,7 @@ void CSysMatrix<ScalarType>::Initialize(unsigned long npoint, unsigned long npoi
 
     if (quantized_mode) {
       /*--- Device mirrors of the host quantized storage; gpu.l/gpu.u are not allocated (nothing
-       * would ever read them). d_q_scale.d/d_q_blocks.d are uploaded from the host result once
+       * would ever read them). dQScale.d/dQBlocks.d are uploaded from the host result once
        * QuantizeDiagonalBlocks() has computed it, see the comment on those members. ---*/
       auto gpuAllocQ = [](auto*& ptr, unsigned long n) {
         using T = std::remove_reference_t<decltype(*ptr)>;
@@ -783,7 +783,7 @@ void CSysMatrix<ScalarType>::QuantizeDiagonalBlocks() {
 
   if (useCuda) {
 #ifdef SU2_ENABLE_CUDA_KERNELS
-    if constexpr (su2_gpu_capable_v<ScalarType>) {
+    if constexpr (SU2_GPU_CAPABLE_V<ScalarType>) {
       /*--- gpu.d is already on the device - HtDTransfer() uploads it unconditionally, since
        * Jacobi's own build needs the full precision diagonal regardless of quantization - so
        * quantize straight from it here instead of quantizing on the host and uploading the
@@ -951,7 +951,7 @@ void CSysMatrix<ScalarType>::MatrixVectorProduct(const CSysVector<ScalarType>& v
 
   if (useCuda) {
 #ifdef SU2_ENABLE_CUDA_KERNELS
-    if constexpr (su2_gpu_capable_v<ScalarType>) {
+    if constexpr (SU2_GPU_CAPABLE_V<ScalarType>) {
       BEGIN_SU2_DEVICE_REGION
       MatrixVectorProductGPU(vec, prod, geometry, config);
       END_SU2_DEVICE_REGION
@@ -1011,7 +1011,7 @@ void CSysMatrix<ScalarType>::BuildJacobiPreconditioner() {
 
   if (jacobiOnDevice) {
 #ifdef SU2_ENABLE_CUDA_KERNELS
-    if constexpr (su2_gpu_capable_v<ScalarType>) {
+    if constexpr (SU2_GPU_CAPABLE_V<ScalarType>) {
       SU2_DEVICE_REGION(BuildJacobiPreconditionerGPU();)
       return;
     } else {
@@ -1037,7 +1037,7 @@ void CSysMatrix<ScalarType>::ComputeJacobiPreconditioner(const CSysVector<Scalar
 
   if (useCuda) {
 #ifdef SU2_ENABLE_CUDA_KERNELS
-    if constexpr (su2_gpu_capable_v<ScalarType>) {
+    if constexpr (SU2_GPU_CAPABLE_V<ScalarType>) {
       SU2_DEVICE_REGION(ComputeJacobiPreconditionerGPU(vec, prod, geometry, config);)
       return;
     } else {
@@ -1066,7 +1066,7 @@ void CSysMatrix<ScalarType>::BuildILUPreconditioner() {
 
   if (useCuda) {
 #ifdef SU2_ENABLE_CUDA_KERNELS
-    if constexpr (su2_gpu_capable_v<ScalarType>) {
+    if constexpr (SU2_GPU_CAPABLE_V<ScalarType>) {
       SU2_DEVICE_REGION(BuildILUPreconditionerGPU();)
       return;
     } else {
@@ -1210,7 +1210,7 @@ void CSysMatrix<ScalarType>::ComputeILUPreconditioner(const CSysVector<ScalarTyp
 
   if (useCuda) {
 #ifdef SU2_ENABLE_CUDA_KERNELS
-    if constexpr (su2_gpu_capable_v<ScalarType>) {
+    if constexpr (SU2_GPU_CAPABLE_V<ScalarType>) {
       SU2_DEVICE_REGION(ComputeILUPreconditionerGPU(vec, prod);)
       return;
     } else {
@@ -1308,8 +1308,8 @@ void CSysMatrix<ScalarType>::BuildLUSGSPreconditioner() {
   /*--- if on GPU, precompute the inverse of the diagonal D. Otherwise, this is a no-op ---*/
   if (useCuda) {
 #ifdef SU2_ENABLE_CUDA_KERNELS
-    if constexpr (su2_gpu_capable_v<ScalarType>) {
-      SU2_DEVICE_REGION(BuildLU_SGSPreconditionerGPU();)
+    if constexpr (SU2_GPU_CAPABLE_V<ScalarType>) {
+      SU2_DEVICE_REGION(BuildLUSGSPreconditionerGPU();)
       return;
     } else {
       GPUNotAvailable(CURRENT_FUNCTION);
@@ -1349,8 +1349,8 @@ void CSysMatrix<ScalarType>::ComputeLUSGSPreconditionerForward(const CSysVector<
 
   if (useCuda) {
 #ifdef SU2_ENABLE_CUDA_KERNELS
-    if constexpr (su2_gpu_capable_v<ScalarType>) {
-      SU2_DEVICE_REGION(ComputeLU_SGSForwardGPU(vec, prod);)
+    if constexpr (SU2_GPU_CAPABLE_V<ScalarType>) {
+      SU2_DEVICE_REGION(ComputeLUSGSForwardGPU(vec, prod);)
       return;
     } else {
       GPUNotAvailable(CURRENT_FUNCTION);
@@ -1406,8 +1406,8 @@ void CSysMatrix<ScalarType>::ComputeLUSGSPreconditionerBackward(CSysVector<Scala
 
   if (useCuda) {
 #ifdef SU2_ENABLE_CUDA_KERNELS
-    if constexpr (su2_gpu_capable_v<ScalarType>) {
-      SU2_DEVICE_REGION(ComputeLU_SGSBackwardGPU(prod);)
+    if constexpr (SU2_GPU_CAPABLE_V<ScalarType>) {
+      SU2_DEVICE_REGION(ComputeLUSGSBackwardGPU(prod);)
       return;
     } else {
       GPUNotAvailable(CURRENT_FUNCTION);
@@ -1777,12 +1777,12 @@ void CSysMatrix<ScalarType>::TransposeInPlace() {
 #endif
 
 #ifdef SU2_ENABLE_CUDA_KERNELS
-  if constexpr (su2_gpu_capable_v<ScalarType>) {
+  if constexpr (SU2_GPU_CAPABLE_V<ScalarType>) {
     if (useCuda) {
       BEGIN_SU2_DEVICE_REGION {
         HtDTransfer();
         /*--- The factors of one orientation are not a starting point for the other. ---*/
-        ilu_can_refine = false;
+        iluCanRefine = false;
       }
       END_SU2_DEVICE_REGION
     }
@@ -1816,8 +1816,8 @@ void CSysMatrix<ScalarType>::BuildPastixPreconditioner(CGeometry* geometry, cons
   SU2_ZONE_SCOPED
 #ifdef HAVE_PASTIX
   BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
-    pastix_wrapper.SetLDU(nVar, nPoint, nPointDomain, mat.row_ptr_l, mat.col_ind_l, mat.row_ptr_u, mat.col_ind_u, mat.d,
-                          mat.l, mat.u);
+    pastix_wrapper.SetLDU(nVar, nPoint, nPointDomain, mat.rowPtrL, mat.colIndL, mat.rowPtrU, mat.colIndU, mat.d, mat.l,
+                          mat.u);
     pastix_wrapper.Factorize(geometry, config, kindFact);
   }
   END_SU2_OMP_SAFE_GLOBAL_ACCESS

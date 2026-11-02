@@ -248,11 +248,11 @@ class CSysSolve {
    */
   void UploadSystem(bool useCuda) const {
 #ifdef SU2_ENABLE_CUDA_KERNELS
-    if constexpr (su2_gpu_capable_v<ScalarType>) {
+    if constexpr (SU2_GPU_CAPABLE_V<ScalarType>) {
       if (!useCuda) return;
       BEGIN_SU2_DEVICE_REGION {
-        LinSysRes_ptr->HtDTransfer();
-        LinSysSol_ptr->HtDTransfer();
+        linSysResPtr->HtDTransfer();
+        linSysSolPtr->HtDTransfer();
         VecExpr::SetUseDeviceExpressions(true);
       }
       END_SU2_DEVICE_REGION
@@ -265,10 +265,10 @@ class CSysSolve {
    */
   void DownloadSolution(bool useCuda) const {
 #ifdef SU2_ENABLE_CUDA_KERNELS
-    if constexpr (su2_gpu_capable_v<ScalarType>) {
+    if constexpr (SU2_GPU_CAPABLE_V<ScalarType>) {
       if (!useCuda) return;
       BEGIN_SU2_DEVICE_REGION {
-        LinSysSol_ptr->DtHTransfer();
+        linSysSolPtr->DtHTransfer();
         VecExpr::SetUseDeviceExpressions(false);
       }
       END_SU2_DEVICE_REGION

@@ -76,11 +76,11 @@ class CPastixWrapper {
     unsigned long nPointDomain = 0;
     unsigned long blkSz = 0; /*!< \brief Block size (nVar * nVar) for value assembly. */
 
-    const su2uint* row_ptr_l = nullptr; /*!< \brief LDU lower row pointers (geometry-owned). */
-    const su2uint* row_ptr_u = nullptr; /*!< \brief LDU upper row pointers (geometry-owned). */
-    const ScalarType* d = nullptr;      /*!< \brief Diagonal blocks (matrix-owned). */
-    const ScalarType* l = nullptr;      /*!< \brief Lower blocks (matrix-owned). */
-    const ScalarType* u = nullptr;      /*!< \brief Upper blocks (matrix-owned). */
+    const su2uint* rowPtrL = nullptr; /*!< \brief LDU lower row pointers (geometry-owned). */
+    const su2uint* rowPtrU = nullptr; /*!< \brief LDU upper row pointers (geometry-owned). */
+    const ScalarType* d = nullptr;    /*!< \brief Diagonal blocks (matrix-owned). */
+    const ScalarType* l = nullptr;    /*!< \brief Lower blocks (matrix-owned). */
+    const ScalarType* u = nullptr;    /*!< \brief Upper blocks (matrix-owned). */
 
     unsigned long size_rhs() const { return nPointDomain * nVar; }
   } matrix; /*!< \brief Dimensions and LDU pointers captured from the owning CSysMatrix. */
@@ -148,32 +148,32 @@ class CPastixWrapper {
    * \param[in] nVar - DOF per point (square blocks: nVar x nVar).
    * \param[in] nPoint - Total number of points including halos.
    * \param[in] nPointDomain - Number of internal points (domain rows).
-   * \param[in] row_ptr_l/u - LDU lower/upper row pointers (geometry-owned, must outlive wrapper).
-   * \param[in] col_ind_l/u - LDU lower/upper column indices (geometry-owned).
+   * \param[in] rowPtrL/u - LDU lower/upper row pointers (geometry-owned, must outlive wrapper).
+   * \param[in] colIndL/u - LDU lower/upper column indices (geometry-owned).
    * \param[in] d/l/u - LDU value blocks (matrix-owned, must outlive wrapper).
    */
-  void SetLDU(unsigned long nVar, unsigned long nPoint, unsigned long nPointDomain, const su2uint* row_ptr_l,
-              const su2uint* col_ind_l, const su2uint* row_ptr_u, const su2uint* col_ind_u, const ScalarType* d,
+  void SetLDU(unsigned long nVar, unsigned long nPoint, unsigned long nPointDomain, const su2uint* rowPtrL,
+              const su2uint* colIndL, const su2uint* rowPtrU, const su2uint* colIndU, const ScalarType* d,
               const ScalarType* l, const ScalarType* u) {
     if (issetup) return;
     matrix.nVar = nVar;
     matrix.nPoint = nPoint;
     matrix.nPointDomain = nPointDomain;
-    matrix.row_ptr_l = row_ptr_l;
-    matrix.row_ptr_u = row_ptr_u;
+    matrix.rowPtrL = rowPtrL;
+    matrix.rowPtrU = rowPtrU;
     matrix.d = d;
     matrix.l = l;
     matrix.u = u;
     matrix.blkSz = nVar * nVar;
 
-    const unsigned long nnz_domain = row_ptr_l[nPointDomain] + nPointDomain + row_ptr_u[nPointDomain];
+    const unsigned long nnz_domain = rowPtrL[nPointDomain] + nPointDomain + rowPtrU[nPointDomain];
     csr_row_ptr.resize(nPointDomain + 1);
     csr_col_ind.reserve(nnz_domain);
     for (auto i = 0ul; i < nPointDomain; ++i) {
       csr_row_ptr[i] = static_cast<unsigned long>(csr_col_ind.size());
-      for (auto k = row_ptr_l[i]; k < row_ptr_l[i + 1]; ++k) csr_col_ind.push_back(col_ind_l[k]);
+      for (auto k = rowPtrL[i]; k < rowPtrL[i + 1]; ++k) csr_col_ind.push_back(colIndL[k]);
       csr_col_ind.push_back(i);
-      for (auto k = row_ptr_u[i]; k < row_ptr_u[i + 1]; ++k) csr_col_ind.push_back(col_ind_u[k]);
+      for (auto k = rowPtrU[i]; k < rowPtrU[i + 1]; ++k) csr_col_ind.push_back(colIndU[k]);
     }
     csr_row_ptr[nPointDomain] = static_cast<unsigned long>(csr_col_ind.size());
     issetup = true;

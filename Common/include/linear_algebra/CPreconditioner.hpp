@@ -47,7 +47,7 @@
 template <class ScalarType, class Apply>
 inline void ApplyPreconditionerOnHost(const CSysVector<ScalarType>& u, CSysVector<ScalarType>& v, Apply&& apply) {
 #ifdef SU2_ENABLE_CUDA_KERNELS
-  if constexpr (su2_gpu_capable_v<ScalarType>) {
+  if constexpr (SU2_GPU_CAPABLE_V<ScalarType>) {
     if (VecExpr::UseDeviceExpressions()) {
       /*--- The host code must not see the device pointers of any expression it builds, so
        * the switch is flipped for the duration of the apply. It is written inside the
@@ -75,7 +75,7 @@ template <class ScalarType, class Apply>
 inline void ApplyPreconditionerOnDevice(const CSysVector<ScalarType>& u, CSysVector<ScalarType>& v, bool useCuda,
                                         Apply&& apply) {
 #ifdef SU2_ENABLE_CUDA_KERNELS
-  if constexpr (su2_gpu_capable_v<ScalarType>) {
+  if constexpr (SU2_GPU_CAPABLE_V<ScalarType>) {
     if (useCuda && !VecExpr::UseDeviceExpressions()) {
       SU2_DEVICE_REGION(u.HtDTransfer(); VecExpr::SetUseDeviceExpressions(true);)
 

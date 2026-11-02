@@ -5,3 +5,5 @@
 1bc193840b445b57e5fa16d2a1b447b0baef1d68
 # Apply the pre-commit hooks to all SU2 sources
 a71b6861f2882cc0bbc66eb01c46eb96cb53aecb
+# Format the CUDA sources with clang-format
+a0eb3d01c5d320726d6a85c144e548ba6814e952

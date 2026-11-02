@@ -104,7 +104,7 @@ FORCEINLINE Out su2staticcast_p(In ptr) {
 #endif
 
 /*--- Detect whether the CUDA kernels are part of this build. They work on su2mixedfloat
- * and passivedouble, so reverse AD is fine: su2_gpu_capable_v is false for the active type
+ * and passivedouble, so reverse AD is fine: SU2_GPU_CAPABLE_V is false for the active type
  * and CSysMatrix<su2double> stays on the host. Forward AD is not, there su2mixedfloat is
  * su2double (see below) and the active type would reach the kernels. The .cu sources are
  * compiled with the CoDiPack defines like everything else, see codi_host_only.hpp. ---*/
