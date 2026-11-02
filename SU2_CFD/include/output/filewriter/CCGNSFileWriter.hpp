@@ -79,9 +79,6 @@ class CCGNSFileWriter final : public CFileWriter {
   int cgnsZone;   /*!< \brief CGNS zone index. */
   int cgnsFields; /*!< \brief CGNS flow solution index. */
 
-  int nZones;    /*!< \brief Total number of zones in the CGNS file. */
-  int nSections; /*!< \brief Total number of sections in the CGNS file. */
-
   unsigned short nDim;        /*!< \brief Problem dimension. */
   unsigned long nLocalPoints; /*!< \brief Local number of points. */
   cgsize_t globalPoint;       /*!< \brief Total number of points. */

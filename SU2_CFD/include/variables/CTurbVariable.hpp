@@ -87,13 +87,6 @@ class CTurbVariable : public CScalarVariable {
   inline su2double GetTurbIndex(unsigned long iPoint) const final { return turbIndex(iPoint); }
 
   /*!
-   * \brief Get the intermittency of the transition model.
-   * \param[in] iPoint - Point index.
-   * \return Value of the intermittency of the transition model.
-   */
-  inline su2double GetIntermittency(unsigned long iPoint) const final { return intermittency(iPoint); }
-
-  /*!
    * \brief Set the intermittency of the transition model.
    * \param[in] iPoint - Point index.
    * \param[in] valIntermittency - New value of the intermittency.

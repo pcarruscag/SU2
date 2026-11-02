@@ -128,12 +128,6 @@ class CPrimalGridFEM final : public CPrimalGrid {
   inline unsigned long GetGlobalOffsetDOFsSol(void) const override { return offsetDOFsSolGlobal; }
 
   /*!
-   * \brief Get the Maximum number of nodes of a face of an element.
-   * \return Maximum number of nodes of a face of an element.
-   */
-  inline unsigned short GetMaxNodesFace(void) const override { return std::numeric_limits<unsigned short>::max(); }
-
-  /*!
    * \brief Get the type of the element using VTK nomenclature.
    * \return Type of the element using VTK nomenclature.
    */

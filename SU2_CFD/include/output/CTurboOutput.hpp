@@ -141,8 +141,6 @@ class CTurbomachineryState {
 
   su2double GetRelVelocityValue() const { return Norm(relVelocity); }
 
-  su2double GetRelMachValue() const { return Norm(relMach); }
-
   su2double Norm(const vector<su2double>& u) const {
     su2double accum = 0.;
     for (auto i = 0u; i < u.size(); ++i) {
@@ -161,7 +159,7 @@ class CTurbomachineryBladePerformance {
  protected:
   CTurbomachineryState inletState;
   CTurbomachineryState outletState;
-  su2double kineticEnergyLoss, totalPressureLoss, entropyGen, pressureRatio, eulerianWork;
+  su2double kineticEnergyLoss, totalPressureLoss, entropyGen, eulerianWork;
   CFluidModel& fluidModel;
 
  public:
@@ -181,10 +179,6 @@ class CTurbomachineryBladePerformance {
   const su2double& GetTotalPressureLoss() const { return totalPressureLoss; }
 
   const su2double& GetEntropyGen() const { return entropyGen; }
-
-  const su2double& GetPressureRatio() const { return pressureRatio; }
-
-  const su2double& GetEulerianWork() const { return eulerianWork; }
 };
 
 class CTurbineBladePerformance : public CTurbomachineryBladePerformance {

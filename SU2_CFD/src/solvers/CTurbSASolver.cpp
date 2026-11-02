@@ -506,11 +506,6 @@ void CTurbSASolver::SourceResidual(CGeometry* geometry, CSolver** solverContaine
   }
 }
 
-void CTurbSASolver::SourceTemplate(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics, CConfig* config,
-                                   unsigned short iMesh) {
-  SU2_ZONE_SCOPED
-}
-
 void CTurbSASolver::BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
                                    CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED

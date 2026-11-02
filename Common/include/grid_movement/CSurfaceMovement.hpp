@@ -133,15 +133,6 @@ class CSurfaceMovement : public CGridMovement {
   void SetRotation(CGeometry* boundary, CConfig* config, unsigned short iDV, bool resetDef);
 
   /*!
-   * \brief Computes the displacement of a rotating surface for a dynamic mesh simulation.
-   * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] config - Definition of the particular problem.
-   * \param[in] iter - Current physical time iteration.
-   * \param[in] iZone - Zone number in the mesh.
-   */
-  void HTPRotation(CGeometry* geometry, CConfig* config, unsigned long iter, unsigned short iZone);
-
-  /*!
    * \brief Unsteady aeroelastic grid movement by deforming the mesh.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
@@ -152,16 +143,6 @@ class CSurfaceMovement : public CGridMovement {
    */
   void AeroelasticDeform(CGeometry* geometry, CConfig* config, unsigned long timeIter, unsigned short iMarker,
                          unsigned short iMarkerMonitoring, vector<su2double>& displacements);
-
-  /*!
-   * \brief Deforms a 3-D flutter/pitching surface during an unsteady simulation.
-   * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] config - Definition of the particular problem.
-   * \param[in] iter - Current physical time iteration.
-   * \param[in] iZone - Zone number in the mesh.
-   */
-  void SetBoundaryFlutter3D(CGeometry* geometry, CConfig* config, CFreeFormDefBox** ffdBox, unsigned long iter,
-                            unsigned short iZone);
 
   /*!
    * \brief Set any surface deformationsbased on an input file.
@@ -203,7 +184,7 @@ class CSurfaceMovement : public CGridMovement {
    * \param[in] config - Definition of the particular problem.
    * \return Total deformation applied, which may be less than target if intersection prevention is used.
    */
-  vector<vector<su2double> > SetSurfaceDeformation(CGeometry* geometry, CConfig* config) override;
+  vector<vector<su2double> > SetSurfaceDeformation(CGeometry* geometry, CConfig* config);
 
   /*!
    * \brief Compute the parametric coordinates of a grid point using a point inversion strategy

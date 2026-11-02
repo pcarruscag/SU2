@@ -42,9 +42,7 @@
 
 /*--- AD workaround for a cmath function not defined in CoDi. ---*/
 namespace mel {
-namespace internal {
-inline su2double hypot(const su2double& a, const su2double& b) { return sqrt(a * a + b * b); }
-}  // namespace internal
+namespace internal {}  // namespace internal
 }  // namespace mel
 #include "mel.hpp"
 
@@ -316,7 +314,6 @@ class COutput {
 
   su2double cauchyValue,                 /*!< \brief Summed value of the convergence indicator. */
       cauchyFunc;                        /*!< \brief Current value of the convergence indicator at one iteration. */
-  unsigned short cauchyCounter;          /*!< \brief Number of elements of the Cauchy serial. */
   vector<vector<su2double>> cauchySerie; /*!< \brief Complete Cauchy serial. */
   unsigned long nCauchyElems;            /*!< \brief Total number of cauchy elems to monitor */
   su2double cauchyEps;                   /*!< \brief Defines the threshold when to stop the solver. */
@@ -326,7 +323,6 @@ class COutput {
   bool convergence;                      /*!< \brief To indicate if the solver has converged or not. */
   bool convergenceInterrupted; /*!< \brief To indicate that the exit was forced by an interrupt signal instead of the
                                   convergence criteria. */
-  su2double initResidual;      /*!< \brief Initial value of the residual to evaluate the convergence level. */
   vector<string> convFields;   /*!< \brief Name of the field to be monitored for convergence. */
   unsigned long convergenceStartIter = 0; /*!< \brief Iteration the convergence history is counted from. */
 
@@ -453,30 +449,6 @@ class COutput {
    * \param[in] filename - the new filename
    */
   inline void SetSurfaceFilename(string filename) { surfaceFilename = filename; }
-
-  /*!
-   * \brief Returns the current volume filename
-   * \return - The current volume filename
-   */
-  inline string GetVolumeFilename() { return volumeFilename; }
-
-  /*!
-   * \brief Returns the current surface filename
-   * \return - The current surface filename
-   */
-  inline string GetSurfaceFilename() { return surfaceFilename; }
-
-  /*!
-   * \brief Sets the restart filename
-   * \param[in] filename - the new filename
-   */
-  inline void SetRestartFilename(string filename) { restartFilename = filename; }
-
-  /*!
-   * \brief Returns the current restart filename
-   * \return - The current restart filename
-   */
-  inline string GetRestartFilename() { return restartFilename; }
 
   /*!
    * \brief Set the current iteration indices

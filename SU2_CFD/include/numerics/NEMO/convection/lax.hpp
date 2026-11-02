@@ -45,7 +45,6 @@ class CCentLaxNEMO : public CNEMONumerics {
   su2double localLambdaI, localLambdaJ, meanLambda; /*!< \brief Local eigenvalues. */
   su2double phiI, phiJ, sc0, stretchingFactor;      /*!< \brief Streching parameters. */
   su2double epsilon0, cte;                          /*!< \brief Artificial dissipation values. */
-  bool stretching;
 
  public:
   /*!

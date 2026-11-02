@@ -2385,20 +2385,6 @@ void CEulerSolver::SourceResidual(CGeometry* geometry, CSolver** solverContainer
   }
 }
 
-void CEulerSolver::SourceTemplate(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics, CConfig* config,
-                                  unsigned short iMesh) {
-  SU2_ZONE_SCOPED
-
-  /* This method should be used to call any new source terms for a particular problem*/
-  /* This method calls the new child class in CNumerics, where the new source term should be implemented.  */
-
-  /* Next we describe how to get access to some important quanties for this method */
-  /* Access to all points in the current geometric mesh by saying: nPointDomain */
-  /* Get the vector of conservative variables at some point iPoint = nodes->GetSolution(iPoint) */
-  /* Get the volume (or area in 2D) associated with iPoint = nodes->GetVolume(iPoint) */
-  /* Get the vector of geometric coordinates of point iPoint = nodes->GetCoord(iPoint) */
-}
-
 void CEulerSolver::SetMaxEigenvalue(CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
 

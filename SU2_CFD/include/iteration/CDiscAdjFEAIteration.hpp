@@ -40,8 +40,6 @@ class CFEAIteration;
  */
 class CDiscAdjFEAIteration final : public CIteration {
  private:
-  unsigned short currentRecording; /*!< \brief Stores the current status of the recording. */
-
   /*!< \brief Used for thermo elastic problems to avoid duplicating code. */
   CIteration* discAdjHeatIteration = nullptr;
 

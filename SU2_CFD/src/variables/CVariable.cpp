@@ -98,11 +98,6 @@ void CVariable::SetOldSolution() {
   ParallelCopy(solution.size(), solution.data(), solutionOld.data());
 }
 
-void CVariable::SetSolutionFromOld() {
-  assert(solution.size() == solutionOld.size());
-  ParallelCopy(solutionOld.size(), solutionOld.data(), solution.data());
-}
-
 void CVariable::SetSolutionTimeN() {
   assert(solutionTimeN.size() == solution.size());
   ParallelCopy(solution.size(), solution.data(), solutionTimeN.data());
@@ -138,4 +133,3 @@ void CVariable::RegisterSolution(bool input) {
 void CVariable::RegisterSolutionTimeN() { RegisterContainer(true, solutionTimeN); }
 
 void CVariable::RegisterSolutionTimeN1() { RegisterContainer(true, solutionTimeN1); }
-void CVariable::RegisterUserDefinedSource() { RegisterContainer(true, userDefinedSource); }

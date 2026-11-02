@@ -111,12 +111,6 @@ class CPrimalGridBoundFEM final : public CPrimalGrid {
   inline void ChangeOrientation(void) override {}
 
   /*!
-   * \brief Get the Maximum number of nodes of a face of an element.
-   * \return Maximum number of nodes of a face of an element.
-   */
-  inline unsigned short GetMaxNodesFace(void) const override { return std::numeric_limits<unsigned short>::max(); }
-
-  /*!
    * \brief Get the type of the element using VTK nomenclature.
    * \return Type of the element using VTK nomenclature.
    */
@@ -195,7 +189,6 @@ class CPrimalGridBoundFEM final : public CPrimalGrid {
    * \return The pointer to the data of donorElementsWallFunctions.
    */
   inline unsigned long* GetDonorsWallFunctions(void) override { return donorElementsWallFunctions.data(); }
-  inline const unsigned long* GetDonorsWallFunctions(void) const override { return donorElementsWallFunctions.data(); }
 
   /*!
    * \brief Set the global ID's of the donor elements for the wall function treatment.

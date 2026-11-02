@@ -361,11 +361,6 @@ void CTransLMSolver::SourceResidual(CGeometry* geometry, CSolver** solverContain
   }
 }
 
-void CTransLMSolver::SourceTemplate(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics,
-                                    CConfig* config, unsigned short iMesh) {
-  SU2_ZONE_SCOPED
-}
-
 void CTransLMSolver::BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
                                     CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED

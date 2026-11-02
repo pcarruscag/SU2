@@ -126,17 +126,6 @@ class CFileWriter {
    */
   su2double GetBandwidth() const { return bandwidth; }
 
-  /*!
-   * \brief Get the filesize of the last written file.
-   */
-  su2double GetFilesize() const { return fileSize; }
-
-  /*!
-   * \brief Get the used time of the last file writing.
-   * \return The time used to write to file.
-   */
-  su2double GetUsedTime() const { return usedTime; }
-
  protected:
   /*!
    * \brief Collectively write a binary data array distributed over all processors to file using MPI I/O.

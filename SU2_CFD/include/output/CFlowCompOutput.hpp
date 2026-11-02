@@ -53,8 +53,6 @@ class CFlowCompOutput final : public CFlowOutput {
    */
   void LoadHistoryData(CConfig* config, CGeometry* geometry, CSolver** solver) override;
 
-  void LoadHistoryData(CConfig* config, CGeometry* geometry, CSolver** solver, unsigned short iZone);
-
   /*!
    * \brief Set the available volume output fields
    * \param[in] config - Definition of the particular problem.
@@ -75,8 +73,6 @@ class CFlowCompOutput final : public CFlowOutput {
    * \param[in] config - Definition of the particular problem.
    */
   void SetHistoryOutputFields(CConfig* config) override;
-
-  void SetTurbomachineryObjectiveFunctions(CSolver* solver, CConfig* config);
 
   /*!
    * \brief Check whether the base values for relative residuals should be initialized

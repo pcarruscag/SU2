@@ -50,13 +50,12 @@ class CDiscAdjSolver final : public CSolver {
   vector<vector<su2double> > cSensitivity; /*!< \brief Shape sensitivity coefficient for each boundary and vertex. */
   vector<su2double> sensGeo;               /*!< \brief Total shape sensitivity for each monitored boundary. */
   su2double totalSensMach;                 /*!< \brief Total mach sensitivity coefficient for all the boundaries. */
-  su2double totalSensAoA;     /*!< \brief Total angle of attack sensitivity coefficient for all the boundaries. */
-  su2double totalSensGeo;     /*!< \brief Total shape sensitivity coefficient for all the boundaries. */
-  su2double totalSensPress;   /*!< \brief Total farfield sensitivity to pressure. */
-  su2double totalSensTemp;    /*!< \brief Total farfield sensitivity to temperature. */
-  su2double totalSensBPress;  /*!< \brief Total sensitivity to outlet pressure. */
-  su2double totalSensDensity; /*!< \brief Total sensitivity to initial density (incompressible). */
-  su2double totalSensModVel;  /*!< \brief Total sensitivity to inlet velocity (incompressible). */
+  su2double totalSensAoA;    /*!< \brief Total angle of attack sensitivity coefficient for all the boundaries. */
+  su2double totalSensGeo;    /*!< \brief Total shape sensitivity coefficient for all the boundaries. */
+  su2double totalSensPress;  /*!< \brief Total farfield sensitivity to pressure. */
+  su2double totalSensTemp;   /*!< \brief Total farfield sensitivity to temperature. */
+  su2double totalSensBPress; /*!< \brief Total sensitivity to outlet pressure. */
+  su2double totalSensModVel; /*!< \brief Total sensitivity to inlet velocity (incompressible). */
   su2double mach, alpha, beta, pressure, temperature, bPressure, modVel;
   su2double temperatureRad, totalSensTempRad;
 
@@ -180,12 +179,6 @@ class CDiscAdjSolver final : public CSolver {
    *         (inviscid + viscous contribution).
    */
   inline su2double GetTotalSensBPress() const override { return totalSensBPress; }
-
-  /*!
-   * \brief Get the total density sensitivity coefficient.
-   * \return Value of the density sensitivity.
-   */
-  inline su2double GetTotalSensDensity() const override { return totalSensDensity; }
 
   /*!
    * \brief Get the total velocity magnitude sensitivity coefficient.

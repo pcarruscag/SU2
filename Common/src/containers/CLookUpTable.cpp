@@ -477,23 +477,6 @@ bool CLookUpTable::LookUpXYZ(const std::vector<unsigned long>& idxVar, std::vect
 }
 
 void CLookUpTable::LinearInterpolation(const su2double cv3, const unsigned long lowerLevel,
-                                       const unsigned long upperLevel, su2double& lowerValue, su2double& upperValue,
-                                       su2double*& varVal) const {
-  /* Perform linear interpolation along the z-direction of the table for a single variable */
-
-  /* Retrieve constant z-values of inclusion levels */
-  su2double valZLower = zValuesLevels[lowerLevel];
-  su2double valZUpper = zValuesLevels[upperLevel];
-
-  /* Compute linear interpolation coefficients */
-  su2double factorUpper = (cv3 - valZLower) / (valZUpper - valZLower);
-  su2double factorLower = (valZUpper - cv3) / (valZUpper - valZLower);
-
-  /* Perform linear interpolation */
-  *varVal = lowerValue * factorLower + upperValue * factorUpper;
-}
-
-void CLookUpTable::LinearInterpolation(const su2double cv3, const unsigned long lowerLevel,
                                        const unsigned long upperLevel, std::vector<su2double>& lowerValues,
                                        std::vector<su2double>& upperValues, std::vector<su2double>& varVals) const {
   /* Perform linear interpolation along the z-direction of the table for multiple variables */
@@ -670,33 +653,6 @@ std::pair<unsigned long, unsigned long> CLookUpTable::FindNearestNeighbors(const
   return make_pair(iNearest, iSecondNearest);
 }
 
-unsigned long CLookUpTable::FindNearestNeighborOnHull(su2double cv1, su2double cv2, unsigned long iLevel) {
-  su2double minDistance = 1.e99;
-  su2double nextDistance = 1.e99;
-  unsigned long neighborId = 0;
-
-  const su2double* xTable = tableData[iLevel][idxCV1];
-  const su2double* yTable = tableData[iLevel][idxCV2];
-
-  su2double normCoeffX = 1. / (limitsTableX[iLevel].second - limitsTableX[iLevel].first);
-  su2double normCoeffY = 1. / (limitsTableY[iLevel].second - limitsTableY[iLevel].first);
-  su2double valCV1Norm = cv1 / (limitsTableX[iLevel].second - limitsTableX[iLevel].first);
-  su2double valCV2Norm = cv2 / (limitsTableY[iLevel].second - limitsTableY[iLevel].first);
-
-  for (auto iPoint = 0u; iPoint < nHullPoints[iLevel]; ++iPoint) {
-    su2double nextXNorm = xTable[hull[iLevel][iPoint]] * normCoeffX;
-    su2double nextYNorm = yTable[hull[iLevel][iPoint]] * normCoeffY;
-
-    nextDistance = sqrt(pow(valCV1Norm - nextXNorm, 2) + pow(valCV2Norm - nextYNorm, 2));
-
-    if (nextDistance < minDistance) {
-      minDistance = nextDistance;
-      neighborId = hull[iLevel][iPoint];
-    }
-  }
-  return neighborId;
-}
-
 void CLookUpTable::InterpolateToNearestNeighbors(const su2double cv1, const su2double cv2,
                                                  const std::vector<unsigned long>& idxVar,
                                                  std::vector<su2double>& varVals, const unsigned long iLevel) {
@@ -731,38 +687,4 @@ void CLookUpTable::InterpolateToNearestNeighbors(const su2double cv1, const su2d
       varVals[iVar] = (dataNearest * (1.0 / minDistance) + dataSecondNearest * (1.0 / secondDistance)) / delimiter;
     }
   }
-}
-
-void CLookUpTable::InterpolateToNearestNeighbors(const su2double cv1, const su2double cv2,
-                                                 const std::vector<std::string>& valNamesVar,
-                                                 std::vector<su2double*>& varVals, const unsigned long iLevel) {
-  vector<unsigned long> idxVar;
-  idxVar.resize(valNamesVar.size());
-  for (auto iVar = 0u; iVar < valNamesVar.size(); iVar++) idxVar[iVar] = GetIndexOfVar(valNamesVar[iVar]);
-}
-
-void CLookUpTable::InterpolateToNearestNeighbors(const su2double cv1, const su2double cv2,
-                                                 const std::vector<unsigned long>& idxVar,
-                                                 std::vector<su2double*>& varVals, const unsigned long iLevel) {
-  vector<su2double> outputVarVals;
-  outputVarVals.resize(varVals.size());
-  InterpolateToNearestNeighbors(cv1, cv2, idxVar, outputVarVals, iLevel);
-  for (auto iVar = 0u; iVar < varVals.size(); iVar++) *varVals[iVar] = outputVarVals[iVar];
-}
-
-void CLookUpTable::InterpolateToNearestNeighbors(const su2double cv1, const su2double cv2, const std::string& nameVar,
-                                                 su2double* varVals, const unsigned long iLevel) {
-  std::vector<std::string> valNamesVar2 = {nameVar};
-  std::vector<su2double*> valNamesVar = {varVals};
-  InterpolateToNearestNeighbors(cv1, cv2, valNamesVar2, valNamesVar, iLevel);
-}
-
-bool CLookUpTable::CheckForVariables(const std::vector<std::string>& varsToCheck) const {
-  for (const string& varToCheck : varsToCheck) {
-    if (!std::any_of(namesVar.begin(), namesVar.end(),
-                     [varToCheck](const std::string& n) { return varToCheck == n; })) {
-      return false;
-    };
-  }
-  return true;
 }

@@ -36,14 +36,6 @@
  * \author A. Bueno.
  */
 class CAdjTurbVariable final : public CVariable {
- protected:
-  // ToDo: These variables were not being allocated... is this class used?
-  MatrixType dmuTDUTvar;         /*!< \brief Sensitivity of eddy viscosity to mean flow and turbulence vars. */
-  CVectorOfMatrix dRTstarDUTvar; /*!< \brief Sensitivity of modified turbulence residual (no boundary flux) to mean flow
-                                    and turbulence vars. */
-  CVectorOfMatrix dFTDUTvar;     /*!< \brief Sensitivity of boundary flux to mean flow and turbulence vars. */
-  MatrixType eddyViscSens;       /*!< \brief Eddy Viscosity Sensitivity. */
-
  public:
   /*!
    * \brief Constructor of the class.
@@ -59,19 +51,4 @@ class CAdjTurbVariable final : public CVariable {
    * \brief Destructor of the class.
    */
   ~CAdjTurbVariable() override = default;
-
-  /*!
-   * \brief Set the Eddy Viscosity Sensitivity of the problem.
-   * \param[in] valEddyViscSens - Eddy Viscosity Sensitivity.
-   */
-  inline void SetEddyViscSens(unsigned long iPoint, const su2double* valEddyViscSens,
-                              unsigned long numTotalVar) override {
-    for (unsigned long iVar = 0; iVar < numTotalVar; iVar++) eddyViscSens(iPoint, iVar) = valEddyViscSens[iVar];
-  }
-
-  /*!
-   * \brief Get the Eddy Viscosity Sensitivity of the problem.
-   * \return Pointer to the Eddy Viscosity Sensitivity.
-   */
-  inline su2double* GetEddyViscSens(unsigned long iPoint) override { return eddyViscSens[iPoint]; }
 };

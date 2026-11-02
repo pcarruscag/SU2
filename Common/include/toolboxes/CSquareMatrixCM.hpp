@@ -74,18 +74,6 @@ class CSquareMatrixCM {
   inline const passivedouble& operator()(int i, int j) const { return mat(i, j); }
 
   /*!
-   * \brief Function, which makes available a reference to the actual matrix.
-   * \return A reference to mat.
-   */
-  inline ColMajorMatrix<passivedouble>& GetMat() { return mat; }
-
-  /*!
-   * \brief Function, which makes available a const reference to the actual matrix.
-   * \return A const reference to mat.
-   */
-  inline const ColMajorMatrix<passivedouble>& GetMat() const { return mat; }
-
-  /*!
    * \brief Function, which allocates the memory for the matrix.
    * \param[in] n - Number of rows and colums of the matrix.
    */
@@ -96,16 +84,6 @@ class CSquareMatrixCM {
    * \return The number of rows, columns of the matrix.
    */
   inline int Size() const { return mat.rows(); }
-
-  /*!
-   * \brief Function, which carries out the matrix produc of the current matrix
-   *        with mat_in and stores the result in mat_out.
-   * \param[in]  side    - left: mat_out = this * mat_in, right: mat_out = mat_in * this
-   * \param[in]  matIn  - Matrix to be multiplied by the current matrix.
-   * \param[out] matOut - Matrix to store the result of the multiplication.
-   */
-  void MatMatMult(const char side, const ColMajorMatrix<passivedouble>& matIn,
-                  ColMajorMatrix<passivedouble>& matOut) const;
 
   /*!
    * \brief Naive matrix-vector multiplication with general type.

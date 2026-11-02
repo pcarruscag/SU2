@@ -107,24 +107,9 @@ class CTurboVertex final : public CVertex {
   inline unsigned long GetOldVertex(void) const { return oldVertex; }
 
   /*!
-   * \brief set global index for ordered span-wise turbovertex.
-   */
-  inline void SetGlobalVertexIndex(int globalindex) { globalIndex = globalindex; }
-
-  /*!
-   * \brief get global index for ordered span-wise turbovertex.
-   */
-  inline int GetGlobalVertexIndex(void) const { return globalIndex; }
-
-  /*!
    * \brief set angular coord.
    */
   inline void SetAngularCoord(su2double angCoord) { angularCoord = angCoord; }
-
-  /*!
-   * \brief get angular coord.
-   */
-  inline su2double GetAngularCoord(void) const { return angularCoord; }
 
   /*!
    * \brief set angular coord.

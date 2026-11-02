@@ -37,7 +37,6 @@
 struct CPyramidConnectivity {
   enum { N_NODES = N_POINTS_PYRAMID };
   enum { N_FACES = N_FACES_PYRAMID };
-  enum { MAX_NODES_FACE = N_POINTS_QUADRILATERAL };
   enum { VTK_TYPE = PYRAMID };
   static constexpr unsigned short N_NODES_FACE[5] = {4, 3, 3, 3, 3};
   static constexpr unsigned short FACES[5][4] = {{0, 3, 2, 1}, {4, 3, 0, 0}, {4, 0, 1, 1}, {2, 4, 1, 1}, {3, 4, 2, 2}};

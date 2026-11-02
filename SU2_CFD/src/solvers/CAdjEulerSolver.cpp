@@ -1345,11 +1345,6 @@ void CAdjEulerSolver::SourceResidual(CGeometry* geometry, CSolver** solverContai
   //  }
 }
 
-void CAdjEulerSolver::SourceTemplate(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics,
-                                     CConfig* config, unsigned short iMesh) {
-  SU2_ZONE_SCOPED
-}
-
 void CAdjEulerSolver::SetCenteredDissipationSensor(CGeometry* geometry, CConfig* config) {
   SU2_ZONE_SCOPED
 
@@ -3777,11 +3772,6 @@ void CAdjEulerSolver::BCActDiskOutlet(CGeometry* geometry, CSolver** solverConta
   delete[] normal;
   delete[] psiDomain;
   delete[] psiOutlet;
-}
-
-void CAdjEulerSolver::BCActDisk(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                CNumerics* viscNumerics, CConfig* config, unsigned short marker, bool inletSurface) {
-  SU2_ZONE_SCOPED
 }
 
 void CAdjEulerSolver::SetResidualDualTime(CGeometry* geometry, CSolver** solverContainer, CConfig* config,

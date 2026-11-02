@@ -55,10 +55,3 @@ CLINE::CLINE() : CElementWithKnownSizes<NGAUSS, NNODE, NDIM>() {
     dNiXj[iGauss][1][0] = 1.0;
   }
 }
-
-su2double CLINE::ComputeLength(const FrameType mode) const {
-  /*--- Select the appropriate source for the nodal coordinates depending on the frame requested
-        for the gradient computation, REFERENCE (undeformed) or CURRENT (deformed)---*/
-  const su2activematrix& coord = (mode == REFERENCE) ? refCoord : currentCoord;
-  return fabs(coord[1][0] - coord[0][0]);
-}

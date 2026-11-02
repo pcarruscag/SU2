@@ -37,7 +37,6 @@
 struct CTetrahedronConnectivity {
   enum { N_NODES = N_POINTS_TETRAHEDRON };
   enum { N_FACES = N_FACES_TETRAHEDRON };
-  enum { MAX_NODES_FACE = N_POINTS_TRIANGLE };
   enum { VTK_TYPE = TETRAHEDRON };
   static constexpr unsigned short N_NODES_FACE[4] = {3, 3, 3, 3};
   static constexpr unsigned short FACES[4][3] = {{0, 2, 1}, {0, 1, 3}, {0, 3, 2}, {1, 2, 3}};

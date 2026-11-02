@@ -45,8 +45,7 @@ class CNEMOEulerSolver : public CFVMFlowSolverBase<CNEMOEulerVariable, EnumRegim
 
   unsigned short nSpecies; /*!< \brief Number of species in the gas mixture. */
 
-  su2double energyVeInf,        /*!< \brief Vib.-el. free stream energy. */
-      temperatureVeInf;         /*!< \brief Vib.-el. free stream temperature. */
+  su2double temperatureVeInf;   /*!< \brief Vib.-el. free stream temperature. */
   const su2double* massFracInf; /*!< \brief Free stream species mass fraction. */
 
   su2double* source; /*!< \brief Auxiliary vector to store source terms. */

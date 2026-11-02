@@ -117,12 +117,12 @@ class CEulerVariable : public CFlowVariable {
   /*!
    * \brief A virtual member.
    */
-  inline void SetdPdrhoE(unsigned long iPoint, su2double dPdrhoE) final { secondary(iPoint, 0) = dPdrhoE; }
+  inline void SetdPdrhoE(unsigned long iPoint, su2double dPdrhoE) { secondary(iPoint, 0) = dPdrhoE; }
 
   /*!
    * \brief A virtual member.
    */
-  inline void SetdPdeRho(unsigned long iPoint, su2double dPdeRho) final { secondary(iPoint, 1) = dPdeRho; }
+  inline void SetdPdeRho(unsigned long iPoint, su2double dPdeRho) { secondary(iPoint, 1) = dPdeRho; }
 
   /*!
    * \brief Set the value of the pressure.
@@ -136,7 +136,7 @@ class CEulerVariable : public CFlowVariable {
    * \brief Set the value of the speed of the sound.
    * \param[in] soundspeed2 - Value of soundspeed^2.
    */
-  bool SetSoundSpeed(unsigned long iPoint, su2double soundspeed2) final {
+  bool SetSoundSpeed(unsigned long iPoint, su2double soundspeed2) {
     if (soundspeed2 < 0.0) return true;
     primitive(iPoint, nDim + 4) = sqrt(soundspeed2);
     return false;
@@ -145,7 +145,7 @@ class CEulerVariable : public CFlowVariable {
   /*!
    * \brief Set the value of the enthalpy.
    */
-  inline void SetEnthalpy(unsigned long iPoint) final {
+  inline void SetEnthalpy(unsigned long iPoint) {
     primitive(iPoint, indices.Enthalpy()) =
         (solution(iPoint, nVar - 1) + primitive(iPoint, indices.Pressure())) / solution(iPoint, 0);
   }
@@ -325,7 +325,7 @@ class CEulerVariable : public CFlowVariable {
    * \param[in] iPoint - Node index
    * \param[in] entropy - fluid entropy value.
    */
-  inline void SetEntropy(unsigned long iPoint, su2double entropy) final { fluidEntropy[iPoint] = entropy; };
+  inline void SetEntropy(unsigned long iPoint, su2double entropy) { fluidEntropy[iPoint] = entropy; };
 
   /*!
    * \brief Get fluid entropy
@@ -339,7 +339,7 @@ class CEulerVariable : public CFlowVariable {
    * \param[in] iPoint - Node index
    * \param[in] extrapolation - Extrapolation instance (0 = within dataset, 1 = outside dataset)
    */
-  inline void SetDataExtrapolation(unsigned long iPoint, unsigned short extrapolation) final {
+  inline void SetDataExtrapolation(unsigned long iPoint, unsigned short extrapolation) {
     datasetExtrapolation[iPoint] = extrapolation;
   };
 

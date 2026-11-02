@@ -341,13 +341,6 @@ class CPoint {
   }
 
   /*!
-   * \brief Mark the point as boundary.
-   * \param[in] iPoint - Index of the point.
-   * \param[in] valBoundary - <code>TRUE</code> if the point belong to the boundary; otherwise <code>FALSE</code>.
-   */
-  inline void SetBoundary(unsigned long iPoint, bool valBoundary) { boundary(iPoint) = valBoundary; }
-
-  /*!
    * \brief Provides information about if a point belong to the boundaries.
    * \param[in] iPoint - Index of the point.
    * \return <code>TRUE</code> if the point belong to the boundary; otherwise <code>FALSE</code>.
@@ -533,13 +526,6 @@ class CPoint {
    * \param[in] valCurvature - Value of the curvature.
    */
   inline void SetCurvature(unsigned long iPoint, su2double valCurvature) { curvature(iPoint) = valCurvature; }
-
-  /*!
-   * \brief Get the value of the curvature at a surface node.
-   * \param[in] iPoint - Index of the point.
-   * \return Value of the curvature.
-   */
-  inline su2double GetCurvature(unsigned long iPoint) const { return curvature(iPoint); }
 
   /*!
    * \brief Set the max cell-center to cell-center length.
@@ -748,13 +734,6 @@ class CPoint {
   inline su2double* GetCoordN1(unsigned long iPoint) { return coordN1[iPoint]; }
 
   /*!
-   * \brief Get the coordinates of the control volume at time n+1.
-   * \param[in] iPoint - Index of the point.
-   * \return Volume of the control volume at time n+1
-   */
-  inline su2double* GetCoordP1(unsigned long iPoint) { return coordP1[iPoint]; }
-
-  /*!
    * \brief Set the coordinates of the control volume at time n to the ones in <i>Coord</i>.
    */
   void SetCoordN();
@@ -783,29 +762,11 @@ class CPoint {
   }
 
   /*!
-   * \brief Set the coordinates of the control volume at time n+1.
-   * \param[in] iPoint - Index of the point.
-   * \param[in] valCoord - Value of the grid coordinates at time n+1.
-   */
-  inline void SetCoordP1(unsigned long iPoint, const su2double* valCoord) {
-    for (unsigned long iDim = 0; iDim < nDim; iDim++) coordP1(iPoint, iDim) = valCoord[iDim];
-  }
-
-  /*!
    * \brief Get the value of the old coordinates.
    * \param[in] iPoint - Index of the point.
    * \return Old coordinates at a point.
    */
   inline su2double* GetCoordOld(unsigned long iPoint) { return coordOld[iPoint]; }
-
-  /*!
-   * \brief Set the value of the vector <i>Coord_Old</i>.
-   * \param[in] iPoint - Index of the point.
-   * \param[in] valCoordOld - Value of the coordinates.
-   */
-  inline void SetCoordOld(unsigned long iPoint, const su2double* valCoordOld) {
-    for (unsigned long iDim = 0; iDim < nDim; iDim++) coordOld(iPoint, iDim) = valCoordOld[iDim];
-  }
 
   /*!
    * \brief Set the value of the vector <i>Coord_Old</i> to <i>Coord</i>.

@@ -49,10 +49,8 @@ class COutput;
  */
 class CIteration {
  protected:
-  const int rank,             /*!< \brief MPI Rank. */
-      size;                   /*!< \brief MPI Size. */
-  const unsigned short nZone; /*!< \brief Total number of zones in the problem. */
-  const unsigned short nInst; /*!< \brief Total number of instances in the problem. */
+  const int rank, /*!< \brief MPI Rank. */
+      size;       /*!< \brief MPI Size. */
 
   const bool multizone, /*!< \brief Flag for multizone problems. */
       singlezone;       /*!< \brief Flag for singlezone problems. */
@@ -69,8 +67,6 @@ class CIteration {
   explicit CIteration(const CConfig* config)
       : rank(SU2_MPI::GetRank()),
         size(SU2_MPI::GetSize()),
-        nZone(config->GetnZone()),
-        nInst(config->GetnTimeInstances()),
         multizone(config->GetMultizoneProblem()),
         singlezone(!multizone) {}
 
@@ -299,11 +295,6 @@ class CIteration {
    * \brief Computes turboperformance.
    */
   void ComputeTurboPerformance(CSolver***** solver, CGeometry**** geometryContainer, CConfig** configContainer);
-
-  /*!
-   * \brief Initialises turboperformance classes.
-   */
-  void InitTurboPerformance(CGeometry* geometry, CConfig** config, CFluidModel* fluid, unsigned short iZone);
 
   inline su2vector<std::shared_ptr<CTurboOutput>> GetBladesPerformanceVector(CSolver***** solver,
                                                                              unsigned short nBladeRow) {

@@ -394,10 +394,8 @@ class C2DContainer
   static constexpr StorageType STORAGE = Store;
   static constexpr bool IS_VECTOR = (StaticRows == 1) || (StaticCols == 1);
   static constexpr bool IS_ROW_MAJOR = (Store == StorageType::RowMajor);
-  static constexpr bool IS_COLUMN_MAJOR = (Store == StorageType::COLUMN_MAJOR);
   static constexpr size_t STATIC_SIZE = StaticRows * StaticCols;
   static constexpr size_t STATIC_N_ROWS = StaticRows;
-  static constexpr size_t STATIC_N_COLS = StaticCols;
 
   /*!
    * \brief Scalar iterator to the inner dimension of the container, read-only.
@@ -567,21 +565,6 @@ class C2DContainer
   }
 
   /*!
-   * \brief Get a scalar iterator to the inner dimension of the container.
-   */
-  FORCEINLINE CInnerIter InnerIter(Index_t row) const noexcept {
-    return CInnerIter(&m_data[IS_ROW_MAJOR ? row * cols() : row], IS_ROW_MAJOR ? 1 : rows());
-  }
-
-  /*!
-   * \brief Get a SIMD gather iterator to the inner dimension of the container.
-   */
-  template <class T, size_t N>
-  FORCEINLINE CInnerIterGather<simd::Array<T, N> > InnerIter(simd::Array<T, N> row) const noexcept {
-    return CInnerIterGather<simd::Array<T, N> >(m_data, IS_ROW_MAJOR ? 1 : rows(), IS_ROW_MAJOR ? row * cols() : row);
-  }
-
-  /*!
    * \brief Return copy of data in a static size container.
    * \param[in] row - Row of the matrix.
    * \param[in] start - Starting column to copy the data (amount determined by container size).
@@ -629,7 +612,6 @@ using ColMajorMatrix = C2DContainer<unsigned long, T, StorageType::COLUMN_MAJOR,
 using su2activevector = su2vector<su2double>;
 using su2activematrix = su2matrix<su2double>;
 
-using su2passivevector = su2vector<passivedouble>;
 using su2passivematrix = su2matrix<passivedouble>;
 
 /// @}

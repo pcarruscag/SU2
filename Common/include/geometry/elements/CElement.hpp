@@ -76,8 +76,6 @@ class CElement {
   su2activematrix ktA;              /*!< \brief Matrix of nodal stress terms for residual computation. */
   su2activematrix fdlA;             /*!< \brief Matrix of dead loads for residual computation. */
 
-  su2double elPressure = 0.0; /*!< \brief Pressure in the element. */
-
   unsigned long iProp = 0; /*!< \brief ID of the Element Property. */
   unsigned long iDV = 0;   /*!< \brief ID of the Design Variable (if it is element based). */
   unsigned long iDe = 0;   /*!< \brief ID of the dielectric elastomer. */
@@ -226,12 +224,6 @@ class CElement {
    * \return Jacobian.
    */
   inline su2double GetJacCur(unsigned short iGauss) const { return gaussPoint[iGauss].GetJacCur(); }
-
-  /*!
-   * \brief Retrieve the value of the pressure in the element for incompressible materials.
-   * \return Value of the pressure.
-   */
-  inline su2double GetElementPressure(void) const { return elPressure; }
 
   /*!
    * \brief Add the value of the diagonal term for the mass matrix.
@@ -404,12 +396,6 @@ class CElement {
   }
 
   /*!
-   * \brief Store the value of the identifier for the Dielectric Elastomers.
-   * \param[in] valIDe - identifier of the DE property.
-   */
-  inline void SetIDe(unsigned long valIDe) { iDe = valIDe; }
-
-  /*!
    * \brief Return the value of the identifier for the Dielectric Elastomers.
    * \return Identifier of the DE property.
    */
@@ -428,13 +414,6 @@ class CElement {
   inline unsigned long GetIProp(void) const { return iProp; }
 
   /*!
-   * \brief Compute the value of the length of the element.
-   * \param[in] mode - Type of coordinates to consider in the computation.
-   * \return Length of the (1D) element.
-   */
-  inline virtual su2double ComputeLength(const FrameType mode = REFERENCE) const { return 0.0; }
-
-  /*!
    * \brief Compute the value of the area of the element.
    * \param[in] mode - Type of coordinates to consider in the computation.
    * \return Area of the (2D) element.
@@ -447,18 +426,6 @@ class CElement {
    * \return Volume of the (3D) element.
    */
   inline virtual su2double ComputeVolume(const FrameType mode = REFERENCE) const { return 0.0; }
-
-  /*!
-   * \brief Compute the value of the area of the element in current coordinates (wrapper to ComputeArea(CURRENT)).
-   * \return Current area of the (2D) element.
-   */
-  inline su2double ComputeCurrentArea(void) const { return ComputeArea(CURRENT); }
-
-  /*!
-   * \brief Compute the value of the volume of the element in current coordinates (wrapper to ComputeVolume(CURRENT)).
-   * \return Current volume of the (3D) element.
-   */
-  inline su2double ComputeCurrentVolume(void) const { return ComputeVolume(CURRENT); }
 
   /*!
    * \brief Register the current and reference coordinates of the element as pre-accumulation inputs
@@ -1044,11 +1011,4 @@ class CLINE final : public CElementWithKnownSizes<2, 2, 1> {
    * \brief Constructor of the class.
    */
   CLINE();
-
-  /*!
-   * \brief Compute the value of the area of the element.
-   * \param[in] mode - Type of coordinates to consider in the computation.
-   * \return Area of the element.
-   */
-  su2double ComputeLength(const FrameType mode = REFERENCE) const override;
 };

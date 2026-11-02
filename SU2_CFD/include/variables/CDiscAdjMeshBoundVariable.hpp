@@ -72,15 +72,6 @@ class CDiscAdjMeshBoundVariable final : public CVariable {
   }
 
   /*!
-   * \brief Set the solution for the boundary displacements.
-   * \param[in] boundDisp - Pointer to the boundary displacements.
-   */
-  inline void SetBoundDispDirect(unsigned long iPoint, const su2double* boundDisp) override {
-    if (!vertexMap.GetVertexIndex(iPoint)) return;
-    for (unsigned long iDim = 0; iDim < nDim; iDim++) boundDispDirect(iPoint, iDim) = boundDisp[iDim];
-  }
-
-  /*!
    * \brief Set the value of the sensitivity with respect to the undeformed coordinates.
    * \param[in] sens - Pointer to the sensitivities of the boundary displacements.
    */
@@ -134,14 +125,5 @@ class CDiscAdjMeshBoundVariable final : public CVariable {
   inline su2double GetBGSSolutionK(unsigned long iPoint, unsigned long iDim) const override {
     if (!vertexMap.GetVertexIndex(iPoint)) return 0.0;
     return solutionBGSK(iPoint, iDim);
-  }
-
-  /*!
-   * \brief Get the value of the solution in the previous BGS subiteration.
-   * \param[out] val_solution - solution in the previous BGS subiteration.
-   */
-  inline void SetBGSSolutionK(unsigned long iPoint, unsigned long iDim, su2double val) override {
-    if (!vertexMap.GetVertexIndex(iPoint)) return;
-    solutionBGSK(iPoint, iDim) = val;
   }
 };

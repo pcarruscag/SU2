@@ -123,32 +123,32 @@ class CNSVariable final : public CEulerVariable {
   /*!
    * \brief Set the derivative of temperature with respect to density (at constant internal energy).
    */
-  inline void SetdTdrhoE(unsigned long iPoint, su2double dTdrhoE) override { secondary(iPoint, 2) = dTdrhoE; }
+  inline void SetdTdrhoE(unsigned long iPoint, su2double dTdrhoE) { secondary(iPoint, 2) = dTdrhoE; }
 
   /*!
    * \brief Set the derivative of temperature with respect to internal energy (at constant density).
    */
-  inline void SetdTdeRho(unsigned long iPoint, su2double dTdeRho) override { secondary(iPoint, 3) = dTdeRho; }
+  inline void SetdTdeRho(unsigned long iPoint, su2double dTdeRho) { secondary(iPoint, 3) = dTdeRho; }
 
   /*!
    * \brief Set the derivative of laminar viscosity with respect to density (at constant temperature).
    */
-  inline void SetdmudrhoT(unsigned long iPoint, su2double dmudrhoT) override { secondary(iPoint, 4) = dmudrhoT; }
+  inline void SetdmudrhoT(unsigned long iPoint, su2double dmudrhoT) { secondary(iPoint, 4) = dmudrhoT; }
 
   /*!
    * \brief Set the derivative of laminar viscosity with respect to temperature (at constant density).
    */
-  inline void SetdmudTRho(unsigned long iPoint, su2double dmudTRho) override { secondary(iPoint, 5) = dmudTRho; }
+  inline void SetdmudTRho(unsigned long iPoint, su2double dmudTRho) { secondary(iPoint, 5) = dmudTRho; }
 
   /*!
    * \brief Set the derivative of thermal conductivity with respect to density (at constant temperature).
    */
-  inline void SetdktdrhoT(unsigned long iPoint, su2double dktdrhoT) override { secondary(iPoint, 6) = dktdrhoT; }
+  inline void SetdktdrhoT(unsigned long iPoint, su2double dktdrhoT) { secondary(iPoint, 6) = dktdrhoT; }
 
   /*!
    * \brief Set the derivative of thermal conductivity with respect to temperature (at constant density).
    */
-  inline void SetdktdTRho(unsigned long iPoint, su2double dktdTRho) override { secondary(iPoint, 7) = dktdTRho; }
+  inline void SetdktdTRho(unsigned long iPoint, su2double dktdTRho) { secondary(iPoint, 7) = dktdTRho; }
 
   /*!
    * \brief Set all the primitive variables for compressible flows

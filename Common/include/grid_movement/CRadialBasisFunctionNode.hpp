@@ -78,10 +78,4 @@ class CRadialBasisFunctionNode {
   inline void SetError(const su2double* valError, unsigned short nDim) {
     for (auto iDim = 0u; iDim < nDim; iDim++) error[iDim] = valError[iDim];
   }
-
-  /*!
-   * \brief Get nodal error.
-   * \return Nodal error.
-   */
-  inline const su2double* GetError() const { return error; }
 };

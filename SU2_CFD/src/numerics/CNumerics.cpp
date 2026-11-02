@@ -683,63 +683,6 @@ void CNumerics::GetRMatrix(su2double soundspeed, su2double density, su2double** 
   }
 }
 
-void CNumerics::GetLMatrix(su2double soundspeed, su2double density, su2double** lMatrix) const {
-  su2double cc, rhoc;
-  cc = soundspeed * soundspeed;
-  rhoc = density * soundspeed;
-  if (nDim == 2) {
-    lMatrix[0][0] = -cc;
-    lMatrix[0][1] = 0.0;
-    lMatrix[0][2] = 0.0;
-    lMatrix[0][3] = 1.0;
-
-    lMatrix[1][0] = 0.0;
-    lMatrix[1][1] = 0.0;
-    lMatrix[1][2] = rhoc;
-    lMatrix[1][3] = 0.0;
-
-    lMatrix[2][0] = 0.0;
-    lMatrix[2][1] = rhoc;
-    lMatrix[2][2] = 0.0;
-    lMatrix[2][3] = 1.0;
-
-    lMatrix[3][0] = 0.0;
-    lMatrix[3][1] = -rhoc;
-    lMatrix[3][2] = 0.0;
-    lMatrix[3][3] = 1.0;
-  } else {
-    lMatrix[0][0] = -cc;
-    lMatrix[0][1] = 0.0;
-    lMatrix[0][2] = 0.0;
-    lMatrix[0][3] = 0.0;
-    lMatrix[0][4] = 1.0;
-
-    lMatrix[1][0] = 0.0;
-    lMatrix[1][1] = 0.0;
-    lMatrix[1][2] = rhoc;
-    lMatrix[1][3] = 0.0;
-    lMatrix[1][4] = 0.0;
-
-    lMatrix[2][0] = 0.0;
-    lMatrix[2][1] = 0.0;
-    lMatrix[2][2] = 0.0;
-    lMatrix[2][3] = rhoc;
-    lMatrix[2][4] = 0.0;
-
-    lMatrix[3][0] = 0.0;
-    lMatrix[3][1] = rhoc;
-    lMatrix[3][2] = 0.0;
-    lMatrix[3][3] = 0.0;
-    lMatrix[3][4] = 1.0;
-
-    lMatrix[4][0] = 0.0;
-    lMatrix[4][1] = -rhoc;
-    lMatrix[4][2] = 0.0;
-    lMatrix[4][3] = 0.0;
-    lMatrix[4][4] = 1.0;
-  }
-}
-
 void CNumerics::ComputeResJacobianGiles(CFluidModel* fluidModel, su2double pressure, su2double density,
                                         const su2double* turboVel, su2double alphaInBC, su2double gammaInBC,
                                         su2double** rC, su2double** rCInv) {
@@ -997,26 +940,6 @@ void CNumerics::GetPrecondJacobian(su2double beta2, su2double rHat, su2double sH
     absPeJac[4][2] = 0.0;
     absPeJac[4][3] = 0.0;
     absPeJac[4][4] = lam1;
-  }
-}
-
-void CNumerics::GetJacInviscidLambdaFabs(const su2double* velocity, su2double soundspeed, const su2double* valNormal,
-                                         su2double* lambdaVector) const {
-  su2double projVelocity = 0;
-
-  for (unsigned short iDim = 0; iDim < nDim; iDim++) projVelocity += velocity[iDim] * valNormal[iDim];
-
-  if (nDim == 3) {
-    lambdaVector[0] = fabs(projVelocity);
-    lambdaVector[1] = fabs(projVelocity);
-    lambdaVector[2] = fabs(projVelocity);
-    lambdaVector[3] = fabs(projVelocity + soundspeed);
-    lambdaVector[4] = fabs(projVelocity - soundspeed);
-  } else {
-    lambdaVector[0] = fabs(projVelocity);
-    lambdaVector[1] = fabs(projVelocity);
-    lambdaVector[2] = fabs(projVelocity + soundspeed);
-    lambdaVector[3] = fabs(projVelocity - soundspeed);
   }
 }
 
@@ -1393,90 +1316,6 @@ void CNumerics::GetAdjViscousFluxJac(su2double valPressureI, su2double valPressu
       for (iVar = 0; iVar < nVar; iVar++)
         for (jVar = 0; jVar < nVar; jVar++) jacobianJi[iVar][jVar] = -jacobianJj[iVar][jVar];
     }
-  }
-}
-
-void CNumerics::GetPrimitive2Conservative(const su2double* meanPrimVar, const su2double* meanSecVar,
-                                          su2double** jacPC) const {
-  unsigned short iVar, jVar, iDim;
-
-  // order of primitives: T, vx, vy, vz, p, rho, h, c, MuLam, MuEddy, kt, Cp
-  // order of secondary: dPdrho_e, dPde_rho, dTdrhoE, dTdeRho, dmudrho_T, dmudT_rho, dktdrho_T, dktdT_rho
-
-  su2double vx = meanPrimVar[1];
-  su2double vy = meanPrimVar[2];
-  su2double vz = meanPrimVar[3];
-  su2double rho = meanPrimVar[nDim + 2];
-  su2double p = meanPrimVar[nDim + 1];
-  su2double e = meanPrimVar[nDim + 3] - p / rho;
-  su2double dTdrhoE = meanSecVar[2];
-  su2double dTdeRho = meanSecVar[3];
-
-  su2double sqvel = 0.0;
-
-  for (iDim = 0; iDim < nDim; iDim++) {
-    sqvel += meanPrimVar[iDim + 1] * meanPrimVar[iDim + 1];
-  }
-
-  /*--- Initialize the Jacobian matrix ---*/
-  for (iVar = 0; iVar < nVar; iVar++) {
-    for (jVar = 0; jVar < nVar; jVar++) {
-      jacPC[iVar][jVar] = 0.0;
-    }
-  }
-
-  /*--- Primitives to conservatives Jacobian matrix : (T, vx, vy, vz, rho) --> (u1, u2, u3, u4, u5) ---*/
-  if (nDim == 2) {
-    jacPC[0][0] = dTdrhoE - e / rho * dTdeRho + 0.5 * dTdeRho * sqvel / rho;
-    jacPC[0][1] = -1 / rho * dTdeRho * vx;
-    jacPC[0][2] = -1 / rho * dTdeRho * vy;
-    jacPC[0][3] = 1 / rho * dTdeRho;
-
-    jacPC[1][0] = -vx / rho;
-    jacPC[1][1] = 1 / rho;
-    jacPC[1][2] = 0.0;
-    jacPC[1][3] = 0.0;
-
-    jacPC[2][0] = -vy / rho;
-    jacPC[2][1] = 0.0;
-    jacPC[2][2] = 1 / rho;
-    jacPC[2][3] = 0.0;
-
-    jacPC[3][0] = 1.0;
-    jacPC[3][1] = 0.0;
-    jacPC[3][2] = 0.0;
-    jacPC[3][3] = 0.0;
-
-  } else {
-    jacPC[0][0] = dTdrhoE - e / rho * dTdeRho + 0.5 * dTdeRho * sqvel / rho;
-    jacPC[0][1] = -1 / rho * dTdeRho * vx;
-    jacPC[0][2] = -1 / rho * dTdeRho * vy;
-    jacPC[0][3] = -1 / rho * dTdeRho * vz;
-    jacPC[0][4] = 1 / rho * dTdeRho;
-
-    jacPC[1][0] = -vx / rho;
-    jacPC[1][1] = 1 / rho;
-    jacPC[1][2] = 0.0;
-    jacPC[1][3] = 0.0;
-    jacPC[1][4] = 0.0;
-
-    jacPC[2][0] = -vy / rho;
-    jacPC[2][1] = 0.0;
-    jacPC[2][2] = 1 / rho;
-    jacPC[2][3] = 0.0;
-    jacPC[2][4] = 0.0;
-
-    jacPC[3][0] = -vz / rho;
-    jacPC[3][1] = 0.0;
-    jacPC[3][2] = 0.0;
-    jacPC[3][3] = 1 / rho;
-    jacPC[3][4] = 0.0;
-
-    jacPC[4][0] = 1.0;
-    jacPC[4][1] = 0.0;
-    jacPC[4][2] = 0.0;
-    jacPC[4][3] = 0.0;
-    jacPC[4][4] = 0.0;
   }
 }
 

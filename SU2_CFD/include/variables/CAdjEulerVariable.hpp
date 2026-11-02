@@ -39,7 +39,6 @@ class CAdjEulerVariable : public CVariable {
  protected:
   MatrixType psi;             /*!< \brief Vector of the adjoint variables. */
   MatrixType forceProjVector; /*!< \brief Vector d. */
-  MatrixType objFuncSource;   /*!< \brief Vector containing objective function sensitivity for discrete adjoint. */
   MatrixType hbSource;        /*!< \brief Harmonic balance source term. */
 
   CVectorOfMatrix& gradientReconstruction; /*!< \brief Reference to the gradient of the primitive variables for MUSCL
@@ -72,27 +71,11 @@ class CAdjEulerVariable : public CVariable {
   bool SetPrimVar(unsigned long iPoint, su2double sharpEdgeDistance, bool check, CConfig* config) final;
 
   /*!
-   * \brief Set the value of the adjoint velocity.
-   * \param[in] phi - Value of the adjoint velocity.
-   */
-  inline void SetPhiOld(unsigned long iPoint, const su2double* phi) final {
-    for (unsigned long iDim = 0; iDim < nDim; iDim++) solutionOld(iPoint, iDim + 1) = phi[iDim];
-  }
-
-  /*!
    * \brief Set the value of the force projection vector.
    * \param[in] valForceProjVector - Pointer to the force projection vector.
    */
-  inline void SetForceProjVector(unsigned long iPoint, const su2double* valForceProjVector) final {
+  inline void SetForceProjVector(unsigned long iPoint, const su2double* valForceProjVector) {
     for (unsigned long iDim = 0; iDim < nDim; iDim++) forceProjVector(iPoint, iDim) = valForceProjVector[iDim];
-  }
-
-  /*!
-   * \brief Set the value of the objective function source.
-   * \param[in] valObjFuncSource - Pointer to the objective function source.
-   */
-  inline void SetObjFuncSource(unsigned long iPoint, const su2double* valObjFuncSource) final {
-    for (unsigned long iVar = 0; iVar < nVar; iVar++) objFuncSource(iPoint, iVar) = valObjFuncSource[iVar];
   }
 
   /*!
@@ -124,13 +107,7 @@ class CAdjEulerVariable : public CVariable {
    * \brief Get the value of the force projection vector.
    * \return Pointer to the force projection vector.
    */
-  inline su2double* GetForceProjVector(unsigned long iPoint) final { return forceProjVector[iPoint]; }
-
-  /*!
-   * \brief Get the value of the objective function source.
-   * \param[in] val_SetObjFuncSource - Pointer to the objective function source.
-   */
-  inline su2double* GetObjFuncSource(unsigned long iPoint) final { return objFuncSource[iPoint]; }
+  inline su2double* GetForceProjVector(unsigned long iPoint) { return forceProjVector[iPoint]; }
 
   /*!
    * \brief Set the harmonic balance source term.

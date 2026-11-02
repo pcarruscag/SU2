@@ -47,7 +47,6 @@ class CVertex : public CDualGrid {
   short rotationType;            /*!< \brief Type of rotation associated with the vertex (MPI and periodic) */
   unsigned long normalNeighbor;  /*!< \brief Index of the closest, most normal, neighbor. */
   su2double nearestNeighborDist = 0.0; /*!< \brief Distance to nearest internal neighbor that is not a wall. */
-  su2double basisFunction[3] = {0.0};  /*!< \brief Basis function values for interpolation across zones. */
 
  public:
   /*!
@@ -208,17 +207,6 @@ class CVertex : public CDualGrid {
    * \param[in] periodicpoint - Value of periodic point of the vertex.
    * \param[in] processor - Processor where the point belong.
    */
-  inline void SetDonorPoint(long periodicpoint, long processor) {
-    periodicPoint[0] = periodicpoint;
-    periodicPoint[1] = processor;
-    periodicPoint[2] = 0;
-  }
-
-  /*!
-   * \overload
-   * \param[in] periodicpoint - Value of periodic point of the vertex.
-   * \param[in] processor - Processor where the point belong.
-   */
   inline void SetDonorPoint(long periodicpoint, long periodicglobalindex, long periodicvertex, long periodicmarker,
                             long processor) {
     periodicPoint[0] = periodicpoint;
@@ -226,18 +214,6 @@ class CVertex : public CDualGrid {
     periodicPoint[2] = periodicglobalindex;
     periodicPoint[3] = periodicvertex;
     periodicPoint[4] = periodicmarker;
-  }
-
-  /*!
-   * \overload
-   * \param[in] periodicpoint - Value of periodic point of the vertex.
-   * \param[in] processor - Processor where the point belong.
-   * \param[in] globalindex - Global index of the donor point.
-   */
-  inline void SetDonorPoint(long periodicpoint, long processor, long globalindex) {
-    periodicPoint[0] = periodicpoint;
-    periodicPoint[1] = processor;
-    periodicPoint[2] = globalindex;
   }
 
   /*!
@@ -275,39 +251,7 @@ class CVertex : public CDualGrid {
    * \brief Get the value of the periodic point of a vertex.
    * \return Value of the periodic point of a vertex.
    */
-  inline long GetGlobalDonorPoint() const { return periodicPoint[2]; }
-
-  /*!
-   * \brief Get the value of the periodic point of a vertex.
-   * \return Value of the periodic point of a vertex.
-   */
   inline long GetDonorProcessor() const { return periodicPoint[1]; }
-
-  /*!
-   * \brief Get the value of the periodic point of a vertex, and its somain
-   * \return Value of the periodic point of a vertex, and the domain.
-   */
-  inline long* GetPeriodicPointDomain() { return periodicPoint; }
-
-  /*!
-   * \brief Get the value of the periodic point of a vertex, and its somain
-   * \return Value of the periodic point of a vertex, and the domain.
-   */
-  inline bool GetActDiskPerimeter() const { return actDiskPerimeter; }
-
-  /*!
-   * \brief Set the finite element basis functions needed for interpolation.
-   * \param[in] node - a node index of the owner element.
-   * \param[in] basis - basis function value for the node.
-   */
-  inline void SetBasisFunction(unsigned short node, su2double basis) { basisFunction[node] = basis; }
-
-  /*!
-   * \brief Get the finite element basis functions needed for interpolation.
-   * \param[in] node - a node index of the owner element.
-   * \return Value of the basis function for this node.
-   */
-  inline su2double GetBasisFunction(unsigned short node) { return basisFunction[node]; }
 
   /*!
    * \brief Set the index of the closest neighbor to a point on the boundaries.

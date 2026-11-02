@@ -77,12 +77,6 @@ class CNEMONSVariable final : public CNEMOEulerVariable {
                   CNEMOGas* fluidmodel);
 
   /*!
-   * \brief Get the primitive variables for all points.
-   * \return Reference to primitives.
-   */
-  inline const MatrixType& GetPrimitive_Aux(void) const { return primitiveAux; }
-
-  /*!
    * \brief Set all the primitive variables for compressible flows.
    */
   bool SetPrimVar(unsigned long iPoint, CFluidModel* fluidModel) final;

@@ -213,10 +213,6 @@ void CIteration::Output(COutput* output, CGeometry**** geometry, CSolver***** so
   output->SetResultFiles(geometry[iZone][INST_0][MESH_0], config[iZone], solver[iZone][INST_0][MESH_0], innerIter);
 }
 
-void CIteration::InitTurboPerformance(CGeometry* geometry, CConfig** config, CFluidModel* fluid, unsigned short iZone) {
-  turbomachineryStagePerformance = std::make_shared<CTurbomachineryStagePerformance>(*fluid);
-}
-
 void CIteration::ComputeTurboPerformance(CSolver***** solver, CGeometry**** geometryContainer,
                                          CConfig** configContainer) {
   // Computes the turboperformance per blade in zone iBlade

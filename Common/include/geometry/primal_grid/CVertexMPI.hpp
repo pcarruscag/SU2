@@ -38,7 +38,6 @@ struct CVertexMPIConnectivity {
   // All the index directions should actually have 0 elements, but we cannot declare arrays of length 0.
   enum { N_NODES = 1 };
   enum { N_FACES = 0 };
-  enum { MAX_NODES_FACE = 0 };
   enum { VTK_TYPE = VERTEX };
   static constexpr unsigned short N_NODES_FACE[1] = {0};
   static constexpr unsigned short FACES[1][1] = {{0}};

@@ -41,8 +41,6 @@
 class CPhysicalGeometry final : public CGeometry {
   unordered_map<unsigned long, unsigned long> globalToLocalPoint; /*!< \brief Global-local indexation for the points. */
   long* localToGlobalPoint{nullptr};                              /*!< \brief Local-global indexation for the points. */
-  unsigned long* adjCounter{nullptr};                             /*!< \brief Adjacency counter. */
-  unsigned long** adjacentElem{nullptr};                          /*!< \brief Adjacency element list. */
   su2activematrix sensitivity; /*!< \brief Matrix holding the sensitivities at each point. */
 
   vector<vector<unsigned long> > neighbors;
@@ -345,7 +343,7 @@ class CPhysicalGeometry final : public CGeometry {
    * \return It provides 0 or 1 depending if there is a common face or not.
    */
   bool FindFace(unsigned long firstElem, unsigned long secondElem, unsigned short& faceFirstElem,
-                unsigned short& faceSecondElem) override;
+                unsigned short& faceSecondElem);
 
   /*!
    * \brief Compute surface area (positive z-direction) for force coefficient non-dimensionalization.
@@ -393,12 +391,6 @@ class CPhysicalGeometry final : public CGeometry {
   void SetTurboVertex(CConfig* config, unsigned short iZone, unsigned short markerFlag, bool allocate) override;
 
   /*!
-   * \brief update turbo boundary vertex.
-   * \param[in] config - Definition of the particular problem.
-   */
-  void UpdateTurboVertex(CConfig* config, unsigned short iZone, unsigned short markerFlag) override;
-
-  /*!
    * \brief Set turbo boundary vertex.
    * \param[in] config - Definition of the particular problem.
    */
@@ -409,14 +401,6 @@ class CPhysicalGeometry final : public CGeometry {
    * \param[in] config - Definition of the particular problem.
    */
   void GatherInOutAverageValues(CConfig* config, bool allocate) override;
-
-  /*!
-   * \brief Store all the turboperformance in the solver in ZONE_0.
-   * \param[in] donorGeometry  - Solution from the donor mesh.
-   * \param[in] target_geometry - Solution from the target mesh.
-   * \param[in] donorZone       - counter of the donor solution
-   */
-  void SetAvgTurboGeoValues(const CConfig* donorConfig, CGeometry* donorGeometry, unsigned short donorZone) override;
 
   /*!
    * \brief Set the edge structure of the control volume.
@@ -449,23 +433,6 @@ class CPhysicalGeometry final : public CGeometry {
    * \param[in] config - Definition of the particular problem.
    */
   void SetMaxLength(CConfig* config) override;
-
-  /*!
-   * \brief Set the Tecplot file.
-   * \param[in] configFilename - Name of the file where the Tecplot
-   *            information is going to be stored.
-   * \param[in] newFile - Create a new file.
-   */
-  void SetTecPlot(char configFilename[MAX_STRING_SIZE], bool newFile) override;
-
-  /*!
-   * \brief Set the output file for boundaries in Tecplot
-   * \param[in] config - Definition of the particular problem.
-   * \param[in] meshFilename - Name of the file where the Tecplot
-   *            information is going to be stored.
-   * \param[in] newFile - Create a new file.
-   */
-  void SetBoundTecPlot(char meshFilename[MAX_STRING_SIZE], bool newFile, CConfig* config) override;
 
   /*!
    * \brief Check the volume element orientation.
@@ -630,14 +597,14 @@ class CPhysicalGeometry final : public CGeometry {
    */
   void ComputeWingLeadingTrailing(su2double* leadingEdge, su2double* trailingEdge, su2double* planeP0,
                                   su2double* planeNormal, vector<su2double>& xcoordAirfoil,
-                                  vector<su2double>& ycoordAirfoil, vector<su2double>& zcoordAirfoil) override;
+                                  vector<su2double>& ycoordAirfoil, vector<su2double>& zcoordAirfoil);
 
   /*!
    * \brief Compute the leading/trailing edge location of a fuselage.
    */
   void ComputeFuselageLeadingTrailing(su2double* leadingEdge, su2double* trailingEdge, su2double* planeP0,
                                       su2double* planeNormal, vector<su2double>& xcoordAirfoil,
-                                      vector<su2double>& ycoordAirfoil, vector<su2double>& zcoordAirfoil) override;
+                                      vector<su2double>& ycoordAirfoil, vector<su2double>& zcoordAirfoil);
 
   /*!
    * \brief Compute the chord of an airfoil.
@@ -676,13 +643,6 @@ class CPhysicalGeometry final : public CGeometry {
                             vector<su2double>& ycoordAirfoil, vector<su2double>& zcoordAirfoil) override;
 
   /*!
-   * \brief Compute the thickness of an airfoil.
-   */
-  su2double ComputeThickness(su2double* planeP0, su2double* planeNormal, su2double location, CConfig* config,
-                             vector<su2double>& xcoordAirfoil, vector<su2double>& ycoordAirfoil,
-                             vector<su2double>& zcoordAirfoil, su2double& zLoc) override;
-
-  /*!
    * \brief Compute the area of an airfoil.
    * \return Area of an airfoil.
    */
@@ -701,13 +661,13 @@ class CPhysicalGeometry final : public CGeometry {
    * \return Dihedral at a particular section.
    */
   su2double ComputeDihedral(su2double* leadingEdgeIm1, su2double* trailingEdgeIm1, su2double* leadingEdgeI,
-                            su2double* trailingEdgeI) override;
+                            su2double* trailingEdgeI);
 
   /*!
    * \brief Compute the curvature of a wing.
    */
   su2double ComputeCurvature(su2double* leadingEdgeIm1, su2double* trailingEdgeIm1, su2double* leadingEdgeI,
-                             su2double* trailingEdgeI, su2double* leadingEdgeIp1, su2double* trailingEdgeIp1) override;
+                             su2double* trailingEdgeI, su2double* leadingEdgeIp1, su2double* trailingEdgeIp1);
 
   /*!
    * \brief Evaluate geometrical parameters of a wing.

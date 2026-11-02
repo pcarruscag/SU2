@@ -75,11 +75,7 @@ class CInterpolator {
   su2vector<unsigned long> bufferReceiveProc;
 
   unsigned long nGlobalVertexTarget, /*!< \brief Global number of vertex of the target boundary. */
-      nLocalVertexTarget,            /*!< \brief Number of vertex of the target boundary owned by the thread. */
-      nGlobalVertexDonor,            /*!< \brief Global number of vertex of the donor boundary. */
-      nLocalVertexDonor,             /*!< \brief Number of vertex of the donor boundary owned by the thread. */
-      nGlobalVertex,     /*!< \brief Dummy variable to temporarily store the global number of vertex of a boundary. */
-      nLocalLinkedNodes; /*!< \brief Dummy variable to temporarily store the number of vertex of a boundary. */
+      nGlobalVertex; /*!< \brief Dummy variable to temporarily store the global number of vertex of a boundary. */
 
   CGeometry**** const geometry;    /*! \brief Vector which stores n zones of geometry. */
   CGeometry* const donorGeometry;  /*! \brief Donor geometry. */

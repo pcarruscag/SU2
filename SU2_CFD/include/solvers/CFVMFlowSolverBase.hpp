@@ -166,7 +166,6 @@ class CFVMFlowSolverBase : public CSolver {
   su2double totalCpDiff = 0.0;             /*!< \brief Total Equivalent Area coefficient for all the boundaries. */
   su2double totalHeatFluxDiff = 0.0;       /*!< \brief Total Equivalent Area coefficient for all the boundaries. */
   su2double totalCEquivArea = 0.0;         /*!< \brief Total Equivalent Area coefficient for all the boundaries. */
-  su2double totalMassFlowRate = 0.0;       /*!< \brief Total Mass Flow Rate on monitored boundaries. */
   su2double totalCNearFieldOF = 0.0;       /*!< \brief Total Near-Field Pressure coefficient for all the boundaries. */
   su2double totalHeat = 0.0;               /*!< \brief Total heat load for all the boundaries. */
   su2double totalMaxHeat = 0.0;            /*!< \brief Maximum heat flux on all boundaries. */
@@ -1178,12 +1177,6 @@ class CFVMFlowSolverBase : public CSolver {
   inline su2double GetDensityInf(void) const final { return densityInf; }
 
   /*!
-   * \brief Compute 2-norm of the velocity at the infinity.
-   * \return Value of the 2-norm of the velocity at the infinity.
-   */
-  inline su2double GetModVelocityInf(void) const final { return GeometryToolbox::Norm(nDim, velocityInf); }
-
-  /*!
    * \brief Compute the pressure at the infinity.
    * \return Value of the pressure at the infinity.
    */
@@ -1209,19 +1202,6 @@ class CFVMFlowSolverBase : public CSolver {
   inline su2double* GetVelocityInf(void) final { return velocityInf; }
 
   /*!
-   * \brief Set the velocity at infinity.
-   * \param[in] dim - Index of the velocity vector.
-   * \param[in] velocity - Value of the velocity.
-   */
-  inline void SetVelocityInf(unsigned short dim, su2double velocity) final { velocityInf[dim] = velocity; }
-
-  /*!
-   * \brief Compute the density multiply by energy at the infinity.
-   * \return Value of the density multiply by  energy at the infinity.
-   */
-  inline su2double GetDensityEnergyInf(void) const final { return densityInf * energyInf; }
-
-  /*!
    * \brief Set the freestream pressure.
    * \param[in] Value of freestream pressure.
    */
@@ -1234,48 +1214,10 @@ class CFVMFlowSolverBase : public CSolver {
   inline void SetTemperatureInf(su2double tInf) final { temperatureInf = tInf; }
 
   /*!
-   * \brief Set the freestream temperature.
-   * \param[in] Value of freestream temperature.
-   */
-  inline void SetDensityInf(su2double rhoInf) final { densityInf = rhoInf; }
-
-  /*!
-   * \brief Compute the viscosity at the infinity.
-   * \return Value of the viscosity at the infinity.
-   */
-  inline su2double GetViscosityInf(void) const final { return viscosityInf; }
-
-  /*!
    * \brief Get the turbulent kinetic energy at the infinity.
    * \return Value of the turbulent kinetic energy at the infinity.
    */
   inline su2double GetTkeInf(void) const final { return tkeInf; }
-
-  /*!
-   * \brief Get the max Omega.
-   * \return Value of the max Omega.
-   */
-  inline su2double GetOmegaMax(void) const final { return omegaMax; }
-
-  /*!
-   * \brief Get the max Strain rate magnitude.
-   * \return Value of the max Strain rate magnitude.
-   */
-  inline su2double GetStrainMagMax(void) const final { return strainMagMax; }
-
-  /*!
-   * \brief Provide the non dimensional lift coefficient (inviscid contribution).
-   * \param marker Surface where the coefficient is going to be computed.
-   * \return Value of the lift coefficient (inviscid contribution) on the surface <i>val_marker</i>.
-   */
-  inline su2double GetCLInv(unsigned short marker) const final { return invCoeff.cl[marker]; }
-
-  /*!
-   * \brief Provide the non dimensional drag coefficient (inviscid contribution).
-   * \param marker Surface where the coeficient is going to be computed.
-   * \return Value of the drag coefficient (inviscid contribution) on the surface <i>val_marker</i>.
-   */
-  inline su2double GetCDInv(unsigned short marker) const final { return invCoeff.cd[marker]; }
 
   /*!
    * \brief Provide the non dimensional lift coefficient.
@@ -1488,20 +1430,6 @@ class CFVMFlowSolverBase : public CSolver {
   inline su2double GetSurfaceCMzMnt(unsigned short marker) const final { return surfaceMntCoeff.cMz[marker]; }
 
   /*!
-   * \brief Provide the non dimensional sideforce coefficient (inviscid contribution).
-   * \param marker Surface where the coeficient is going to be computed.
-   * \return Value of the sideforce coefficient (inviscid contribution) on the surface <i>val_marker</i>.
-   */
-  inline su2double GetCSFInv(unsigned short marker) const final { return invCoeff.csf[marker]; }
-
-  /*!
-   * \brief Provide the non dimensional efficiency coefficient (inviscid contribution).
-   * \param marker Surface where the coeficient is going to be computed.
-   * \return Value of the efficiency coefficient (inviscid contribution) on the surface <i>val_marker</i>.
-   */
-  inline su2double GetCEffInv(unsigned short marker) const final { return invCoeff.cEff[marker]; }
-
-  /*!
    * \brief Provide the total (inviscid + viscous) non dimensional sideforce coefficient.
    * \return Value of the sideforce coefficient (inviscid + viscous contribution).
    */
@@ -1677,24 +1605,6 @@ class CFVMFlowSolverBase : public CSolver {
    * \brief Get the inviscid contribution to the efficiency coefficient.
    * \return Value of the efficiency coefficient (inviscid contribution).
    */
-  inline su2double GetAllBoundCoPxInv() const final { return allBoundInvCoeff.coPx; }
-
-  /*!
-   * \brief Get the inviscid contribution to the efficiency coefficient.
-   * \return Value of the efficiency coefficient (inviscid contribution).
-   */
-  inline su2double GetAllBoundCoPyInv() const final { return allBoundInvCoeff.coPy; }
-
-  /*!
-   * \brief Get the inviscid contribution to the efficiency coefficient.
-   * \return Value of the efficiency coefficient (inviscid contribution).
-   */
-  inline su2double GetAllBoundCoPzInv() const final { return allBoundInvCoeff.coPz; }
-
-  /*!
-   * \brief Get the inviscid contribution to the efficiency coefficient.
-   * \return Value of the efficiency coefficient (inviscid contribution).
-   */
   inline su2double GetAllBoundCFxInv() const final { return allBoundInvCoeff.cFx; }
 
   /*!
@@ -1750,24 +1660,6 @@ class CFVMFlowSolverBase : public CSolver {
    * \return Value of the efficiency coefficient (inviscid contribution).
    */
   inline su2double GetAllBoundCMzMnt() const final { return allBoundMntCoeff.cMz; }
-
-  /*!
-   * \brief Get the inviscid contribution to the efficiency coefficient.
-   * \return Value of the efficiency coefficient (inviscid contribution).
-   */
-  inline su2double GetAllBoundCoPxMnt() const final { return allBoundMntCoeff.coPx; }
-
-  /*!
-   * \brief Get the inviscid contribution to the efficiency coefficient.
-   * \return Value of the efficiency coefficient (inviscid contribution).
-   */
-  inline su2double GetAllBoundCoPyMnt() const final { return allBoundMntCoeff.coPy; }
-
-  /*!
-   * \brief Get the inviscid contribution to the efficiency coefficient.
-   * \return Value of the efficiency coefficient (inviscid contribution).
-   */
-  inline su2double GetAllBoundCoPzMnt() const final { return allBoundMntCoeff.coPz; }
 
   /*!
    * \brief Get the inviscid contribution to the efficiency coefficient.
@@ -1903,24 +1795,6 @@ class CFVMFlowSolverBase : public CSolver {
    * \brief Get the inviscid contribution to the efficiency coefficient.
    * \return Value of the efficiency coefficient (inviscid contribution).
    */
-  inline su2double GetAllBoundCoPxVisc() const final { return allBoundViscCoeff.coPx; }
-
-  /*!
-   * \brief Get the inviscid contribution to the efficiency coefficient.
-   * \return Value of the efficiency coefficient (inviscid contribution).
-   */
-  inline su2double GetAllBoundCoPyVisc() const final { return allBoundViscCoeff.coPy; }
-
-  /*!
-   * \brief Get the inviscid contribution to the efficiency coefficient.
-   * \return Value of the efficiency coefficient (inviscid contribution).
-   */
-  inline su2double GetAllBoundCoPzVisc() const final { return allBoundViscCoeff.coPz; }
-
-  /*!
-   * \brief Get the inviscid contribution to the efficiency coefficient.
-   * \return Value of the efficiency coefficient (inviscid contribution).
-   */
   inline su2double GetAllBoundCFxVisc() const final { return allBoundViscCoeff.cFx; }
 
   /*!
@@ -1934,27 +1808,6 @@ class CFVMFlowSolverBase : public CSolver {
    * \return Value of the efficiency coefficient (inviscid contribution).
    */
   inline su2double GetAllBoundCFzVisc() const final { return allBoundViscCoeff.cFz; }
-
-  /*!
-   * \brief Get the non dimensional lift coefficient (viscous contribution).
-   * \param[in] marker - Surface marker where the coefficient is computed.
-   * \return Value of the lift coefficient (viscous contribution) on the surface <i>val_marker</i>.
-   */
-  inline su2double GetCLVisc(unsigned short marker) const final { return viscCoeff.cl[marker]; }
-
-  /*!
-   * \brief Get the non dimensional sideforce coefficient (viscous contribution).
-   * \param[in] marker - Surface marker where the coefficient is computed.
-   * \return Value of the sideforce coefficient (viscous contribution) on the surface <i>val_marker</i>.
-   */
-  inline su2double GetCSFVisc(unsigned short marker) const final { return viscCoeff.csf[marker]; }
-
-  /*!
-   * \brief Get the non dimensional drag coefficient (viscous contribution).
-   * \param[in] marker - Surface marker where the coefficient is computed.
-   * \return Value of the drag coefficient (viscous contribution) on the surface <i>val_marker</i>.
-   */
-  inline su2double GetCDVisc(unsigned short marker) const final { return viscCoeff.cd[marker]; }
 
   /*!
    * \brief Get the total heat flux.
@@ -1978,39 +1831,9 @@ class CFVMFlowSolverBase : public CSolver {
 
   /*!
    * \brief Set the value of the Equivalent Area coefficient.
-   * \param[in] val_cequivarea - Value of the Equivalent Area coefficient.
-   */
-  inline void SetTotalHeatFluxDiff(su2double heat) final { totalHeatFluxDiff = heat; }
-
-  /*!
-   * \brief Set the value of the Equivalent Area coefficient.
    * \param[in] equiv - Value of the Equivalent Area coefficient.
    */
   inline void SetTotalCEquivArea(su2double equiv) final { totalCEquivArea = equiv; }
-
-  /*!
-   * \brief Set the value of the Near-Field pressure oefficient.
-   * \param[in] cnearfieldpress - Value of the Near-Field pressure coefficient.
-   */
-  inline void SetTotalCNearFieldOF(su2double cnearfieldpress) final { totalCNearFieldOF = cnearfieldpress; }
-
-  /*!
-   * \brief Provide the total (inviscid + viscous) non dimensional Equivalent Area coefficient.
-   * \return Value of the Equivalent Area coefficient (inviscid + viscous contribution).
-   */
-  inline su2double GetTotalCpDiff() const final { return totalCpDiff; }
-
-  /*!
-   * \brief Provide the total (inviscid + viscous) non dimensional Equivalent Area coefficient.
-   * \return Value of the Equivalent Area coefficient (inviscid + viscous contribution).
-   */
-  inline su2double GetTotalHeatFluxDiff() const final { return totalHeatFluxDiff; }
-
-  /*!
-   * \brief Provide the total (inviscid + viscous) non dimensional Equivalent Area coefficient.
-   * \return Value of the Equivalent Area coefficient (inviscid + viscous contribution).
-   */
-  inline su2double GetTotalCEquivArea() const final { return totalCEquivArea; }
 
   /*!
    * \brief Provide the total heat load.
@@ -2023,18 +1846,6 @@ class CFVMFlowSolverBase : public CSolver {
    * \return Value of the heat load (viscous contribution).
    */
   inline su2double GetTotalMaxHeatFlux() const final { return totalMaxHeat; }
-
-  /*!
-   * \brief Store the total heat load.
-   * \param[in] valTotalHeat - Value of the heat load.
-   */
-  inline void SetTotalHeatFlux(su2double valTotalHeat) final { totalHeat = valTotalHeat; }
-
-  /*!
-   * \brief Store the total heat load.
-   * \param[in] val_Total_Heat - Value of the heat load.
-   */
-  inline void SetTotalMaxHeatFlux(su2double valTotalMaxHeat) final { totalMaxHeat = valTotalMaxHeat; }
 
   /*!
    * \brief Provide the Pressure coefficient.
@@ -2074,16 +1885,6 @@ class CFVMFlowSolverBase : public CSolver {
    */
   inline su2double* GetCharacPrimVar(unsigned short marker, unsigned long vertex) final {
     return characPrimVar[marker][vertex];
-  }
-
-  /*!
-   * \brief Value of the characteristic variables at the boundaries.
-   * \param[in] marker - Surface marker where the coefficient is computed.
-   * \param[in] vertex - Vertex of the marker <i>val_marker</i> where the coefficient is evaluated.
-   * \return Value of the pressure coefficient.
-   */
-  inline void SetCharacPrimVar(unsigned short marker, unsigned long vertex, unsigned short var, su2double value) final {
-    characPrimVar[marker][vertex][var] = value;
   }
 
   /*!
@@ -2354,26 +2155,6 @@ class CFVMFlowSolverBase : public CSolver {
    */
   inline su2double GetHeatFlux(unsigned short marker, unsigned long vertex) const final {
     return heatFlux[marker][vertex];
-  }
-
-  /*!
-   * \brief Get the skin friction coefficient.
-   * \param[in] marker - Surface marker where the coefficient is computed.
-   * \param[in] vertex - Vertex of the marker <i>val_marker</i> where the coefficient is evaluated.
-   * \return Value of the heat transfer coefficient.
-   */
-  inline su2double GetHeatFluxTarget(unsigned short marker, unsigned long vertex) const final {
-    return heatFluxTarget[marker][vertex];
-  }
-
-  /*!
-   * \brief Set the value of the target Pressure coefficient.
-   * \param[in] marker - Surface marker where the coefficient is computed.
-   * \param[in] vertex - Vertex of the marker <i>val_marker</i> where the coefficient is evaluated.
-   * \return Value of the pressure coefficient.
-   */
-  inline void SetHeatFluxTarget(unsigned short marker, unsigned long vertex, su2double heat) final {
-    heatFluxTarget[marker][vertex] = heat;
   }
 
   /*!

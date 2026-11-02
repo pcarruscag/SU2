@@ -54,9 +54,6 @@ class CSU2TCLib : public CNEMOGas {
       tcbB,                               /*!< \brief Rate controlling temperature exponent (bkw) */
       taus,                               /*!< \brief Relaxtion time scales */
       diss,                               /*!< \brief Dissociation potential. */
-      massFracFreeStream,                 /*!< \brief Mixture mass fractions of the fluid. */
-      wallCatalycity,                     /*!< \brief Specified wall species mass-fractions for catalytic boundaries. */
-      particleMass,                       /*!< \brief Mass of all particles present in the plasma */
       molarFracWBE,                       /*!< \brief Molar fractions to be used in Wilke/Blottner/Eucken model */
       phis, mus,                          /*!< \brief Auxiliary vectors to be used in Wilke/Blottner/Eucken model */
       a;                                  /*!< \brief Auxiliary vector to be used in net production rate computation */
@@ -97,13 +94,12 @@ class CSU2TCLib : public CNEMOGas {
 
   /*--- Implicit variables ---*/
   su2double /*!< \brief Derivatives w.r.t. conservative variables */
-      *dPdU,
-      *dTdU, *dTvedU;
+      *dTdU,
+      *dTvedU;
 
-  su2double fwdRxn, bkwRxn, kf, kfb, kb, coeff, eta, epsilon, tMin, trxnf, trxnb, thf, thb, dThf, dThb, theta, af, bf,
-      ab, bb;
+  su2double fwdRxn, bkwRxn, kf, kfb, kb, coeff, epsilon, trxnf, trxnb, thf, thb, dThf, dThb, theta, af, bf, ab, bb;
 
-  vector<su2double> dkf, dkb, dRfok, dRbok, eve, eveEq, cvve, cvveEq;
+  vector<su2double> dkf, dkb, dRfok, dRbok, eve, eveEq;
 
   vector<int> alphak, betak;
 
@@ -162,7 +158,7 @@ class CSU2TCLib : public CNEMOGas {
    * \brief Compute chemical source term jacobian.
    */
   void ChemistryJacobian(unsigned short iReaction, const su2double* v, const su2double* eve, const su2double* cvve,
-                         const su2double* dTdU, const su2double* dTvedU, su2double** jacobian) final;
+                         const su2double* dTdU, const su2double* dTvedU, su2double** jacobian);
 
   /*!
    * \brief Compute vibrational energy source term.

@@ -65,14 +65,6 @@ class CSourceNEMO : public CNEMONumerics {
   ResidualType<> ComputeChemistry(const CConfig* config) final;
 
   /*!
-   * \brief Calculates constants used for Keq correlation.
-   * \param[out] a - Pointer to coefficient array.
-   * \param[in] reaction - Reaction number indicator.
-   * \param[in] config - Definition of the particular problem.
-   */
-  void ComputeKeqConstants(su2double* a, unsigned short reaction, CConfig* config);
-
-  /*!
    * \brief Residual of the translational to vibrational energy.
    * \param[in] config - Definition of the particular problem.
    */

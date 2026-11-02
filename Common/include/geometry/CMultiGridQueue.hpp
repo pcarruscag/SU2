@@ -93,22 +93,6 @@ class CMultiGridQueue {
   void IncrPriorityCV(unsigned long incrPoint);
 
   /*!
-   * \brief Reduce the priority of the CV.
-   * \param[in] redPoint - Index of the control volume.
-   */
-  void RedPriorityCV(unsigned long redPoint);
-
-  /*!
-   * \brief Visualize the control volume queue.
-   */
-  void VisualizeQueue(void) const;
-
-  /*!
-   * \brief Visualize the priority list.
-   */
-  void VisualizePriority(void) const;
-
-  /*!
    * \brief Find a new seed control volume.
    * \return Index of the new control volume.
    */
@@ -124,12 +108,6 @@ class CMultiGridQueue {
    * \return <code>TRUE</code> or <code>FALSE</code> depending if the queue is empty.
    */
   bool EmptyQueue(void) const;
-
-  /*!
-   * \brief Total number of control volume in the queue.
-   * \return Total number of control points.
-   */
-  unsigned long TotalCV(void) const;
 
   /*!
    * \brief Update the queue with the new control volume (remove the CV and

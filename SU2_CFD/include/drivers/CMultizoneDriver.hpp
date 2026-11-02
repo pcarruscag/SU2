@@ -49,8 +49,6 @@ class CMultizoneDriver : public CDriver {
       **residual,      /*!< \brief Stores the current residual. */
       **residualRel;   /*!< \brief Stores the residual relative to the initial. */
 
-  su2double flowCriteria, flowCriteriaRel, structureCriteria, structureCriteriaRel;
-
   bool* prefixedMotion; /*!< \brief Determines if a fixed motion is imposed in the config file. */
 
   /*!

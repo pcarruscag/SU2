@@ -170,12 +170,6 @@ class CParallelDataSorter {
   unsigned long GetnPoints() const { return nPoints; }
 
   /*!
-   * \brief Get the number of points to sort.
-   * \return local number of points.
-   */
-  unsigned long GetnLocalPointsBeforeSort() const { return nLocalPointsBeforeSort; }
-
-  /*!
    * \brief Get the global number of points (accumulated from all ranks)
    * \return Global number of points.
    */
@@ -287,13 +281,6 @@ class CParallelDataSorter {
   virtual unsigned long GetnPointCumulative(unsigned short rank) const {
     return linearPartitioner.GetCumulativeSizeBeforeRank(rank);
   }
-
-  /*!
-   * \brief Get the linear number of points
-   * \input rank - the processor rank.
-   * \return The linear number of points up to certain processor rank.
-   */
-  unsigned long GetnPointLinear(unsigned short rank) const { return linearPartitioner.GetSizeOnRank(rank); }
 
   /*!
    * \brief Check whether the current connectivity is sorted (i.e. if SortConnectivity has been called)

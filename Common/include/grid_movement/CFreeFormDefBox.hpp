@@ -53,11 +53,8 @@ class CFreeFormDefBox : public CGridMovement {
       nDegree, nDegreeCopy;               /*!< \brief Degree of the FFDBox in the k direction. (nOrder - 1)*/
   su2double *paramCoord, *paramCoordBuf,  /*!< \brief Parametric coordinates of a point. */
       *cartCoord, *cartCoordBuf;          /*!< \brief Cartesian coordinates of a point. */
-  su2double objFunc;                      /*!< \brief Objective function of the point inversion process. */
   su2double* gradient;                    /*!< \brief Gradient of the point inversion process. */
   su2double** hessian;                    /*!< \brief Hessian of the point inversion process. */
-  su2double maxCoord[3];                  /*!< \brief Maximum coordinates of the FFDBox. */
-  su2double minCoord[3];                  /*!< \brief Minimum coordinates of the FFDBox. */
   string tag;                             /*!< \brief Tag to identify the FFDBox. */
   unsigned short level;                   /*!< \brief Nested level of the FFD box. */
 
@@ -66,7 +63,6 @@ class CFreeFormDefBox : public CGridMovement {
   vector<unsigned short> markerIndex;   /*!< \brief Vector with all markers in the FFD FFDBox. */
   vector<unsigned long> vertexIndex;    /*!< \brief Vector with all vertex index in the FFD FFDBox. */
   vector<unsigned long> pointIndex;     /*!< \brief Vector with all points index in the FFD FFDBox. */
-  unsigned long nSurfacePoint;          /*!< \brief Number of surfaces in the FFD FFDBox. */
   vector<string> parentFFDBox;          /*!< \brief Vector with all the parent FFD FFDBox. */
   vector<string> childFFDBox;           /*!< \brief Vector with all the child FFD FFDBox. */
   vector<unsigned short> fixIPlane;     /*!< \brief Fix FFD I plane. */
@@ -239,17 +235,6 @@ class CFreeFormDefBox : public CGridMovement {
   inline unsigned long GetPointIndex(unsigned long iSurfacePoints) { return pointIndex[iSurfacePoints]; }
 
   /*!
-   * \brief Get Cartesian coordinates.
-   * \param[in] Get_VertexIndex - Surface points of FFD box.
-   */
-  inline su2double* GetCartesianCoord(unsigned long iSurfacePoints) {
-    cartCoordBuf[0] = cartesianCoord[0][iSurfacePoints];
-    cartCoordBuf[1] = cartesianCoord[1][iSurfacePoints];
-    cartCoordBuf[2] = cartesianCoord[2][iSurfacePoints];
-    return cartCoordBuf;
-  }
-
-  /*!
    * \brief Get parametric coordinates.
    * \param[in] Get_VertexIndex - Surface points of FFD box.
    */
@@ -295,12 +280,6 @@ class CFreeFormDefBox : public CGridMovement {
   void SetSupportCPChange(CFreeFormDefBox* ffdBox);
 
   /*!
-   * \brief Set the number of corner points.
-   * \param[in] ncornerpoints - Number of corner points.
-   */
-  inline void SetnCornerPoints(unsigned short ncornerpoints) { nCornerPoints = ncornerpoints; }
-
-  /*!
    * \brief Get the number of corner points.
    * \return Number of corner points.
    */
@@ -319,12 +298,6 @@ class CFreeFormDefBox : public CGridMovement {
   inline void SetnControlPoints(void) { nControlPoints = lOrder * mOrder * nOrder; }
 
   /*!
-   * \brief Get the number of numerical points on the surface.
-   * \return Number of numerical points on the surface.
-   */
-  inline unsigned long GetnSurfacePoints(void) { return 0; }
-
-  /*!
    * \brief Set the corner point for the unitary FFDBox.
    */
   void SetUnitCornerPoints(void);
@@ -336,19 +309,6 @@ class CFreeFormDefBox : public CGridMovement {
    */
   inline void SetCoordCornerPoints(const su2double* coord, unsigned short icornerpoints) {
     for (unsigned short iDim = 0; iDim < nDim; iDim++) coordCornerPoints[icornerpoints][iDim] = coord[iDim];
-  }
-
-  /*!
-   * \overload
-   * \param[in] xcoord - X coordinate of the corner point with index <i>val_icornerpoints</i>.
-   * \param[in] ycoord - Y coordinate of the corner point with index <i>val_icornerpoints</i>.
-   * \param[in] zcoord - Z coordinate of the corner point with index <i>val_icornerpoints</i>.
-   * \param[in] icornerpoints - Index of the corner point.
-   */
-  inline void SetCoordCornerPoints(su2double xcoord, su2double ycoord, su2double zcoord, unsigned short icornerpoints) {
-    coordCornerPoints[icornerpoints][0] = xcoord;
-    coordCornerPoints[icornerpoints][1] = ycoord;
-    coordCornerPoints[icornerpoints][2] = zcoord;
   }
 
   /*!
@@ -545,14 +505,6 @@ class CFreeFormDefBox : public CGridMovement {
   void SetCart2SpheCornerPoints(CConfig* config);
 
   /*!
-   * \brief Set the cartesian coords of a point in R^3 and convert them to the parametric coords of
-   *        our parametrization of a paralellepiped.
-   * \param[in] cartCoord - Cartesian coordinates of a point.
-   * \return Pointer to the parametric coordinates of a point.
-   */
-  su2double* GetParametricCoordAnalytical(const su2double* cartCoord);
-
-  /*!
    * \brief Iterative strategy for computing the parametric coordinates.
    * \param[in] xyz - Cartesians coordinates of the target point.
    * \param[in] guess - Initial guess for doing the parametric coordinates search.
@@ -651,7 +603,6 @@ class CFreeFormDefBox : public CGridMovement {
    * \param[in] iFFDBox - Index of the FFDBox.
    */
   // this routine is not used. We should consider deleting it.
-  void SetDeformationZone(CGeometry* geometry, CConfig* config, unsigned short iFFDBox) const;
 
   /*!
    * \brief The routine computes the gradient of F(u, v, w) = ||X(u, v, w)-(x, y, z)||^2  evaluated at (u, v, w).
@@ -738,16 +689,6 @@ class CFreeFormDefBox : public CGridMovement {
    */
   su2double GetDerivative5(su2double* uvw, unsigned short dim, unsigned short diffThis, unsigned short diffThisAlso,
                            unsigned short* lmn) const;
-
-  /*!
-   * \brief Euclidean norm of a vector.
-   * \param[in] a - _______.
-   * \return __________.
-   */
-  inline su2double GetNorm(const su2double* a) {
-    su2double norm = sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
-    return norm;
-  }
 
   /*!
    * \brief Set the tag that identify a FFDBox.

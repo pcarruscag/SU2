@@ -60,10 +60,9 @@ class CCompressedSparsePattern {
   static_assert(std::is_integral<Index_t>::value);
 
  private:
-  su2vector<Index_t> mOuterPtr;       /*!< \brief Start positions of the inner indices for each outer index. */
-  su2vector<Index_t> mInnerIdx;       /*!< \brief Inner indices of the non zero entries. */
-  su2vector<Index_t> mDiagPtr;        /*!< \brief Position of the diagonal entry. */
-  su2vector<Index_t> mInnerIdxTransp; /*!< \brief Position of the transpose non zero entries, requires symmetry. */
+  su2vector<Index_t> mOuterPtr; /*!< \brief Start positions of the inner indices for each outer index. */
+  su2vector<Index_t> mInnerIdx; /*!< \brief Inner indices of the non zero entries. */
+  su2vector<Index_t> mDiagPtr;  /*!< \brief Position of the diagonal entry. */
 
  public:
   using IndexType = Index_t;
@@ -160,25 +159,6 @@ class CCompressedSparsePattern {
   }
 
   /*!
-   * \brief Build a list of pointers to the transpose entries of the pattern, requires symmetry.
-   */
-  void BuildTransposePtr() {
-    if (!mInnerIdxTransp.empty()) return;
-
-    mInnerIdxTransp.resize(GetNumNonZeros());
-
-    SU2_OMP_PARALLEL_(for schedule(static,roundUpDiv(GetOuterSize(),omp_get_max_threads())))
-    for (Index_t i = 0; i < GetOuterSize(); ++i) {
-      for (Index_t k = mOuterPtr(i); k < mOuterPtr(i + 1); ++k) {
-        auto j = mInnerIdx(k);
-        mInnerIdxTransp(k) = FindInnerIdx(j, i);
-        assert(mInnerIdxTransp(k) != mInnerIdx.size() && "The pattern is not symmetric.");
-      }
-    }
-    END_SU2_OMP_PARALLEL
-  }
-
-  /*!
    * \return True if the pattern is empty, i.e. has not been built yet.
    */
   inline bool empty() const { return mOuterPtr.empty() || mInnerIdx.empty(); }
@@ -262,12 +242,6 @@ class CCompressedSparsePattern {
   }
 
   /*!
-   * \param[in] iDiagIdx - Diagonal index (row == col).
-   * \return Absolute position of the diagonal entry.
-   */
-  inline Index_t GetDiagPtr(Index_t iDiagIdx) const { return mDiagPtr(iDiagIdx); }
-
-  /*!
    * \return Raw pointer to the outer pointer vector.
    */
   inline const Index_t* OuterPtr() const {
@@ -300,14 +274,6 @@ class CCompressedSparsePattern {
   }
 
   /*!
-   * \return Raw pointer to the transpose pointer vector.
-   */
-  inline const su2vector<Index_t>& TransposePtr() const {
-    assert(!mInnerIdxTransp.empty() && "Transpose map has not been built.");
-    return mInnerIdxTransp;
-  }
-
-  /*!
    * \return The minimum inner index.
    */
   Index_t GetMinInnerIdx() const {
@@ -326,17 +292,8 @@ class CCompressedSparsePattern {
   }
 };
 
-/*!
- * \brief Alias a type of container as the edge map class, this is a N by 2 container
- *        that maps the two sparse entries referenced by an edge (ij and ji) to two
- *        non zero entries of a sparse pattern.
- */
-template <typename Index_t>
-using CEdgeToNonZeroMap = C2DContainer<unsigned long, Index_t, StorageType::RowMajor, 64, DYNAMIC_SIZE, 2>;
-
 using CCompressedSparsePatternUL = CCompressedSparsePattern<su2uint>;
 using CCompressedSparsePatternL = CCompressedSparsePattern<su2int>;
-using CEdgeToNonZeroMapUL = CEdgeToNonZeroMap<su2uint>;
 
 /*!
  * \brief Build a sparse pattern from geometry information, of type FVM or FEM,

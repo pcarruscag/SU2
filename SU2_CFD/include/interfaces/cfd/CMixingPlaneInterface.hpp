@@ -89,14 +89,13 @@ class CMixingPlaneInterface : public CInterface {
   void SetTargetVariable(CSolver* targetSolution, CGeometry* targetGeometry, const CConfig* targetConfig,
                          unsigned long markerTarget, unsigned long valSpan, unsigned long pointTarget) override;
 
-  inline void RecoverTargetSpanEndwall(const su2activevector& bcastVariable, unsigned long iSpan) override {
+  inline void RecoverTargetSpanEndwall(const su2activevector& bcastVariable, unsigned long iSpan) {
     for (auto iVar = 0u; iVar < nMixingVars; iVar++) {
       targetVariable[iVar] = bcastVariable[iSpan * nMixingVars + iVar];
     }
   }
 
-  inline void RecoverTargetSpan(const su2activevector& bcastVariable, unsigned long iSpan,
-                                su2double donorCoeff) override {
+  inline void RecoverTargetSpan(const su2activevector& bcastVariable, unsigned long iSpan, su2double donorCoeff) {
     for (auto iVar = 0u; iVar < nMixingVars; iVar++) {
       targetVariable[iVar] = (1 - donorCoeff) * bcastVariable[iSpan * nMixingVars + iVar] +
                              donorCoeff * bcastVariable[(iSpan + 1) * nMixingVars + iVar];

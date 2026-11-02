@@ -191,23 +191,6 @@ class CVolumetricMovement : public CGridMovement {
                                            bool derivative = false, bool forwardProjectionDerivative = false){};
 
   /*!
-   * \brief Grid deformation using the spring analogy method.
-   * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] config - Definition of the particular problem.
-   * \param[in] updateGeo - Update geometry.
-   * \param[in] derivative - Compute the derivative (disabled by default). Does not actually deform the grid if enabled.
-   */
-  inline virtual void SetVolumeDeformationElas(CGeometry* geometry, CConfig* config, bool updateGeo, bool screenOutput,
-                                               bool derivative = false) {}
-
-  /*!
-   * \brief Set the boundary dependencies in the mesh side of the problem
-   * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] config - Definition of the particular problem.
-   */
-  inline virtual void BoundaryDependencies(CGeometry** geometry, CConfig* config) {}
-
-  /*!
    * \brief Returns true if a marker should be deformed.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMarker - Index of marker in "marker all".

@@ -95,27 +95,6 @@ class CTurbSolver : public CScalarSolver<CTurbVariable> {
   void ImposeFixedValues(const CGeometry* geometry, const CConfig* config) final;
 
   /*!
-   * \brief Set custom turbulence variables at the vertex of an inlet.
-   * \param[in] iMarker - Marker identifier.
-   * \param[in] iVertex - Vertex identifier.
-   * \param[in] iDim - Index of the turbulence variable (i.e. k is 0 in SST)
-   * \param[in] turbVar - Value of the turbulence variable to be used.
-   */
-  inline void SetInletTurbVar(unsigned short marker, unsigned long vertex, unsigned short dim,
-                              su2double turbVar) final {
-    /*--- Since this call can be accessed indirectly using python, do some error
-     * checking to prevent segmentation faults ---*/
-    if (marker >= nMarker)
-      SU2_MPI::Error("Out-of-bounds marker index used on inlet.", CURRENT_FUNCTION);
-    else if (vertex >= nVertex[marker])
-      SU2_MPI::Error("Out-of-bounds vertex index used on inlet.", CURRENT_FUNCTION);
-    else if (dim >= nVar)
-      SU2_MPI::Error("Out-of-bounds index used for inlet turbulence variable.", CURRENT_FUNCTION);
-    else
-      inletTurbVars[marker][vertex][dim] = turbVar;
-  }
-
-  /*!
    * \brief Register additional In- or Outputs for RANS.
    * \param[in] input - Boolean whether In- or Output should be registered.
    * \param[in] config - The particular config.

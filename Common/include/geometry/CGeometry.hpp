@@ -95,7 +95,6 @@ class CGeometry {
 
   unsigned long nPoint{0}, /*!< \brief Number of points of the mesh. */
       nPointDomain{0},     /*!< \brief Number of real points of the mesh. */
-      nPointGhost{0},      /*!< \brief Number of ghost points of the mesh. */
       globalNPoint{0},     /*!< \brief Total number of nodes in a simulation across all processors (including halos). */
       globalNPointDomain{
           0},         /*!< \brief Total number of nodes in a simulation across all processors (excluding halos). */
@@ -104,34 +103,28 @@ class CGeometry {
       globalNElemDomain{
           0},       /*!< \brief Total number of elements in a simulation across all processors (excluding halos). */
       nEdge{0},     /*!< \brief Number of edges of the mesh. */
-      nFace{0},     /*!< \brief Number of faces of the mesh. */
       nelemEdge{0}, /*!< \brief Number of edges in the mesh. */
-      globalNelemEdge{0},      /*!< \brief Total number of edges in the mesh across all processors. */
-      nelemTriangle{0},        /*!< \brief Number of triangles in the mesh. */
-      globalNelemTriangle{0},  /*!< \brief Total number of triangles in the mesh across all processors. */
-      nelemQuad{0},            /*!< \brief Number of quadrangles in the mesh. */
-      globalNelemQuad{0},      /*!< \brief Total number of quadrangles in the mesh across all processors. */
-      nelemTetra{0},           /*!< \brief Number of tetrahedra in the mesh. */
-      globalNelemTetra{0},     /*!< \brief Total number of tetrahedra in the mesh across all processors. */
-      nelemHexa{0},            /*!< \brief Number of hexahedra in the mesh. */
-      globalNelemHexa{0},      /*!< \brief Total number of hexahedra in the mesh across all processors. */
-      nelemPrism{0},           /*!< \brief Number of prisms in the mesh. */
-      globalNelemPrism{0},     /*!< \brief Total number of prisms in the mesh across all processors. */
-      nelemPyramid{0},         /*!< \brief Number of pyramids in the mesh. */
-      globalNelemPyramid{0},   /*!< \brief Total number of pyramids in the mesh across all processors. */
-      nelemEdgeBound{0},       /*!< \brief Number of edges on the mesh boundaries. */
-      globalNelemEdgeBound{0}, /*!< \brief Total number of edges on the mesh boundaries across all processors. */
-      nelemTriangleBound{0},   /*!< \brief Number of triangles on the mesh boundaries. */
-      globalNelemTriangleBound{
-          0},                  /*!< \brief Total number of triangles on the mesh boundaries across all processors. */
-      nelemQuadBound{0},       /*!< \brief Number of quads on the mesh boundaries. */
-      globalNelemQuadBound{0}, /*!< \brief Total number of quads on the mesh boundaries across all processors. */
-      nNonconvexElements{0};   /*!< \brief Number of nonconvex elements in the mesh. */
+      globalNelemEdge{0},     /*!< \brief Total number of edges in the mesh across all processors. */
+      nelemTriangle{0},       /*!< \brief Number of triangles in the mesh. */
+      globalNelemTriangle{0}, /*!< \brief Total number of triangles in the mesh across all processors. */
+      nelemQuad{0},           /*!< \brief Number of quadrangles in the mesh. */
+      globalNelemQuad{0},     /*!< \brief Total number of quadrangles in the mesh across all processors. */
+      nelemTetra{0},          /*!< \brief Number of tetrahedra in the mesh. */
+      globalNelemTetra{0},    /*!< \brief Total number of tetrahedra in the mesh across all processors. */
+      nelemHexa{0},           /*!< \brief Number of hexahedra in the mesh. */
+      globalNelemHexa{0},     /*!< \brief Total number of hexahedra in the mesh across all processors. */
+      nelemPrism{0},          /*!< \brief Number of prisms in the mesh. */
+      globalNelemPrism{0},    /*!< \brief Total number of prisms in the mesh across all processors. */
+      nelemPyramid{0},        /*!< \brief Number of pyramids in the mesh. */
+      globalNelemPyramid{0},  /*!< \brief Total number of pyramids in the mesh across all processors. */
+      nelemEdgeBound{0},      /*!< \brief Number of edges on the mesh boundaries. */
+      nelemTriangleBound{0},  /*!< \brief Number of triangles on the mesh boundaries. */
+      nelemQuadBound{0},      /*!< \brief Number of quads on the mesh boundaries. */
+      nNonconvexElements{0};  /*!< \brief Number of nonconvex elements in the mesh. */
 
-  unsigned short nDim{0};       /*!< \brief Number of dimension of the problem. */
-  unsigned short nZone{0};      /*!< \brief Number of zones in the problem. */
-  unsigned short nMarker{0};    /*!< \brief Number of different markers of the mesh. */
-  unsigned short nCommLevel{0}; /*!< \brief Number of non-blocking communication levels. */
+  unsigned short nDim{0};    /*!< \brief Number of dimension of the problem. */
+  unsigned short nZone{0};   /*!< \brief Number of zones in the problem. */
+  unsigned short nMarker{0}; /*!< \brief Number of different markers of the mesh. */
 
   unsigned short mgLevel{0};       /*!< \brief The mesh level index for the current geometry container. */
   unsigned long maxGlobalPoint{0}; /*!< \brief Greater global point in the domain local structure. */
@@ -143,18 +136,6 @@ class CGeometry {
   su2double** customBoundaryHeatFlux{nullptr};
 
   /*--- Create vectors and distribute the values among the different planes queues ---*/
-
-  vector<vector<su2double>>
-      xcoordPlane; /*!< \brief Vector containing x coordinates of new points appearing on a single plane */
-  vector<vector<su2double>>
-      ycoordPlane; /*!< \brief Vector containing y coordinates of new points appearing on a single plane */
-  vector<vector<su2double>>
-      zcoordPlane; /*!< \brief Vector containing z coordinates of new points appearing on a single plane */
-  vector<vector<su2double>> faceAreaPlane;   /*!< \brief Vector containing area/volume associated with  new points
-                                                 appearing on a single plane */
-  vector<vector<unsigned long>> planePoints; /*!< \brief Vector containing points appearing on a single plane */
-
-  vector<su2double> xCoordList; /*!< \brief Vector containing points appearing on a single plane */
 
 #if defined(HAVE_MPI) && defined(HAVE_PARMETIS)
   vector<vector<unsigned long>>
@@ -664,13 +645,6 @@ class CGeometry {
   }
 
   /*!
-   * \brief Get number of vertices.
-   * \param[in] val_marker - Marker of the boundary.
-   * \return Number of vertices.
-   */
-  inline unsigned long GetnVertexSpanMax(unsigned short markerFlag) const { return nVertexSpanMax[markerFlag]; }
-
-  /*!
    * \brief Get number of max frequencies for initializing the Fourier Coefficient for NR BC.
    * \param[in] markerFlag - Marker of the boundary.
    * \return Number of frequencies.
@@ -707,58 +681,11 @@ class CGeometry {
   }
 
   /*!
-   * \brief Get the edge index from using the nodes of the edge.
-   * \param[in] firstPoint - First point of the edge.
-   * \param[in] secondPoint - Second point of the edge.
-   * \return Index of the edge.
-   */
-  inline bool CheckEdge(unsigned long firstPoint, unsigned long secondPoint) const {
-    return FindEdge(firstPoint, secondPoint, false) >= 0;
-  }
-
-  /*!
-   * \brief Create a file for testing the geometry.
-   */
-  void TestGeometry() const;
-
-  /*!
-   * \brief A virtual member.
-   * \param[in] nmarker - Number of markers.
-   */
-  inline void SetnMarker(unsigned short nmarker) { nMarker = nmarker; }
-
-  /*!
-   * \brief Set the number of dimensions of the problem.
-   * \param[in] valNDim - Number of dimensions.
-   */
-  inline void SetnDim(unsigned short valNDim) { nDim = valNDim; }
-
-  /*!
    * \brief Get the index of a marker.
    * \param[in] marker - Marker of the boundary.
    * \return Index of the marker in the grid defintion.
    */
   inline string GetMarkerTag(unsigned short marker) const { return tagToMarker[marker]; }
-
-  /*!
-   * \brief Set index of a marker.
-   * \param[in] marker - Marker of the boundary.
-   * \param[in] index - Index of the marker.
-   */
-  inline void SetMarkerTag(unsigned short marker, string index) { tagToMarker[marker] = std::move(index); }
-
-  /*!
-   * \brief Set the number of boundary elements.
-   * \param[in] marker - Marker of the boundary.
-   * \param[in] nelemBound - Number of boundary elements.
-   */
-  inline void SetnElemBound(unsigned short marker, unsigned long nelemBound) { nElemBound[marker] = nelemBound; }
-
-  /*!
-   * \brief Set the number of grid points.
-   * \param[in] npoint - Number of grid points.
-   */
-  inline void SetnPoint(unsigned long npoint) { nPoint = npoint; }
 
   /*!
    * \brief Set the number of grid points in the domain.
@@ -773,33 +700,10 @@ class CGeometry {
   void SetGlobalNPointDomain(unsigned long globalNpoint) { globalNPointDomain = globalNpoint; }
 
   /*!
-   * \brief Set the number of grid elements.
-   * \param[in] nelem - Number of grid elements.
-   */
-  inline void SetnElem(unsigned long nelem) { nElem = nelem; }
-
-  /*!
    * \brief Get the number of boundary elements.
    * \param[in] marker - Marker of the boundary.
    */
   inline unsigned long GetnElemBound(unsigned short marker) const { return nElemBound[marker]; }
-
-  /*!
-   * \brief Get the number of elements in vtk fortmat.
-   */
-  inline unsigned long GetMaxGlobalPoint() const { return maxGlobalPoint; }
-
-  /*!
-   * \brief Finds face of element.
-   * \param[in] firstElem - Identification of the first element.
-   * \param[in] secondElem - Identification of the second element.
-   * \param[in] faceFirstElem - Index of the common face for the first element.
-   * \param[in] faceSecondElem - Index of the common face for the second element.
-   */
-  inline virtual bool FindFace(unsigned long firstElem, unsigned long secondElem, unsigned short& faceFirstElem,
-                               unsigned short& faceSecondElem) {
-    return false;
-  }
 
   /*!
    * \brief Sets area to be positive in Z direction.
@@ -827,11 +731,6 @@ class CGeometry {
    * \brief Sets the edges of an elemment.
    */
   void SetEdges();
-
-  /*!
-   * \brief Sets the faces of an element..
-   */
-  void SetFaces();
 
   /*!
    * \brief Sets the boundary volume.
@@ -867,14 +766,6 @@ class CGeometry {
    * \param[in] config - Definition of the particular problem.
    * \param[in] iZone - Zone of the problem
    * \param[in] markerFlag - Marker being used
-   */
-  inline virtual void UpdateTurboVertex(CConfig* config, unsigned short iZone, unsigned short markerFlag) {}
-
-  /*!
-   * \brief A virtual member.
-   * \param[in] config - Definition of the particular problem.
-   * \param[in] iZone - Zone of the problem
-   * \param[in] markerFlag - Marker being used
    * \param[in] allocate
    */
   inline virtual void SetAvgTurboValue(CConfig* config, unsigned short iZone, unsigned short markerFlag,
@@ -886,15 +777,6 @@ class CGeometry {
    * \param[in] allocate
    */
   inline virtual void GatherInOutAverageValues(CConfig* config, bool allocate) {}
-
-  /*!
-   * \brief Store all the turboperformance in the solver in final zone.
-   * \param[in] donorGeometry  - Solution from the donor mesh.
-   * \param[in] target_geometry - Solution from the target mesh.
-   * \param[in] donorZone       - counter of the donor solution
-   */
-  inline virtual void SetAvgTurboGeoValues(const CConfig* donorConfig, CGeometry* donorGeometry,
-                                           unsigned short donorZone){};
 
   /*!
    * \brief Set max length.
@@ -945,20 +827,6 @@ class CGeometry {
 
   /*!
    * \brief A virtual member.
-   * \param[in] configFilename - Name of the file where the tecplot information is going to be stored.
-   */
-  inline virtual void SetTecPlot(char configFilename[MAX_STRING_SIZE], bool newFile) {}
-
-  /*!
-   * \brief A virtual member.
-   * \param[in] meshFilename - Name of the file where the tecplot information is going to be stored.
-   * \param[in] newFile - Boolean to decide if aopen a new file or add to a old one
-   * \param[in] config - Definition of the particular problem.
-   */
-  inline virtual void SetBoundTecPlot(char meshFilename[MAX_STRING_SIZE], bool newFile, CConfig* config) {}
-
-  /*!
-   * \brief A virtual member.
    * \param[in] config - Definition of the particular problem.
    */
   inline virtual void CheckIntElemOrientation(const CConfig* config) {}
@@ -973,12 +841,6 @@ class CGeometry {
    * \brief A virtual member.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void SetColorGrid(CConfig* config) {}
-
-  /*!
-   * \brief A virtual member.
-   * \param[in] config - Definition of the particular problem.
-   */
   inline virtual void SetColorGridParallel(const CConfig* config) {}
 
   /*!
@@ -986,12 +848,6 @@ class CGeometry {
    * \param[in] config - Definition of the particular problem.
    */
   inline virtual void SetColorFEMGridParallel(CConfig* config) {}
-
-  /*!
-   * \brief A virtual member.
-   * \param[in] config - Definition of the particular problem.
-   */
-  inline virtual void DivideConnectivity(CConfig* config, unsigned short elemType) {}
 
   /*!
    * \brief A virtual member.
@@ -1221,15 +1077,6 @@ class CGeometry {
   /*!
    * \brief A virtual member.
    */
-  virtual su2double ComputeThickness(su2double* planeP0, su2double* planeNormal, su2double location, CConfig* config,
-                                     vector<su2double>& xcoordAirfoil, vector<su2double>& ycoordAirfoil,
-                                     vector<su2double>& zcoordAirfoil, su2double& zLoc) {
-    return 0.0;
-  }
-
-  /*!
-   * \brief A virtual member.
-   */
   virtual su2double ComputeArea(su2double* planeP0, su2double* planeNormal, CConfig* config,
                                 vector<su2double>& xcoordAirfoil, vector<su2double>& ycoordAirfoil,
                                 vector<su2double>& zcoordAirfoil) {
@@ -1242,36 +1089,6 @@ class CGeometry {
   virtual su2double ComputeLength(su2double* planeP0, su2double* planeNormal, CConfig* config,
                                   vector<su2double>& xcoordAirfoil, vector<su2double>& ycoordAirfoil,
                                   vector<su2double>& zcoordAirfoil) {
-    return 0.0;
-  }
-
-  /*!
-   * \brief A virtual member.
-   */
-  virtual void ComputeWingLeadingTrailing(su2double* leadingEdge, su2double* trailingEdge, su2double* planeP0,
-                                          su2double* planeNormal, vector<su2double>& xcoordAirfoil,
-                                          vector<su2double>& ycoordAirfoil, vector<su2double>& zcoordAirfoil) {}
-
-  /*!
-   * \brief A virtual member.
-   */
-  virtual void ComputeFuselageLeadingTrailing(su2double* leadingEdge, su2double* trailingEdge, su2double* planeP0,
-                                              su2double* planeNormal, vector<su2double>& xcoordAirfoil,
-                                              vector<su2double>& ycoordAirfoil, vector<su2double>& zcoordAirfoil) {}
-
-  /*!
-   * \brief A virtual member.
-   */
-  virtual su2double ComputeDihedral(su2double* leadingEdgeIm1, su2double* trailingEdgeIm1, su2double* leadingEdgeI,
-                                    su2double* trailingEdgeI) {
-    return 0.0;
-  }
-
-  /*!
-   * \brief A virtual member.
-   */
-  virtual su2double ComputeCurvature(su2double* leadingEdgeIm1, su2double* trailingEdgeIm1, su2double* leadingEdgeI,
-                                     su2double* trailingEdgeI, su2double* leadingEdgeIp1, su2double* trailingEdgeIp1) {
     return 0.0;
   }
 
@@ -1333,108 +1150,10 @@ class CGeometry {
   inline unsigned long GetGlobalNElemDomain() const { return globalNElemDomain; }
 
   /*!
-   * \brief Retrieve total number of triangular elements in a simulation across all processors.
-   * \return Total number of line elements in a simulation across all processors.
-   */
-  inline unsigned long GetGlobalNElemLine() const { return globalNelemEdge; }
-
-  /*!
-   * \brief Retrieve total number of triangular elements in a simulation across all processors.
-   * \return Total number of triangular elements in a simulation across all processors.
-   */
-  inline unsigned long GetGlobalNElemTria() const { return globalNelemTriangle; }
-
-  /*!
-   * \brief Retrieve total number of quadrilateral elements in a simulation across all processors.
-   * \return Total number of quadrilateral elements in a simulation across all processors.
-   */
-  inline unsigned long GetGlobalNElemQuad() const { return globalNelemQuad; }
-
-  /*!
-   * \brief Retrieve total number of tetrahedral elements in a simulation across all processors.
-   * \return Total number of tetrahedral elements in a simulation across all processors.
-   */
-  inline unsigned long GetGlobalNElemTetr() const { return globalNelemTetra; }
-
-  /*!
-   * \brief Retrieve total number of hexahedral elements in a simulation across all processors.
-   * \return Total number of hexahedral elements in a simulation across all processors.
-   */
-  inline unsigned long GetGlobalNElemHexa() const { return globalNelemHexa; }
-
-  /*!
-   * \brief Retrieve total number of prism elements in a simulation across all processors.
-   * \return Total number of prism elements in a simulation across all processors.
-   */
-  inline unsigned long GetGlobalNElemPris() const { return globalNelemPrism; }
-
-  /*!
-   * \brief Retrieve total number of pyramid elements in a simulation across all processors.
-   * \return Total number of pyramid elements in a simulation across all processors.
-   */
-  inline unsigned long GetGlobalNElemPyra() const { return globalNelemPyramid; }
-
-  /*!
-   * \brief Get number of triangular elements.
-   * \return Number of line elements.
-   */
-  inline unsigned long GetnElemLine() const { return nelemEdge; }
-
-  /*!
-   * \brief Get number of triangular elements.
-   * \return Number of triangular elements.
-   */
-  inline unsigned long GetnElemTria() const { return nelemTriangle; }
-
-  /*!
-   * \brief Get number of quadrilateral elements.
-   * \return Number of quadrilateral elements.
-   */
-  inline unsigned long GetnElemQuad() const { return nelemQuad; }
-
-  /*!
-   * \brief Get number of tetrahedral elements.
-   * \return Number of tetrahedral elements.
-   */
-  inline unsigned long GetnElemTetr() const { return nelemTetra; }
-
-  /*!
    * \brief Get number of hexahedral elements.
    * \return Number of hexahedral elements.
    */
   inline unsigned long GetnElemHexa() const { return nelemHexa; }
-
-  /*!
-   * \brief Get number of prism elements.
-   * \return Number of prism elements.
-   */
-  inline unsigned long GetnElemPris() const { return nelemPrism; }
-
-  /*!
-   * \brief Get number of pyramid elements.
-   * \return Number of pyramid elements.
-   */
-  inline unsigned long GetnElemPyra() const { return nelemPyramid; }
-
-  /*!
-   * \brief Get x coords of geometrical planes in the mesh
-   */
-  inline vector<vector<su2double>> GetXCoord() const { return xcoordPlane; }
-
-  /*!
-   * \brief Get y coords of geometrical planes in the mesh
-   */
-  inline vector<vector<su2double>> GetYCoord() const { return ycoordPlane; }
-
-  /*!
-   * \brief Get z coords of geometrical planes in the mesh
-   */
-  inline vector<vector<su2double>> GetZCoord() const { return zcoordPlane; }
-
-  /*!
-   * \brief Get all points on a geometrical plane in the mesh
-   */
-  inline vector<vector<unsigned long>> GetPlanarPoints() const { return planePoints; }
 
   /*!
    * \brief Compute the intersection between a segment and a plane.
@@ -1524,16 +1243,6 @@ class CGeometry {
   }
 
   /*!
-   * \brief Get the average normal at a specific span for a given marker.
-   * \param[in] marker - marker value.
-   * \param[in] span - span value.
-   * \return The span-wise averaged normal.
-   */
-  inline const su2double* GetAverageNormal(unsigned short marker, unsigned short span) const {
-    return averageNormal[marker][span];
-  }
-
-  /*!
    * \brief Get the value of the total area for each span.
    * \param[in] marker - marker value.
    * \param[in] span - span value.
@@ -1549,36 +1258,6 @@ class CGeometry {
    */
   inline su2double GetTurboRadius(unsigned short marker, unsigned short span) const {
     return turboRadius[marker][span];
-  }
-
-  /*!
-   * \brief Get the value of the average tangential rotational velocity for each span.
-   * \param[in] marker - marker value.
-   * \param[in] span - span value.
-   * \return The span-wise averaged tangential velocity.
-   */
-  inline su2double GetAverageTangGridVel(unsigned short marker, unsigned short span) const {
-    return averageTangGridVel[marker][span];
-  }
-
-  /*!
-   * \brief Get the value of the inflow tangential velocity at each span.
-   * \param[in] marker - marker turbo-performance value.
-   * \param[in] span - span value.
-   * \return The span-wise inflow tangential velocity.
-   */
-  inline su2double GetTangGridVelIn(unsigned short marker, unsigned short span) const {
-    return tangGridVelIn[marker][span];
-  }
-
-  /*!
-   * \brief Get the value of the outflow tangential velocity at each span.
-   * \param[in] marker - marker turbo-performance value.
-   * \param[in] span - span value.
-   * \return The span-wise outflow tangential velocity.
-   */
-  inline su2double GetTangGridVelOut(unsigned short marker, unsigned short span) const {
-    return tangGridVelOut[marker][span];
   }
 
   /*!
@@ -1620,60 +1299,6 @@ class CGeometry {
   }
 
   /*!
-   * \brief Set the value of the inflow tangential velocity at each span.
-   * \param[in] marker - marker turbo-performance value.
-   * \param[in] span - span value.
-   */
-  inline void SetTangGridVelIn(su2double value, unsigned short marker, unsigned short span) {
-    tangGridVelIn[marker][span] = value;
-  }
-
-  /*!
-   * \brief Set the value of the outflow tangential velocity at each span.
-   * \param[in] marker - marker turbo-performance value.
-   * \param[in] span - span value.
-   */
-  inline void SetTangGridVelOut(su2double value, unsigned short marker, unsigned short span) {
-    tangGridVelOut[marker][span] = value;
-  }
-
-  /*!
-   * \brief Set the value of the inflow area at each span.
-   * \param[in] marker - marker turbo-performance value.
-   * \param[in] span - span value.
-   */
-  inline void SetSpanAreaIn(su2double value, unsigned short marker, unsigned short span) {
-    spanAreaIn[marker][span] = value;
-  }
-
-  /*!
-   * \brief Set the value of the outflow area at each span.
-   * \param[in] marker - marker turbo-performance value.
-   * \param[in] span - span value.
-   */
-  inline void SetSpanAreaOut(su2double value, unsigned short marker, unsigned short span) {
-    spanAreaOut[marker][span] = value;
-  }
-
-  /*!
-   * \brief Set the value of the inflow radius at each span.
-   * \param[in] marker - marker turbo-performance value.
-   * \param[in] span - span value.
-   */
-  inline void SetTurboRadiusIn(su2double value, unsigned short marker, unsigned short span) {
-    turboRadiusIn[marker][span] = value;
-  }
-
-  /*!
-   * \brief Set the value of the outflow radius at each span.
-   * \param[in] marker - marker turbo-performance value.
-   * \param[in] span - span value.
-   */
-  inline void SetTurboRadiusOut(su2double value, unsigned short marker, unsigned short span) {
-    turboRadiusOut[marker][span] = value;
-  }
-
-  /*!
    * \brief A total number of vertex independently from the MPI partions.
    * \param[in] marker - marker value.
    * \param[in] span - span value.
@@ -1698,24 +1323,6 @@ class CGeometry {
    */
   inline su2double GetMaxAngularCoord(unsigned short marker, unsigned short span) const {
     return maxAngularCoord[marker][span];
-  }
-
-  /*!
-   * \brief min Relatice angular coord independently from the MPI partions.
-   * \param[in] marker - marker value.
-   * \param[in] span - span value.
-   */
-  inline su2double GetMinRelAngularCoord(unsigned short marker, unsigned short span) const {
-    return minRelAngularCoord[marker][span];
-  }
-
-  /*!
-   * \brief Get the average grid velocity at a specific span for a given marker.
-   * \param[in] marker - marker value.
-   * \param[in] span - span value.
-   */
-  inline const su2double* GetAverageGridVel(unsigned short marker, unsigned short span) const {
-    return averageGridVel[marker][span];
   }
 
   /*!

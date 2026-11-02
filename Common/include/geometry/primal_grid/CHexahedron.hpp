@@ -37,7 +37,6 @@
 struct CHexahedronConnectivity {
   enum { N_NODES = N_POINTS_HEXAHEDRON };
   enum { N_FACES = N_FACES_HEXAHEDRON };
-  enum { MAX_NODES_FACE = N_POINTS_QUADRILATERAL };
   enum { VTK_TYPE = HEXAHEDRON };
   static constexpr unsigned short N_NODES_FACE[6] = {4, 4, 4, 4, 4, 4};
   static constexpr unsigned short FACES[6][4] = {{0, 1, 5, 4}, {1, 2, 6, 5}, {2, 3, 7, 6},

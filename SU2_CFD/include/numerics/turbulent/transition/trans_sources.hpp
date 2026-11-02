@@ -47,17 +47,13 @@ class CSourcePieceWiseTransLM final : public CNumerics {
   const su2double cA1 = 2.0;
   const su2double cE2 = 50.0;
   const su2double cA2 = 0.06;
-  const su2double sigmaf = 1.0;
-  const su2double s1 = 2.0;
   const su2double cTheta = 0.03;
   const su2double cCF = 0.6;
-  const su2double sigmat = 2.0;
 
   TurbFamily turbFamily;
   su2double hRoughness;
 
   su2double intermittencySep = 1.0;
-  su2double intermittencyEff = 1.0;
 
   su2double residual[2];
   su2double* jacobianI[2];

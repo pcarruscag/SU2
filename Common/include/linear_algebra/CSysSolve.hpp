@@ -502,11 +502,6 @@ class CSysSolve {
   inline void SetxIsZero(bool isZero) { xIsZero = isZero; }
 
   /*!
-   * \brief Set whether to recompute residuals at the end (while monitoring only).
-   */
-  inline void SetRecomputeResidual(bool recompRes) { recomputeRes = recompRes; }
-
-  /*!
    * \brief Set the screen output frequency during monitoring.
    */
   inline void SetMonitoringFrequency(bool frequency) { monitorFreq = frequency; }

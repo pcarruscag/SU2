@@ -116,10 +116,7 @@ class CNumerics {
       *transVarJ;                   /*!< \brief Vector of turbulent variables at point j. */
   const su2double *turbPsiI,        /*!< \brief Vector of adjoint turbulent variables at point i. */
       *turbPsiJ;                    /*!< \brief Vector of adjoint turbulent variables at point j. */
-  CMatrixView<const su2double> consVarGradI, /*!< \brief Gradient of conservative variables at point i. */
-      consVarGradJ,                          /*!< \brief Gradient of conservative variables at point j. */
-      consVarGrad,                           /*!< \brief Gradient of conservative variables which is a scalar. */
-      primVarGradI,                          /*!< \brief Gradient of primitive variables at point i. */
+  CMatrixView<const su2double> primVarGradI, /*!< \brief Gradient of primitive variables at point i. */
       primVarGradJ,                          /*!< \brief Gradient of primitive variables at point j. */
       psiVarGradI,                           /*!< \brief Gradient of adjoint variables at point i. */
       psiVarGradJ,                           /*!< \brief Gradient of adjoint variables at point j. */
@@ -145,8 +142,6 @@ class CNumerics {
       avgVolume; /*!< \brief Average of the control Volume around point i for vorticity confinement parameter correction
                   */
   su2double vel2Inf;                        /*!< \brief value of the square of freestream speed. */
-  const su2double *windGustI,               /*!< \brief Wind gust at point i. */
-      *windGustJ;                           /*!< \brief Wind gust at point j. */
   const su2double *vorticityI, *vorticityJ; /*!< \brief Vorticity. */
   su2double strainMagI, strainMagJ;         /*!< \brief Strain rate magnitude. */
   su2double dissipationI, dissipationJ;     /*!< \brief Dissipation. */
@@ -283,22 +278,6 @@ class CNumerics {
   }
 
   /*!
-   * \brief Set the gradient of the conservative variables.
-   * \param[in] consvarGradI - Gradient of the conservative variable at point i.
-   * \param[in] consvarGradJ - Gradient of the conservative variable at point j.
-   */
-  inline void SetConsVarGradient(CMatrixView<const su2double> consvarGradI, CMatrixView<const su2double> consvarGradJ) {
-    consVarGradI = consvarGradI;
-    consVarGradJ = consvarGradJ;
-  }
-
-  /*!
-   * \brief Set the gradient of the conservative variables.
-   * \param[in] consvarGrad - Gradient of the conservative variable which is a scalar.
-   */
-  inline void SetConsVarGradient(CMatrixView<const su2double> consvarGrad) { consVarGrad = consvarGrad; }
-
-  /*!
    * \brief Set the gradient of the primitive variables.
    * \param[in] primvarGradI - Gradient of the primitive variable at point i.
    * \param[in] primvarGradJ - Gradient of the primitive variable at point j.
@@ -396,42 +375,6 @@ class CNumerics {
                                      CMatrixView<const su2double> turbpsivarGradJ) {
     turbPsiGradI = turbpsivarGradI;
     turbPsiGradJ = turbpsivarGradJ;
-  }
-
-  /*!
-   * \brief Compute the mean rate of strain matrix.
-   * \details The parameter primvargrad can be e.g. PrimVar_Grad_i or Mean_GradPrimVar.
-   * \param[in] nDim - 2 or 3
-   * \param[out] rateofstrain - Rate of strain matrix
-   * \param[in] velgrad - A velocity gradient matrix.
-   * \tparam Mat1 - any type that supports the [][] interface
-   * \tparam Mat2 - any type that supports the [][] interface
-   */
-  template <class Mat1, class Mat2>
-  FORCEINLINE static void ComputeMeanRateOfStrainMatrix(size_t nDim, Mat1& rateofstrain, const Mat2& velgrad) {
-    /* --- Calculate the rate of strain tensor, using mean velocity gradients --- */
-
-    if (nDim == 3) {
-      rateofstrain[0][0] = velgrad[0][0];
-      rateofstrain[1][1] = velgrad[1][1];
-      rateofstrain[2][2] = velgrad[2][2];
-      rateofstrain[0][1] = 0.5 * (velgrad[0][1] + velgrad[1][0]);
-      rateofstrain[0][2] = 0.5 * (velgrad[0][2] + velgrad[2][0]);
-      rateofstrain[1][2] = 0.5 * (velgrad[1][2] + velgrad[2][1]);
-      rateofstrain[1][0] = rateofstrain[0][1];
-      rateofstrain[2][1] = rateofstrain[1][2];
-      rateofstrain[2][0] = rateofstrain[0][2];
-    } else {  // nDim==2
-      rateofstrain[0][0] = velgrad[0][0];
-      rateofstrain[1][1] = velgrad[1][1];
-      rateofstrain[2][2] = 0.0;
-      rateofstrain[0][1] = 0.5 * (velgrad[0][1] + velgrad[1][0]);
-      rateofstrain[0][2] = 0.0;
-      rateofstrain[1][2] = 0.0;
-      rateofstrain[1][0] = rateofstrain[0][1];
-      rateofstrain[2][1] = rateofstrain[1][2];
-      rateofstrain[2][0] = rateofstrain[0][2];
-    }
   }
 
   /*!
@@ -1098,18 +1041,6 @@ class CNumerics {
                           su2double scale, su2double** projJacTensor) const;
 
   /*!
-   * \brief Compute the projection of the inviscid Jacobian matrices (incompressible).
-   * \param[in] density - Value of the density.
-   * \param[in] velocity - Pointer to the velocity.
-   * \param[in] betainc2 - Value of the artificial compresibility factor.
-   * \param[in] valNormal - Normal vector, the norm of the vector is the area of the face.
-   * \param[in] scale - Scale of the projection.
-   * \param[out] projJacTensor - Pointer to the projected inviscid Jacobian.
-   */
-  void GetInviscidIncProjJac(const su2double* density, const su2double* velocity, const su2double* betainc2,
-                             const su2double* valNormal, su2double scale, su2double** projJacTensor);
-
-  /*!
    * \brief Compute the projection of the inviscid Jacobian matrices (overload for low speed preconditioner version).
    * \param[in] density - Value of the density.
    * \param[in] velocity - Pointer to the velocity.
@@ -1158,14 +1089,6 @@ class CNumerics {
   void GetInviscidProjJac(const su2double* velocity, const su2double* valEnthalphy, const su2double* chi,
                           const su2double* kappa, const su2double* valNormal, su2double scale,
                           su2double** projJacTensor) const;
-
-  /*!
-   * \brief Mapping between primitives variables P and conservatives variables C.
-   * \param[in] meanPrimVar - Mean value of the primitive variables.
-   * \param[in] meanPrimVar - Mean Value of the secondary variables.
-   * \param[out] jacPC - Pointer to the Jacobian dPdC.
-   */
-  void GetPrimitive2Conservative(const su2double* meanPrimVar, const su2double* meanSecVar, su2double** jacPC) const;
 
   /*!
    * \overload
@@ -1286,14 +1209,6 @@ class CNumerics {
    * \param[out] rMatrix - Pointer to the matrix of conversion from entropic to conserved variables.
    */
   void GetRMatrix(su2double soundspeed, su2double density, su2double** rMatrix) const;
-
-  /*!
-   * \brief Computation of the matrix R.
-   * \param[in] soundspeed - value of the sound speed.
-   * \param[in] density - value of the density.
-   * \param[out] lMatrix - Pointer to the matrix of conversion from conserved to entropic variables.
-   */
-  void GetLMatrix(su2double soundspeed, su2double density, su2double** lMatrix) const;
 
   /*!
    * \brief Computation of the flow Residual Jacobian Matrix for Non Reflecting BC.
@@ -1449,16 +1364,6 @@ class CNumerics {
                             su2double** jacobianJi, su2double** jacobianJj, bool implicit) const;
 
   /*!
-   * \brief Computation of the projected inviscid lambda (eingenvalues).
-   * \param[in] velocity - Value of the velocity.
-   * \param[in] soundspeed - Value of the sound speed.
-   * \param[in] valNormal - Normal vector, the norm of the vector is the area of the face.
-   * \param[in] lambdaVector - Pointer to Lambda matrix.
-   */
-  void GetJacInviscidLambdaFabs(const su2double* velocity, su2double soundspeed, const su2double* valNormal,
-                                su2double* lambdaVector) const;
-
-  /*!
    * \brief Compute the numerical residual.
    * \param[out] residual - Pointer to the total residual.
    * \param[in] config - Definition of the particular problem.
@@ -1534,17 +1439,6 @@ class CNumerics {
   inline virtual void ComputeResidual(su2double* residual, su2double** jacobianI, CConfig* config) {}
 
   /*!
-   * \brief Residual for transition problems.
-   * \param[out] residual - Pointer to the total residual.
-   * \param[out] jacobianI - Jacobian of the numerical method at node i (implicit computation).
-   * \param[out] jacobianJ - Jacobian of the numerical method at node j (implicit computation).
-   * \param[in] config - Definition of the particular problem.
-   * \param[out] gammaSep
-   */
-  inline virtual void ComputeResidualTransLM(su2double* residual, su2double** jacobianI, su2double** jacobianJ,
-                                             CConfig* config, su2double& gammaSep) {}
-
-  /*!
    * \brief Residual for source term integration.
    * \param[out] val_residual - Pointer to the source residual containing chemistry terms.
    * \param[in] config - Definition of the particular problem.
@@ -1594,11 +1488,6 @@ class CNumerics {
     }
     return err;
   }
-
-  /*!
-   * \brief A virtual member.
-   */
-  inline virtual su2double GetGammaBC(void) const { return 0.0; }
 
   /*!
    * \brief A virtual member to compute the tangent matrix in structural problems

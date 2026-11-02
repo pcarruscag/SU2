@@ -769,47 +769,6 @@ void CFreeFormDefBox::SetParaview(CGeometry* geometry, unsigned short iFFDBox, b
   ffdBoxFile.close();
 }
 
-su2double* CFreeFormDefBox::GetParametricCoordAnalytical(const su2double* valCartCoord) {
-  unsigned short iDim;
-  su2double *e1, *e2, *e3, *e12, *e23, *e13, *p;
-
-  /*--- Auxiliary Basis Vectors of the deformed FFDBox ---*/
-  e1 = new su2double[3];
-  e2 = new su2double[3];
-  e3 = new su2double[3];
-  for (iDim = 0; iDim < nDim; iDim++) {
-    e1[iDim] = coordCornerPoints[1][iDim] - coordCornerPoints[0][iDim];
-    e2[iDim] = coordCornerPoints[3][iDim] - coordCornerPoints[0][iDim];
-    e3[iDim] = coordCornerPoints[4][iDim] - coordCornerPoints[0][iDim];
-  }
-
-  /*--- Respective Cross-Products ---*/
-  e12 = new su2double[3];
-  e23 = new su2double[3];
-  e13 = new su2double[3];
-  CrossProduct(e1, e2, e12);
-  CrossProduct(e1, e3, e13);
-  CrossProduct(e2, e3, e23);
-
-  /*--- p is Tranlated vector from the origin ---*/
-  p = new su2double[3];
-  for (iDim = 0; iDim < nDim; iDim++) p[iDim] = valCartCoord[iDim] - coordCornerPoints[0][iDim];
-
-  paramCoord[0] = DotProduct(e23, p) / DotProduct(e23, e1);
-  paramCoord[1] = DotProduct(e13, p) / DotProduct(e13, e2);
-  paramCoord[2] = DotProduct(e12, p) / DotProduct(e12, e3);
-
-  delete[] e1;
-  delete[] e2;
-  delete[] e3;
-  delete[] e12;
-  delete[] e23;
-  delete[] e13;
-  delete[] p;
-
-  return paramCoord;
-}
-
 su2double* CFreeFormDefBox::EvalCartesianCoord(su2double* valParamCoord) const {
   unsigned short iDim, iDegree, jDegree, kDegree;
 

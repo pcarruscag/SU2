@@ -95,15 +95,6 @@ class CMeshBoundVariable final : public CMeshVariable {
   }
 
   /*!
-   * \brief Set the boundary displacements.
-   * \param[in] boundVel - Pointer to the boundary velocities.
-   */
-  inline void SetBoundVel(unsigned long iPoint, const su2double* boundVel) override {
-    if (!vertexMap.GetVertexIndex(iPoint)) return;
-    for (unsigned long iDim = 0; iDim < nDim; iDim++) boundaryVelocity(iPoint, iDim) = boundVel[iDim];
-  }
-
-  /*!
    * \brief Set the boundary velocity.
    * \param[in] iDim - Index of the dimension of interest.
    * \param[in] boundVel - Value of the boundary velocities.

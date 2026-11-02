@@ -31,11 +31,7 @@
 #include "../numerics/util.hpp"
 
 template <size_t Size>
-using VectorInt = Vector<Int, Size>;
-template <size_t Size>
 using VectorDbl = Vector<Double, Size>;
 
-template <size_t Rows, size_t Cols = Rows>
-using MatrixInt = Matrix<Int, Rows, Cols>;
 template <size_t Rows, size_t Cols = Rows>
 using MatrixDbl = Matrix<Double, Rows, Cols>;

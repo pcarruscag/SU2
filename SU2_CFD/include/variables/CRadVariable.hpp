@@ -62,7 +62,7 @@ class CRadVariable : public CVariable {
    * \brief Set the Radiative source term at the node
    * \param[in] radSourceTerm - value of the radiative source term
    */
-  inline void SetRadiativeSourceTerm(unsigned long iPoint, unsigned long iVar, su2double radSourceTerm) final {
+  inline void SetRadiativeSourceTerm(unsigned long iPoint, unsigned long iVar, su2double radSourceTerm) {
     radiativeSourceTerm(iPoint, iVar) = radSourceTerm;
   }
 

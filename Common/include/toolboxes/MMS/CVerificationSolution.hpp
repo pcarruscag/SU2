@@ -180,20 +180,6 @@ class CVerificationSolution {
   su2double GetErrorMax(unsigned short var) const { return errorMax[var]; }
 
   /*!
-   * \brief Get the global index of the node with the max error for verification cases.
-   * \param[in] var - Index of the variable.
-   * \return Global index of the point with the max error for the variable in the position <i>val_var</i>.
-   */
-  unsigned long GetErrorPointMax(unsigned short var) const { return errorPointMax[var]; }
-
-  /*!
-   * \brief Get the coordinates of the node with the max error for verification cases.
-   * \param[in] var - Index of the variable.
-   * \return Coordinates of the point with the max error for the variable in the position <i>val_var</i>.
-   */
-  const su2double* GetErrorPointMaxCoord(unsigned short var) const { return errorPointMaxCoord[var]; }
-
-  /*!
    * \brief Calculate the global error metrics for verification cases.
    * \param[in] nDOFsGlobal - Global number of degrees of freedom for the current problem.
    * \param[in] config      - Definition of the particular problem.

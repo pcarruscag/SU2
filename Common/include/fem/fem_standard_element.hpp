@@ -819,12 +819,6 @@ class CFEMStandardElement : public CFEMStandardElementBase {
   inline su2double* GetDsBasisFunctionsIntegration(void) { return dsLagBasisIntegration.data(); }
 
   /*!
-   * \brief Function, which makes available the t-derivatives of the basis functions in the integration points.
-   * \return  The pointer to data, which stores the t-derivatives of the basis functions.
-   */
-  inline su2double* GetDtBasisFunctionsIntegration(void) { return dtLagBasisIntegration.data(); }
-
-  /*!
    * \brief Function, which makes available the matrix storage of the inverse of Vandermonde matrix of solution DOFs.
    * \return  The pointer to matVandermondeInv.
    */
@@ -1220,48 +1214,6 @@ class CFEMStandardInternalFace : public CFEMStandardElementBase {
   }
 
   /*!
-  * \brief Function, which makes available the r-derivatives of the elements
-           basis functions of side 0 in the integration points.
-  * \return  The pointer to data, which stores this information.
-  */
-  inline su2double* GetDrBasisElemIntegrationSide0(void) { return drLagBasisElemIntegrationSide0.data(); }
-
-  /*!
-  * \brief Function, which makes available the r-derivatives of the elements
-           basis functions of side 1 in the integration points.
-  * \return  The pointer to data, which stores this information.
-  */
-  inline su2double* GetDrBasisElemIntegrationSide1(void) { return drLagBasisElemIntegrationSide1.data(); }
-
-  /*!
-  * \brief Function, which makes available the s-derivatives of the elements
-           basis functions of side 0 in the integration points.
-  * \return  The pointer to data, which stores this information.
-  */
-  inline su2double* GetDsBasisElemIntegrationSide0(void) { return dsLagBasisElemIntegrationSide0.data(); }
-
-  /*!
-  * \brief Function, which makes available the s-derivatives of the elements
-           basis functions of side 1 in the integration points.
-  * \return  The pointer to data, which stores this information.
-  */
-  inline su2double* GetDsBasisElemIntegrationSide1(void) { return dsLagBasisElemIntegrationSide1.data(); }
-
-  /*!
-  * \brief Function, which makes available the t-derivatives of the elements
-           basis functions of side 0 in the integration points.
-  * \return  The pointer to data, which stores this information.
-  */
-  inline su2double* GetDtBasisElemIntegrationSide0(void) { return dtLagBasisElemIntegrationSide0.data(); }
-
-  /*!
-  * \brief Function, which makes available the t-derivatives of the elements
-           basis functions of side 1 in the integration points.
-  * \return  The pointer to data, which stores this information.
-  */
-  inline su2double* GetDtBasisElemIntegrationSide1(void) { return dtLagBasisElemIntegrationSide1.data(); }
-
-  /*!
   * \brief Function, which makes available the matrix with the derivatives of
            the element basis functions of side 0 in the integration points.
   * \return  The const pointer to data, which stores this information.
@@ -1339,25 +1291,11 @@ class CFEMStandardInternalFace : public CFEMStandardElementBase {
   inline su2double* GetDrBasisFaceIntegrationSide0(void) { return drLagBasisFaceIntegrationSide0.data(); }
 
   /*!
-  * \brief Function, which makes available the r-derivatives of the face basis
-           functions of side 1 in the integration points.
-  * \return  The pointer to data, which stores this information.
-  */
-  inline su2double* GetDrBasisFaceIntegrationSide1(void) { return drLagBasisFaceIntegrationSide1.data(); }
-
-  /*!
   * \brief Function, which makes available the s-derivatives of the face basis
            functions of side 0 in the integration points.
   * \return  The pointer to data, which stores this information.
   */
   inline su2double* GetDsBasisFaceIntegrationSide0(void) { return dsLagBasisFaceIntegrationSide0.data(); }
-
-  /*!
-  * \brief Function, which makes available the s-derivatives of the face basis
-           functions of side 1 in the integration points.
-  * \return  The pointer to data, which stores this information.
-  */
-  inline su2double* GetDsBasisFaceIntegrationSide1(void) { return dsLagBasisFaceIntegrationSide1.data(); }
 
   /*!
   * \brief Function, which makes available the number of DOFs of the element
@@ -1509,27 +1447,6 @@ class CFEMStandardBoundaryFace : public CFEMStandardElementBase {
     Copy(other);
     return (*this);
   }
-
-  /*!
-  * \brief Function, which makes available the r-derivatives of the element
-           basis functions in the integration points.
-  * \return  The pointer to data, which stores this information.
-  */
-  inline const su2double* GetDrBasisElemIntegration(void) const { return drLagBasisElemIntegration.data(); }
-
-  /*!
-  * \brief Function, which makes available the s-derivatives of the element
-           basis functions in the integration points.
-  * \return  The pointer to data, which stores this information.
-  */
-  inline const su2double* GetDsBasisElemIntegration(void) const { return dsLagBasisElemIntegration.data(); }
-
-  /*!
-  * \brief Function, which makes available the t-derivatives of the element
-           basis functions in the integration points.
-  * \return  The pointer to data, which stores this information.
-  */
-  inline const su2double* GetDtBasisElemIntegration(void) const { return dtLagBasisElemIntegration.data(); }
 
   /*!
   * \brief Function, which makes available the matrix with the derivatives of

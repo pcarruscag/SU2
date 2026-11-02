@@ -289,11 +289,6 @@ class CVariable {
   void SetOldSolution();
 
   /*!
-   * \brief Set variables to the value of the old variables.
-   */
-  void SetSolutionFromOld();
-
-  /*!
    * \brief Set the variable solution at time n.
    */
   void SetSolutionTimeN();
@@ -502,7 +497,6 @@ class CVariable {
    * \return Reference to extra adjoint solution.
    */
   inline VectorType& GetSolutionExtra() { return solutionExtra; }
-  inline const VectorType& GetSolutionExtra() const { return solutionExtra; }
 
   /*!
    * \brief Update the variables using a conservative format.
@@ -770,25 +764,6 @@ class CVariable {
   }
 
   /*!
-   * \brief Set the truncation error.
-   * \param[in] iPoint - Point index.
-   * \param[in] truncError - Pointer to the truncation error.
-   */
-  inline void SetResTruncError(unsigned long iPoint, su2double* truncError) {
-    for (unsigned long iVar = 0; iVar < nVar; iVar++) resTruncError(iPoint, iVar) = truncError[iVar];
-  }
-
-  /*!
-   * \brief Set the gradient of the solution.
-   * \param[in] iPoint - Point index.
-   * \param[in] valGradient - Gradient of the solution.
-   */
-  inline void SetGradient(unsigned long iPoint, su2double** valGradient) {
-    for (unsigned long iVar = 0; iVar < nVar; iVar++)
-      for (unsigned long iDim = 0; iDim < nDim; iDim++) gradient(iPoint, iVar, iDim) = valGradient[iVar][iDim];
-  }
-
-  /*!
    * \brief Get the gradient of the entire solution.
    * \return Reference to gradient.
    */
@@ -1023,14 +998,6 @@ class CVariable {
   inline virtual su2double GetDensity(unsigned long iPoint, unsigned long iSpecies) const { return 0.0; }
 
   /*!
-   * \brief A virtual member.
-   * \param[in] iPoint - Point index.
-   * \param[in] species - Index of species s.
-   * \return Value of the mass fraction of species s.
-   */
-  inline virtual su2double GetMassFraction(unsigned long iPoint, unsigned long species) const { return 0.0; }
-
-  /*!
    * \brief Get the species enthalpy.
    * \return Value of the species enthalpy.
    */
@@ -1042,20 +1009,6 @@ class CVariable {
    * \return Value of the flow energy.
    */
   inline virtual su2double GetEnergy(unsigned long iPoint) const { return 0.0; }
-
-  /*!
-   * \brief A virtual member.
-   * \param[in] iPoint - Point index.
-   * \return Pointer to the force projection vector.
-   */
-  inline virtual su2double* GetForceProjVector(unsigned long iPoint) { return nullptr; }
-
-  /*!
-   * \brief A virtual member.
-   * \param[in] iPoint - Point index.
-   * \return Pointer to the objective function source.
-   */
-  inline virtual su2double* GetObjFuncSource(unsigned long iPoint) { return nullptr; }
 
   /*!
    * \brief A virtual member.
@@ -1217,20 +1170,6 @@ class CVariable {
   /*!
    * \brief A virtual member.
    * \param[in] iPoint - Point index.
-   * \return Sets separation intermittency
-   */
-  inline virtual void SetGammaSep(unsigned long iPoint, su2double gammaSep) {}
-
-  /*!
-   * \brief A virtual member.
-   * \param[in] iPoint - Point index.
-   * \return Sets Effective intermittency
-   */
-  inline virtual void SetGammaEff(unsigned long iPoint) {}
-
-  /*!
-   * \brief A virtual member.
-   * \param[in] iPoint - Point index.
    * \return Value of the vorticity.
    */
   inline virtual su2double* GetVorticity(unsigned long iPoint) { return nullptr; }
@@ -1246,42 +1185,9 @@ class CVariable {
   /*!
    * \brief A virtual member.
    * \param[in] iPoint - Point index.
-   * \param[in] forceProjVector - Pointer to the force projection vector.
-   */
-  inline virtual void SetForceProjVector(unsigned long iPoint, const su2double* forceProjVector) {}
-
-  /*!
-   * \brief A virtual member.
-   * \param[in] iPoint - Point index.
-   * \param[in] setObjFuncSource - Pointer to the objective function source.
-   */
-  inline virtual void SetObjFuncSource(unsigned long iPoint, const su2double* setObjFuncSource) {}
-
-  /*!
-   * \brief A virtual member.
-   * \param[in] iPoint - Point index.
-   * \return Value of the gamma_BC of B-C transition model.
-   */
-  inline virtual su2double GetGammaBC(unsigned long iPoint) const { return 0.0; }
-
-  /*!
-   * \brief A virtual member.
-   * \param[in] iPoint - Point index.
-   */
-  inline virtual void SetGammaBC(unsigned long iPoint, su2double gamma) {}
-
-  /*!
-   * \brief A virtual member.
-   * \param[in] iPoint - Point index.
    * \param[in] eddyVisc - Value of the eddy viscosity.
    */
   inline virtual void SetEddyViscosity(unsigned long iPoint, su2double eddyVisc) {}
-
-  /*!
-   * \brief A virtual member.
-   * \param[in] iPoint - Point index.
-   */
-  inline virtual void SetEnthalpy(unsigned long iPoint) {}
 
   /*!
    * \brief A virtual member.
@@ -1388,46 +1294,6 @@ class CVariable {
   /*!
    * \brief A virtual member.
    */
-  inline virtual void SetdPdrhoE(unsigned long iPoint, su2double dPdrhoE) {}
-
-  /*!
-   * \brief A virtual member.
-   */
-  inline virtual void SetdPdeRho(unsigned long iPoint, su2double dPdeRho) {}
-
-  /*!
-   * \brief A virtual member.
-   */
-  inline virtual void SetdTdrhoE(unsigned long iPoint, su2double dTdrhoE) {}
-
-  /*!
-   * \brief A virtual member.
-   */
-  inline virtual void SetdTdeRho(unsigned long iPoint, su2double dTdeRho) {}
-
-  /*!
-   * \brief A virtual member.
-   */
-  inline virtual void SetdmudrhoT(unsigned long iPoint, su2double dmudrhoT) {}
-
-  /*!
-   * \brief A virtual member.
-   */
-  inline virtual void SetdmudTRho(unsigned long iPoint, su2double dmudTRho) {}
-
-  /*!
-   * \brief A virtual member.
-   */
-  inline virtual void SetdktdrhoT(unsigned long iPoint, su2double dktdrhoT) {}
-
-  /*!
-   * \brief A virtual member.
-   */
-  inline virtual void SetdktdTRho(unsigned long iPoint, su2double dktdTRho) {}
-
-  /*!
-   * \brief A virtual member.
-   */
   inline virtual su2double* GetSecondary(unsigned long iPoint) { return nullptr; }
 
   /*!
@@ -1454,12 +1320,6 @@ class CVariable {
    * \brief A virtual member.
    */
   inline virtual void SetBetaInc2(unsigned long iPoint, su2double betainc2) {}
-
-  /*!
-   * \brief A virtual member.
-   * \param[in] phi - Value of the adjoint velocity.
-   */
-  inline virtual void SetPhiOld(unsigned long iPoint, const su2double* phi) {}
 
   /*!
    * \brief A virtual member.
@@ -1495,20 +1355,9 @@ class CVariable {
 
   /*!
    * \brief A virtual member.
-   */
-  inline virtual bool SetSoundSpeed(unsigned long iPoint, su2double soundspeed2) { return false; }
-
-  /*!
-   * \brief A virtual member.
    * \param[in] gasConstant - Value of the Gas Constant
    */
   inline virtual bool SetTemperature(unsigned long iPoint, su2double gasConstant) { return false; }
-
-  /*!
-   * \brief Sets the vibrational electronic temperature of the flow.
-   * \return Value of the temperature of the flow.
-   */
-  inline virtual bool SetTemperatureVe(unsigned long iPoint, su2double tve) { return false; }
 
   /*!
    * \brief A virtual member.
@@ -1521,12 +1370,6 @@ class CVariable {
    * \param[in] config - Configuration parameters.
    */
   inline virtual void SetPrimitive(unsigned long iPoint, CConfig* config) {}
-
-  /*!
-   * \brief Set the thermal coefficient.
-   * \param[in] config - Configuration parameters.
-   */
-  inline virtual void SetThermalCoeff(unsigned long iPoint, CConfig* config) {}
 
   /*!
    * \brief A virtual member.
@@ -1627,11 +1470,6 @@ class CVariable {
    * \brief A virtual member.
    */
   inline virtual bool GetIsVertex(unsigned long iPoint) const { return false; }
-
-  /*!
-   * \brief A virtual member.
-   */
-  inline virtual void SetVelocity2(unsigned long iPoint) {}
 
   /*!
    * \brief A virtual member.
@@ -1787,12 +1625,6 @@ class CVariable {
   inline virtual su2double GetmuT(unsigned long iPoint) const { return 0.0; }
 
   /*!
-   * \brief Get the value of the intermittency.
-   * \return the value of the intermittency.
-   */
-  inline virtual su2double GetIntermittency(unsigned long iPoint) const { return 0.0; }
-
-  /*!
    * \brief Set the intermittency.
    * \param[in] val_dist - Value of the  intermittency.
    */
@@ -1853,19 +1685,6 @@ class CVariable {
   inline virtual su2double GetHarmonicBalanceSource(unsigned long iPoint, unsigned long iVar) const { return 0.0; }
 
   /*!
-   * \brief Set the Eddy Viscosity Sensitivity of the problem.
-   * \param[in] eddyViscSens - Eddy Viscosity Sensitivity.
-   * \param[in] numTotalVar - Number of variables.
-   */
-  inline virtual void SetEddyViscSens(unsigned long iPoint, const su2double* eddyViscSens, unsigned long numTotalVar) {}
-
-  /*!
-   * \brief Get the Eddy Viscosity Sensitivity of the problem.
-   * \return Pointer to the Eddy Viscosity Sensitivity.
-   */
-  inline virtual su2double* GetEddyViscSens(unsigned long iPoint) { return nullptr; }
-
-  /*!
    * \brief A virtual member. Set the direct solution for the adjoint solver.
    * \param[in] solutionDirect - Value of the direct solution.
    */
@@ -1876,54 +1695,6 @@ class CVariable {
    * \return Pointer to the direct solution vector.
    */
   inline virtual su2double* GetSolutionDirect(unsigned long iPoint) { return nullptr; }
-
-  /*!
-   * \brief A virtual member. Set the restart geometry (coordinate of the converged solution)
-   * \param[in] coordinateDirect - Value of the restart coordinate.
-   */
-  inline virtual void SetGeometryDirect(unsigned long iPoint, const su2double* coordinateDirect) {}
-
-  /*!
-   * \brief A virtual member. Get the restart geometry (coordinate of the converged solution).
-   * \return Pointer to the restart coordinate vector.
-   */
-  inline virtual su2double* GetGeometryDirect(unsigned long iPoint) { return nullptr; }
-
-  /*!
-   * \brief A virtual member. Get the restart geometry (coordinate of the converged solution).
-   * \return Coordinate of the direct solver restart for .
-   */
-  inline virtual su2double GetGeometryDirect(unsigned long iPoint, unsigned long iDim) const { return 0.0; }
-
-  /*!
-   * \brief A virtual member. Get the geometry solution.
-   * \param[in] iVar - Index of the variable.
-   * \return Value of the solution for the index <i>iVar</i>.
-   */
-  inline virtual su2double GetSolutionGeometry(unsigned long iPoint, unsigned long iVar) const { return 0.0; }
-
-  /*!
-   * \brief A virtual member. Set the value of the mesh solution (adjoint).
-   * \param[in] solution - Solution of the problem (acceleration).
-   */
-  inline virtual void SetSolutionGeometry(unsigned long iPoint, const su2double* solutionGeometry) {}
-
-  /*!
-   * \brief A virtual member. Set the value of the mesh solution (adjoint).
-   * \param[in] solution - Solution of the problem (acceleration).
-   */
-  inline virtual void SetSolutionGeometry(unsigned long iPoint, unsigned long iVar, su2double solutionGeometry) {}
-
-  /*!
-   * \brief A virtual member. Set the value of the old geometry solution (adjoint).
-   */
-  inline virtual void SetOldSolutionGeometry() {}
-
-  /*!
-   * \brief A virtual member. Get the value of the old geometry solution (adjoint).
-   * \param[out] solution - old adjoint solution for coordinate iDim
-   */
-  inline virtual su2double GetOldSolutionGeometry(unsigned long iPoint, unsigned long iDim) const { return 0.0; }
 
   /*!
    * \brief Get BGS solution to compute the BGS residual (difference between BGS and BGS_k).
@@ -1943,13 +1714,6 @@ class CVariable {
    * \brief Restore the previous BGS subiteration to solution.
    */
   virtual void RestoreBGSSolutionK();
-
-  /*!
-   * \brief Set the value of the solution in the previous BGS subiteration.
-   */
-  inline virtual void SetBGSSolutionK(unsigned long iPoint, unsigned long iVar, su2double var) {
-    solutionBGSK(iPoint, iVar) = var;
-  }
 
   /*!
    * \brief Get the value of the solution in the previous BGS subiteration.
@@ -2208,12 +1972,6 @@ class CVariable {
   inline virtual void SetBoundDisp(unsigned long iPoint, const su2double* boundDisp) {}
 
   /*!
-   * \brief A virtual member. Set the boundary velocity.
-   * \param[in] boundVel - Pointer to the boundary velocity.
-   */
-  inline virtual void SetBoundVel(unsigned long iPoint, const su2double* boundVel) {}
-
-  /*!
    * \brief A virtual member. Set the boundary displacement.
    * \param[in] iDim - Index of the dimension of interest.
    * \param[in] boundDisp - Value of the boundary displacements.
@@ -2232,12 +1990,6 @@ class CVariable {
    * \return Value of the boundary displacement.
    */
   inline virtual const su2double* GetBoundDispDirect(unsigned long iPoint) const { return nullptr; }
-
-  /*!
-   * \brief A virtual member. Set the solution for the boundary displacements.
-   * \param[in] boundDisp - Pointer to the boundary displacements.
-   */
-  inline virtual void SetBoundDispDirect(unsigned long iPoint, const su2double* boundDisp) {}
 
   /*!
    * \brief Set the value of the sensitivity with respect to the undeformed coordinates.
@@ -2289,11 +2041,6 @@ class CVariable {
    * \brief Register the variables in the solution_time_n1 array as input/output variable.
    */
   void RegisterSolutionTimeN1();
-
-  /*!
-   * \brief Register the variables in the user defined source array as input/output variable.
-   */
-  void RegisterUserDefinedSource();
 
   /*!
    * \brief Set the adjoint values of the solution.
@@ -2391,23 +2138,10 @@ class CVariable {
   inline virtual const su2double* GetRadiativeSourceTerm(unsigned long iPoint) const { return nullptr; }
 
   /*!
-   * \brief  Virtual member: Set the Radiative source term at the node
-   * \param[in] radSourceTerm - value of the radiative source term
-   */
-  inline virtual void SetRadiativeSourceTerm(unsigned long iPoint, unsigned long iVar, su2double radSourceTerm) {}
-
-  /*!
    * \brief Get whether a volumetric heat source is to be introduced in point iPoint
    * \return Bool, determines if this point introduces volumetric heat
    */
   inline virtual bool GetVolHeatSource(unsigned long iPoint) const { return false; }
-
-  /*!
-   * \brief Set the FSI force sensitivity at the node
-   * \param[in] iDim - spacial component
-   * \param[in] val - value of the Sensitivity
-   */
-  virtual void SetFlowTractionSensitivity(unsigned long iPoint, unsigned long iDim, su2double val) {}
 
   /*!
    * \brief Get the FSI force sensitivity at the node
@@ -2425,33 +2159,11 @@ class CVariable {
   virtual void SetSourceTermVelAdjoint(unsigned long iPoint, unsigned long iDim, su2double val) {}
 
   /*!
-   * \brief Get the source term applied into the displacement adjoint coming from external solvers
-   * \param[in] iDim - spacial component
-   * \return value of the source term
-   */
-  virtual su2double GetSourceTermDispAdjoint(unsigned long iPoint, unsigned long iDim) const { return 0.0; }
-  virtual su2double GetSourceTermVelAdjoint(unsigned long iPoint, unsigned long iDim) const { return 0.0; }
-
-  /*!
-   * \brief Set fluid entropy
-   * \param[in] iPoint - Node index
-   * \param[in] entropy - fluid entropy value.
-   */
-  inline virtual void SetEntropy(unsigned long iPoint, su2double entropy){};
-
-  /*!
    * \brief Get fluid entropy
    * \param[in] iPoint - Node index
    * \return Entropy - Fluid entropy value
    */
   inline virtual su2double GetEntropy(unsigned long iPoint) const { return 0; }
-
-  /*!
-   * \brief Set dataset extrapolation instance
-   * \param[in] iPoint - Node index
-   * \param[in] extrapolation - Extrapolation instance (0 = within dataset, 1 = outside dataset)
-   */
-  inline virtual void SetDataExtrapolation(unsigned long iPoint, unsigned short extrapolation){};
 
   /*!
    * \brief Get dataset extrapolation instance

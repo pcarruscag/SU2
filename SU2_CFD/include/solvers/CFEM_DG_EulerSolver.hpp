@@ -308,12 +308,6 @@ class CFEMDGEulerSolver : public CSolver {
   inline su2double* GetVecSolDOFs(void) final { return vecSolDOFs.data(); }
 
   /*!
-   * \brief Get the global number of solution degrees of freedom for the calculation.
-   * \return Global number of solution degrees of freedom
-   */
-  inline unsigned long GetnDOFsGlobal(void) const final { return nDOFsGlobal; }
-
-  /*!
    * \brief Compute the pressure at the infinity.
    * \return Value of the pressure at the infinity.
    */
@@ -324,22 +318,6 @@ class CFEMDGEulerSolver : public CSolver {
    * \return Value of the density at the infinity.
    */
   inline su2double GetDensityInf(void) const final { return densityInf; }
-
-  /*!
-   * \brief Compute 2-norm of the velocity at the infinity.
-   * \return Value of the 2-norm of the velocity at the infinity.
-   */
-  inline su2double GetModVelocityInf(void) const final {
-    su2double vel2 = 0;
-    for (unsigned short iDim = 0; iDim < nDim; iDim++) vel2 += velocityInf[iDim] * velocityInf[iDim];
-    return sqrt(vel2);
-  }
-
-  /*!
-   * \brief Compute the density multiply by energy at the infinity.
-   * \return Value of the density multiply by  energy at the infinity.
-   */
-  inline su2double GetDensityEnergyInf(void) const final { return densityInf * energyInf; }
 
   /*!
    * \brief Compute the pressure at the infinity.
@@ -830,13 +808,6 @@ class CFEMDGEulerSolver : public CSolver {
   void LoadRestart(CGeometry** geometry, CSolver*** solver, CConfig* config, int iter, bool updateGeo) final;
 
   /*!
-   * \brief Provide the non dimensional lift coefficient (inviscid contribution).
-   * \param marker Surface where the coefficient is going to be computed.
-   * \return Value of the lift coefficient (inviscid contribution) on the surface <i>val_marker</i>.
-   */
-  inline su2double GetCLInv(unsigned short marker) const final { return clInv[marker]; }
-
-  /*!
    * \brief Provide the non dimensional lift coefficient.
    * \param[in] marker - Surface marker where the coefficient is computed.
    * \return Value of the lift coefficient on the surface <i>val_marker</i>.
@@ -975,27 +946,6 @@ class CFEMDGEulerSolver : public CSolver {
    * \return Value of the z moment coefficient on the surface <i>val_marker</i>.
    */
   inline su2double GetSurfaceCMzInv(unsigned short marker) const final { return surfaceCMzInv[marker]; }
-
-  /*!
-   * \brief Provide the non dimensional drag coefficient (inviscid contribution).
-   * \param marker Surface where the coeficient is going to be computed.
-   * \return Value of the drag coefficient (inviscid contribution) on the surface <i>val_marker</i>.
-   */
-  inline su2double GetCDInv(unsigned short marker) const final { return cdInv[marker]; }
-
-  /*!
-   * \brief Provide the non dimensional sideforce coefficient (inviscid contribution).
-   * \param marker Surface where the coeficient is going to be computed.
-   * \return Value of the sideforce coefficient (inviscid contribution) on the surface <i>val_marker</i>.
-   */
-  inline su2double GetCSFInv(unsigned short marker) const final { return csfInv[marker]; }
-
-  /*!
-   * \brief Provide the non dimensional efficiency coefficient (inviscid contribution).
-   * \param marker Surface where the coeficient is going to be computed.
-   * \return Value of the efficiency coefficient (inviscid contribution) on the surface <i>val_marker</i>.
-   */
-  inline su2double GetCEffInv(unsigned short marker) const final { return cEffInv[marker]; }
 
   /*!
    * \brief Provide the total (inviscid + viscous) non dimensional sideforce coefficient.

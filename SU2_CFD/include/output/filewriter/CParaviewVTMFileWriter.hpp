@@ -37,16 +37,6 @@ class CParaviewVTMFileWriter final : public CFileWriter {
   stringstream output;
 
   /*!
-   * \brief The folder name where all the files associated with the datasets will be stored
-   */
-  string folderName;
-
-  /*!
-   * \brief The iteration number that may be appended to the folder name
-   */
-  string iterationNumber;
-
-  /*!
    * \brief The current zone index
    */
   unsigned short iZone;
@@ -149,10 +139,4 @@ class CParaviewVTMFileWriter final : public CFileWriter {
       output << "<DataSet name=\"" << name << "\" file=\"" << file << "\"/>" << endl;
     }
   }
-
-  /*!
-   * \brief Get the name of the folder where the data will be stored
-   * \return The folder name
-   */
-  inline string GetFolderName() const { return folderName; }
 };

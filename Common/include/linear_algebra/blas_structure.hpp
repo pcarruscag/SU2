@@ -70,19 +70,6 @@ class CBlasStructure {
   void Gemv(const int m, const int n, const su2double* a, const su2double* x, su2double* y);
 
   /*!
-   * \brief Function, to carry out the axpy operation, i.e y += a*x.
-   * \param[in]    n   - Number of elements in the vectors x and y.
-   * \param[in]    a   - Specifies the scalar a.
-   * \param[in]    x   - Array, which must be added, size of x must be
-                         at least 1 + (n-1)*abs(incx).
-   * param[in]    incx - Specifies the increment of x.
-   * param[inout] y    - Vector to be updated, size of y must be
-                         at least 1 + (n-1)*abs(incy).
-   * param[in]    incy - Specifies the increment of y.
-   */
-  void Axpy(const int n, const su2double a, const su2double* x, const int incx, su2double* y, const int incy);
-
-  /*!
    * \brief Invert a square matrix.
    * \param[in] m - Size.
    * \param[in,out] mat - Matrix, and inverse on exit.

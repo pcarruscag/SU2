@@ -115,7 +115,6 @@ class C3DContainerDecorator {
   using Scalar = typename Storage::Scalar;
   using Index = typename Storage::Index;
   static constexpr bool IS_ROW_MAJOR = true;
-  static constexpr bool IS_COLUMN_MAJOR = false;
 
   using Matrix = CMatrixView<Scalar>;
   using ConstMatrix = CMatrixView<const Scalar>;
@@ -165,21 +164,6 @@ class C3DContainerDecorator {
    */
   Matrix operator()(Index i, Index j) noexcept { return Matrix(mStorage[i] + j * mInnerSz, mInnerSz); }
   ConstMatrix operator()(Index i, Index j) const noexcept { return ConstMatrix(mStorage[i] + j * mInnerSz, mInnerSz); }
-
-  /*!
-   * \brief Get a scalar iterator to the inner-most dimension of the container.
-   */
-  FORCEINLINE CInnerIter InnerIter(Index i, Index j) const noexcept {
-    return CInnerIter(&mStorage(i, j * mInnerSz), 1);
-  }
-
-  /*!
-   * \brief Get a SIMD gather iterator to the inner-most dimension of the container.
-   */
-  template <class T, size_t N>
-  FORCEINLINE CInnerIterGather<T, N> InnerIter(simd::Array<T, N> i, Index j) const noexcept {
-    return CInnerIterGather<T, N>(mStorage.data(), 1, i * mStorage.cols() + j * mInnerSz);
-  }
 
   /*!
    * \brief Return copy of data in a static size container (see C2DContainer::get).

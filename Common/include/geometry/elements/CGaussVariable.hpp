@@ -42,7 +42,6 @@ class CGaussVariable {
   su2activevector ni;        /*!< \brief Shape functions N[i] at the gaussian point. */
   su2double jacRef = 0.0; /*!< \brief Element Jacobian evaluated at this Gauss Point wrt the reference configuration. */
   su2double jacCur = 0.0; /*!< \brief Element Jacobian evaluated at this Gauss Point wrt the current configuration. */
-  unsigned short iGaussPoint = 0; /*!< \brief Identifier of the Gauss point considered. */
 
  public:
   /*!
@@ -56,8 +55,7 @@ class CGaussVariable {
    * \param[in] nDim - Number of dimensions of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CGaussVariable(unsigned short iGauss, unsigned short nDim, unsigned short nNodes)
-      : jacRef(0.0), jacCur(0.0), iGaussPoint(iGauss) {
+  CGaussVariable(unsigned short iGauss, unsigned short nDim, unsigned short nNodes) : jacRef(0.0), jacCur(0.0) {
     /* --- For the structural mechanics solver the dimensions (nNodes x nDim) are sufficient.
      * For the Sobolev smoothing solver dimensions (nNodes x (nDim+1)) are necessary
      * when working on a curved design surface embedded in 3D. ---*/
@@ -95,6 +93,4 @@ class CGaussVariable {
   inline su2double GetJacRef(void) const { return jacRef; }
 
   inline su2double GetJacCur(void) const { return jacCur; }
-
-  inline unsigned short GetIGauss(void) const { return iGaussPoint; }
 };

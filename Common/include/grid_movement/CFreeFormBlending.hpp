@@ -79,9 +79,4 @@ class CFreeFormBlending {
    * \brief Returns the current order of the function.
    */
   inline su2double GetOrder() const { return order; }
-
-  /*!
-   * \brief Returns the current degree of the function.
-   */
-  inline su2double GetDegree() const { return degree; }
 };

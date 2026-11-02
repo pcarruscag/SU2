@@ -51,8 +51,8 @@ class CFluidFlamelet final : public CFluidModel {
   bool includeMixtureFraction = false, /*!< \brief include mixture fraction in controlling variables. */
       preferentialDiffusion = false;   /*!< \brief use preferential diffusion physics. */
 
-  unsigned short nScalars, nLookups, nUserScalars, /*!< \brief number of passive reactant species. */
-      nControlVars;                                /*!< \brief number of controlling variables. */
+  unsigned short nScalars, nUserScalars, /*!< \brief number of passive reactant species. */
+      nControlVars;                      /*!< \brief number of controlling variables. */
 
   unsigned long extrapolation;
 
@@ -69,7 +69,6 @@ class CFluidFlamelet final : public CFluidModel {
 
   /*--- Class variables for the multi-layer perceptron method ---*/
 #ifdef USE_MLPCPP
-  size_t nBetas;
   MLPToolbox::CLookUp_ANN* lookupMlp; /*!< \brief Multi-layer perceptron collection. */
   MLPToolbox::CIOMap* iomapTD;        /*!< \brief Input-output map for thermochemical properties. */
   MLPToolbox::CIOMap* iomapPD;        /*!< \brief Input-output map for the preferential diffusion scalars. */
@@ -159,10 +158,4 @@ class CFluidFlamelet final : public CFluidModel {
    * \param[out] Mu - value of the laminar viscosity
    */
   inline su2double GetLaminarViscosity() override { return mu; }
-
-  /*!
-   * \brief Preferential diffusion as relevant phenomenon in flamelet simulations.
-   * \return Inclusion of preferential diffusion model.
-   */
-  inline bool GetPreferentialDiffusion() const override { return preferentialDiffusion; }
 };

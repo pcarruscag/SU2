@@ -49,9 +49,6 @@ void CTemplateSolver::UpwindResidual(CGeometry* geometry, CSolver** solverContai
 void CTemplateSolver::SourceResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
                                      CConfig* config, unsigned short iMesh) {}
 
-void CTemplateSolver::SourceTemplate(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics,
-                                     CConfig* config, unsigned short iMesh) {}
-
 void CTemplateSolver::BCEulerWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
                                   CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
 

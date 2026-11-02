@@ -79,7 +79,6 @@ class CMediMPIWrapper;
 using SU2_MPI = CMediMPIWrapper;
 
 using MediTypes = codi::CoDiMpiTypes<su2double>;
-using MediTool = MediTypes::Tool;
 
 extern MediTypes* mediTypes;
 #define AMPI_ADOUBLE ((medi::MpiTypeInterface*)mediTypes->MPI_TYPE)
@@ -368,8 +367,6 @@ class CMediMPIWrapper : public CBaseMPIWrapper {
 
   static inline void Barrier(Comm comm) { AMPI_Barrier(ConvertComm(comm)); }
 
-  static inline void Abort(Comm comm, int error) { AMPI_Abort(ConvertComm(comm), error); }
-
   static inline void GetCount(const Status* status, Datatype datatype, int* count) {
     AMPI_Get_count(status, ConvertDatatype(datatype), count);
   }
@@ -594,11 +591,6 @@ class CBaseMPIWrapper {
   static inline void Sendrecv(const void* sendbuf, int sendcnt, Datatype sendtype, int dest, int sendtag, void* recvbuf,
                               int recvcnt, Datatype recvtype, int source, int recvtag, Comm comm, Status* status) {
     CopyData(sendbuf, recvbuf, sendcnt, sendtype);
-  }
-
-  static inline void ReduceScatter(const void* sendbuf, void* recvbuf, const int* recvcounts, Datatype datatype, Op op,
-                                   Comm comm) {
-    CopyData(sendbuf, recvbuf, recvcounts[0], datatype);
   }
 
   static inline void Alltoall(const void* sendbuf, int sendcount, Datatype sendtype, void* recvbuf, int recvcount,

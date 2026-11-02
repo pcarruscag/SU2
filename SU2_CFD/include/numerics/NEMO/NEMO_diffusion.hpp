@@ -47,7 +47,6 @@ class CAvgGradNEMO : public CNEMONumerics {
       meanEddyViscosity,         /*!< \brief Mean value of the eddy viscosity. */
       meanThermalConductivity,   /*!< \brief Mean value of the thermal conductivity. */
       meanThermalConductivityVe, /*!< \brief Mean value of the vib-el. thermal conductivity. */
-      *projFlux,                 /*!< \brief Projection of the viscous fluxes. */
       distIj;                    /*!< \brief Length of the edge and face. */
 
  public:
@@ -95,7 +94,6 @@ class CAvgGradCorrectedNEMO : public CNEMONumerics {
       meanEddyViscosity,                 /*!< \brief Mean value of the eddy viscosity. */
       meanThermalConductivity,           /*!< \brief Mean value of the thermal conductivity. */
       meanThermalConductivityVe,         /*!< \brief Mean value of the vib-el. thermal conductivity. */
-      *projFlux,                         /*!< \brief Projection of the viscous fluxes. */
       distIj;                            /*!< \brief Length of the edge and face. */
   bool implicit;                         /*!< \brief Implicit calculus. */
 

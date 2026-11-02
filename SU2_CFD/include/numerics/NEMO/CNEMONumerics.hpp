@@ -45,7 +45,6 @@ class CNEMONumerics : public CNumerics {
   su2double velocityI[MAXNDIM] = {0.0}, velocityJ[MAXNDIM] = {0.0};
   su2double eVeI, eVeJ;
   su2double rhoCvtrI, rhoCvtrJ;
-  su2double rhoCvveI, rhoCvveJ;
   su2double projVelocityI, projVelocityJ;
   unsigned short nPrimVar, nPrimVarGrad;
 

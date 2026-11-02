@@ -110,36 +110,6 @@ void CMultiGridQueue::IncrPriorityCV(unsigned long incrPoint) {
   AddCV(incrPoint, numberNeighbors + 1);
 }
 
-void CMultiGridQueue::RedPriorityCV(unsigned long redPoint) {
-  /*--- Find the priority list ---*/
-  const short numberNeighbors = priority[redPoint];
-  if (numberNeighbors == 0) return;
-
-  /*--- Remove the control volume ---*/
-  RemoveCV(redPoint);
-
-  /*--- Decrease the priority ---*/
-  AddCV(redPoint, numberNeighbors - 1);
-}
-
-void CMultiGridQueue::VisualizeQueue() const {
-  cout << endl;
-  unsigned short iQ = 0;
-  for (const auto& q : queueCV) {
-    cout << "Number of neighbors " << iQ << ": ";
-    for (auto iPoint : q)
-      if (iPoint != QueueType::ERASED_VALUE) cout << iPoint << " ";
-    cout << endl;
-    iQ++;
-  }
-}
-
-void CMultiGridQueue::VisualizePriority() const {
-  for (auto iPoint = 0ul; iPoint < nPoint; ++iPoint) {
-    cout << "Control Volume: " << iPoint << " Priority: " << priority[iPoint] << endl;
-  }
-}
-
 bool CMultiGridQueue::EmptyQueue() const {
   /*--- In case there is only the no agglomerated elements (size 1), check
    *    if they can be agglomerated or if we have already finished. ---*/
@@ -152,12 +122,6 @@ bool CMultiGridQueue::EmptyQueue() const {
       if (!queueCV[iQ].empty()) return false;
   }
   return true;
-}
-
-unsigned long CMultiGridQueue::TotalCV() const {
-  unsigned long totalCV = 0;
-  for (const auto& q : queueCV) totalCV += q.size();
-  return totalCV;
 }
 
 void CMultiGridQueue::Update(unsigned long updatePoint, CGeometry* fineGrid) {

@@ -64,7 +64,6 @@ class CPrimalGrid {
    * constant in the transformation to the standard element. */
   bool jacobianFaceIsConstant[N_FACES_MAXIMUM];
   bool elementOwnsFace[N_FACES_MAXIMUM]; /*!< \brief Whether or not the element owns each face. */
-  const bool fem;                        /*!< \brief Whether this is a FEM element. */
 
  public:
   CPrimalGrid() = delete;
@@ -310,12 +309,6 @@ class CPrimalGrid {
   inline virtual unsigned short GetnNodesFace(unsigned short face) const { return 0; }
 
   /*!
-   * \brief Get the maximum number of nodes contained in a face of the element.
-   * \return Maximum number of nodes contained in a face.
-   */
-  virtual unsigned short GetMaxNodesFace() const = 0;
-
-  /*!
    * \brief Get nodes contained in a face.
    * \param[in] face - Index of the face among all faces of the element.
    * \param[in] index - Index of the node among all nodes of the face.
@@ -427,7 +420,6 @@ class CPrimalGrid {
    * \return The pointer to the data of donorElementsWallFunctions.
    */
   inline virtual unsigned long* GetDonorsWallFunctions() { return nullptr; }
-  inline virtual const unsigned long* GetDonorsWallFunctions() const { return nullptr; }
 
   /*!
    * \brief Virtual function to set the global ID's of the donor elements for the wall function treatment.
@@ -475,8 +467,6 @@ class CPrimalGridWithConnectivity : public CPrimalGrid {
     assert(face < Connectivity::N_FACES);
     return Connectivity::N_NODES_FACE[face];
   }
-
-  inline unsigned short GetMaxNodesFace() const final { return Connectivity::MAX_NODES_FACE; }
 
   inline unsigned short GetFaces(unsigned short face, unsigned short index) const final {
     assert(face < GetnFaces() && index < GetnNodesFace(face));

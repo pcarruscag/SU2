@@ -124,13 +124,6 @@ class CNSSolver final : public CEulerSolver {
   ~CNSSolver() override = default;
 
   /*!
-   * \brief Provide the buffet metric.
-   * \param[in] marker - Surface marker where the coefficient is computed.
-   * \return Value of the buffet metric on the surface <i>val_marker</i>.
-   */
-  inline su2double GetSurfaceBuffetMetric(unsigned short marker) const override { return surfaceBuffetMetric[marker]; }
-
-  /*!
    * \brief Get the buffet metric.
    * \return Value of the buffet metric.
    */
@@ -205,14 +198,4 @@ class CNSSolver final : public CEulerSolver {
    * \param[in] config - Definition of the particular problem.
    */
   void BuffetMonitoring(const CGeometry* geometry, const CConfig* config) override;
-
-  /*!
-   * \brief Get the value of the buffet sensor
-   * \param[in] marker - Surface marker where the coefficient is computed.
-   * \param[in] vertex - Vertex of the marker <i>val_marker</i> where the coefficient is evaluated.
-   * \return Value of the buffet sensor.
-   */
-  inline su2double GetBuffetSensor(unsigned short marker, unsigned long vertex) const override {
-    return buffetSensor[marker][vertex];
-  }
 };

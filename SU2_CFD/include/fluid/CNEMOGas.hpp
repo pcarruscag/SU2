@@ -77,7 +77,6 @@ class CNEMOGas : public CFluidModel {
       hs,                      /*!< \brief Species enthalpies */
       molarFractions,          /*!< \brief Species molar fractions */
       ws,                      /*!< \brief Species net production rates */
-      taus,                    /*!< \brief Relaxtion time scales */
       diffusionCoeff,          /*!< \brief Species diffusion coefficients*/
       enthalpyFormation,       /*!< \brief Enthalpy of formation */
       refTemperature;          /*!< \brief Reference temperature for thermodynamic relations */
@@ -129,13 +128,6 @@ class CNEMOGas : public CFluidModel {
   virtual vector<su2double>& ComputeNetProductionRates(bool implicit, const su2double* v, const su2double* eve,
                                                        const su2double* cvve, const su2double* dTdU,
                                                        const su2double* dTvedU, su2double** jacobian) = 0;
-
-  /*!
-   * \brief Populate chemical source term jacobian.
-   */
-  virtual void ChemistryJacobian(unsigned short iReaction, const su2double* v, const su2double* eve,
-                                 const su2double* cvve, const su2double* dTdU, const su2double* dTvedU,
-                                 su2double** jacobian){};
 
   /*!
    * \brief Compute vibrational energy source term.
@@ -213,21 +205,6 @@ class CNEMOGas : public CFluidModel {
    * \brief Compute derivative of vibrational temperature w.r.t. conservative variables.
    */
   void ComputedTvedU(const su2double* v, const vector<su2double>& valEves, su2double* dTvedU);
-
-  /*!
-   * \brief Set the translational temperature.
-   */
-  inline void SetT(su2double valTemperature) { t = valTemperature; }
-
-  /*!
-   * \brief Set the vibrational temperature.
-   */
-  inline void SetTve(su2double temperatureVe) { tve = temperatureVe; }
-
-  /*!
-   * \brief Set species vibrational energies.
-   */
-  inline void SetEves(vector<su2double>& valEves) { eves = valEves; }
 
   /*!
    * \brief Compute rhoCvtr.

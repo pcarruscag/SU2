@@ -102,15 +102,6 @@ class CTecplotBinaryFileWriter final : public CFileWriter {
       nodeNumber = globalNodeNumber - mNodeRange[owningRank];
     }
 
-    /*!
-     * \brief Determine the number of nodes to be output by a particular rank
-     * \param whichRank[in] - The MPI rank
-     * \ret - The number of nodes that will be output by the give MPI rank.
-     */
-    int64_t GetRankNumNodes(int whichRank) {
-      return static_cast<int64_t>(mNodeRange[whichRank + 1] - mNodeRange[whichRank]);
-    }
-
    private:
     int mNumRanks;
     vector<unsigned long> mNodeRange;

@@ -67,7 +67,6 @@ class CAdjEulerSolver : public CSolver {
                                      normalization in continuous adjoint outflow conditions) */
 
   su2double aCoeff, aCoeffInc, aCoeffOld;
-  bool updateACoeff;
 
   CAdjEulerVariable* nodes =
       nullptr; /*!< \brief The highest level in the variable hierarchy this solver can safely use. */
@@ -130,25 +129,6 @@ class CAdjEulerSolver : public CSolver {
   void SetForceProjVector(CGeometry* geometry, CSolver** solverContainer, CConfig* config) final;
 
   /*!
-   * \brief Compute adjoint density at the infinity.
-   * \return Value of the adjoint density at the infinity.
-   */
-  inline su2double GetPsiRhoInf(void) const final { return psiRhoInf; }
-
-  /*!
-   * \brief Compute the adjoint energy at the infinity.
-   * \return Value of the adjoint energy at the infinity.
-   */
-  inline su2double GetPsiEInf(void) const final { return psiEInf; }
-
-  /*!
-   * \brief Compute Phi (adjoint velocity) at the infinity.
-   * \param[in] dim - Index of the adjoint velocity vector.
-   * \return Value of the adjoint velocity vector at the infinity.
-   */
-  inline su2double GetPhiInf(unsigned short dim) const final { return phiInf[dim]; }
-
-  /*!
    * \brief Compute the spatial integration using a centered scheme for the adjoint equations.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
@@ -183,27 +163,6 @@ class CAdjEulerSolver : public CSolver {
                       unsigned short iMesh) override;
 
   /*!
-   * \brief Source term integration.
-   * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numerics - Description of the numerical method.
-   * \param[in] config - Definition of the particular problem.
-   * \param[in] iMesh - Index of the mesh in multigrid computations.
-   */
-  void SourceTemplate(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics, CConfig* config,
-                      unsigned short iMesh) final;
-
-  /*!
-   * \brief Value of the characteristic variables at the boundaries.
-   * \param[in] marker - Surface marker where the coefficient is computed.
-   * \param[in] vertex - Vertex of the marker <i>val_marker</i> where the coefficient is evaluated.
-   * \return Value of the pressure coefficient.
-   */
-  inline const su2double* GetDonorAdjVar(unsigned short marker, unsigned long vertex) const {
-    return donorAdjVar[marker][vertex].data();
-  }
-
-  /*!
    * \brief Value of the characteristic variables at the boundaries.
    * \param[in] marker - Surface marker where the coefficient is computed.
    * \param[in] vertex - Vertex of the marker <i>val_marker</i> where the coefficient is evaluated.
@@ -211,16 +170,6 @@ class CAdjEulerSolver : public CSolver {
    */
   inline void SetDonorAdjVar(unsigned short marker, unsigned long vertex, unsigned short var, su2double value) {
     donorAdjVar[marker][vertex][var] = value;
-  }
-
-  /*!
-   * \brief Value of the characteristic variables at the boundaries.
-   * \param[in] marker - Surface marker where the coefficient is computed.
-   * \param[in] vertex - Vertex of the marker <i>val_marker</i> where the coefficient is evaluated.
-   * \return Value of the pressure coefficient.
-   */
-  inline su2double GetDonorAdjVar(unsigned short marker, unsigned long vertex, unsigned short var) const {
-    return donorAdjVar[marker][vertex][var];
   }
 
   /*!
@@ -239,7 +188,7 @@ class CAdjEulerSolver : public CSolver {
    * \param[in] vertex - Vertex of the marker <i>val_marker</i> where the coefficient is evaluated.
    * \return Value of the pressure coefficient.
    */
-  inline void SetDonorGlobalIndex(unsigned short marker, unsigned long vertex, unsigned long index) final {
+  inline void SetDonorGlobalIndex(unsigned short marker, unsigned long vertex, unsigned long index) {
     donorGlobalIndex[marker][vertex] = index;
   }
 
@@ -296,19 +245,6 @@ class CAdjEulerSolver : public CSolver {
    */
   void BCActDiskOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
                        CConfig* config, unsigned short marker) final;
-
-  /*!
-   * \brief Impose an actuator disk inlet boundary condition.
-   * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
-   * \param[in] config - Definition of the particular problem.
-   * \param[in] marker - Surface marker where the boundary condition is applied.
-   * \param[in] inletSurface - Boolean for whether val_marker is an inlet
-   */
-  void BCActDisk(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
-                 CConfig* config, unsigned short marker, bool inletSurface) final;
 
   /*!
    * \brief Impose via the residual the adjoint symmetry boundary condition.
@@ -468,16 +404,6 @@ class CAdjEulerSolver : public CSolver {
    */
   inline su2double GetCSensitivity(unsigned short marker, unsigned long vertex) const final {
     return cSensitivity[marker][vertex];
-  }
-
-  /*!
-   * \brief Set the shape sensitivity coefficient.
-   * \param[in] marker - Surface marker where the coefficient is computed.
-   * \param[in] vertex - Vertex of the marker <i>val_marker</i> where the coefficient is evaluated.
-   * \param[in] sensitivity - Value of the sensitivity coefficient.
-   */
-  inline void SetCSensitivity(unsigned short marker, unsigned long vertex, su2double sensitivity) final {
-    cSensitivity[marker][vertex] = sensitivity;
   }
 
   /*!

@@ -195,15 +195,6 @@ class CAvgGradBase : public CNumerics {
   void SetStochReynStress(const CConfig* config);
 
   /*!
-   * \brief Get a component of the viscous stress tensor.
-   *
-   * \param[in] iDim - The first index
-   * \param[in] jDim - The second index
-   * \return The component of the viscous stress tensor at iDim, jDim
-   */
-  inline su2double GetStressTensor(unsigned short iDim, unsigned short jDim) const { return tau[iDim][jDim]; }
-
-  /*!
    * \brief Compute the heat flux due to molecular and turbulent diffusivity
    * \param[in] gradprimvar - Gradient of the primitive variables.
    * \param[in] eddyViscosity - Eddy viscosity.
@@ -212,13 +203,6 @@ class CAvgGradBase : public CNumerics {
    */
   void SetHeatFluxVector(const su2double* const* gradprimvar, su2double eddyViscosity, su2double thermalConductivity,
                          su2double heatCapacityCp);
-
-  /*!
-   * \brief Get a component of the heat flux vector.
-   * \param[in] iDim - The index of the component
-   * \return The component of the heat flux vector at iDim
-   */
-  inline su2double GetHeatFluxVector(unsigned short iDim) const { return heatFluxVector[iDim]; }
 };
 
 /*!

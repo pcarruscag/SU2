@@ -169,17 +169,6 @@ class CTurbSASolver final : public CTurbSolver {
                       unsigned short iMesh) override;
 
   /*!
-   * \brief Source term computation.
-   * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numerics - Description of the numerical method.
-   * \param[in] config - Definition of the particular problem.
-   * \param[in] iMesh - Index of the mesh in multigrid computations.
-   */
-  void SourceTemplate(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics, CConfig* config,
-                      unsigned short iMesh) override;
-
-  /*!
    * \brief Impose the Navier-Stokes wall boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
@@ -310,7 +299,7 @@ class CTurbSASolver final : public CTurbSolver {
    * \param[in] inletSurface - Boolean for whether val_marker is an inlet
    */
   void BCActDisk(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
-                 CConfig* config, unsigned short marker, bool inletSurface) override;
+                 CConfig* config, unsigned short marker, bool inletSurface);
 
   /*!
    * \brief Impose the fluid interface (sliding mesh) boundary condition, via the CScalarFlux_SA
@@ -360,5 +349,5 @@ class CTurbSASolver final : public CTurbSolver {
    * \brief Get the value of nu tilde at the far-field.
    * \return Value of nu tilde at the far-field.
    */
-  inline su2double GetNuTildeInf(void) const override { return solutionInf[0]; }
+  inline su2double GetNuTildeInf(void) const { return solutionInf[0]; }
 };

@@ -159,20 +159,6 @@ class CInterface {
   }
 
   /*!
-   * \brief Recovers the target variable at the endwall from the buffer of su2doubles that was broadcast for mixing
-   * plane interfaces. \param[in] bcastVariable - Broadcast variable. \param[in] idx - Index of the target point.
-   */
-  inline virtual void RecoverTargetSpanEndwall(const su2activevector& bcastVariable, unsigned long idx) {}
-
-  /*!
-   * \brief Recovers the target variable at the span from the buffer of su2doubles that was broadcast for mixing plane
-   * interfaces. \param[in] bcastVariable - Broadcast variable. \param[in] idx - Index of the target point. \param[in]
-   * donorCoeff - value of the donor coefficient.
-   */
-  inline virtual void RecoverTargetSpan(const su2activevector& bcastVariable, unsigned long idx, su2double donorCoeff) {
-  }
-
-  /*!
    * \brief A virtual member.
    * \param[in] targetSolution - Solution from the target mesh.
    * \param[in] targetGeometry - Geometry of the target mesh.
@@ -183,15 +169,6 @@ class CInterface {
    */
   virtual void SetTargetVariable(CSolver* targetSolution, CGeometry* targetGeometry, const CConfig* targetConfig,
                                  unsigned long markerTarget, unsigned long vertexTarget, unsigned long pointTarget) = 0;
-
-  /*!
-   * \brief A virtual member.
-   * \param[in] donorGeometry - Geometry of the target mesh.
-   * \param[in] targetGeometry - Geometry of the target mesh.
-   * \param[in] donorZone - Index of the donorZone.
-   */
-  inline virtual void SetAverageTurboGeoValues(CGeometry* donorGeometry, CGeometry* targetGeometry,
-                                               unsigned short donorZone) {}
 
  public:
   /*!
@@ -221,17 +198,6 @@ class CInterface {
    * \param[in] contactResistance - Contact resistance value in m^2/W
    */
   inline virtual void SetContactResistance(su2double contactResistance){};
-
-  /*!
-   * \brief Set the type of an interface
-   * \param[in] valInterfaceType - The type of interface
-   */
-  void SetInterfaceType(unsigned short valInterfaceType) { interfaceType = valInterfaceType; }
-
-  /*!
-   * \brief Get the type of an interface
-   */
-  unsigned short GetInterfaceType(void) const { return interfaceType; }
 
   /*!
    * \brief These can be used to chain interfaces between the same zones but for other variables,

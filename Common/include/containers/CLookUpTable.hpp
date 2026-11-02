@@ -109,26 +109,6 @@ class CLookUpTable {
    */
   su2vector<su2vector<su2activematrix>> interpMatInvXY;
 
-  /*! \brief
-   * Returns true if the string is null or zero (ignores case).
-   */
-  inline bool NoSource(const std::string& nameVar) const {
-    if (nameVar.compare("NULL") == 0 || nameVar.compare("Null") == 0 || nameVar.compare("null") == 0 ||
-        nameVar.compare("ZERO") == 0 || nameVar.compare("Zero") == 0 || nameVar.compare("zero") == 0) {
-      return true;
-    } else {
-      return false;
-    }
-  }
-
-  /*!
-   * \brief Get the pointer to the column data of the table (density, temperature, source terms, ...).
-   * \returns Pointer to the column data.
-   */
-  inline const su2double* GetDataP(const std::string& nameVar, unsigned long iLevel = 0) const {
-    return tableData[iLevel][GetIndexOfVar(nameVar)];
-  }
-
   /*!
    * \brief Find the table limits, i.e. the minimum and maximum values of the 2 independent
    * controlling variables. We put the values in the variables.
@@ -185,18 +165,6 @@ class CLookUpTable {
                         std::array<su2double, 3>& interpCoeffs);
 
   /*!
-   * \brief Perform linear interpolation between two table levels for a single variable.
-   * \param[in] cv3 - Value of the third controlling variable at the query point.
-   * \param[in] lowerLevel - Table level index of the table level directly below the query point.
-   * \param[in] upperLevel - Table level index of the table level directly above the query point.
-   * \param[in] lowerValue - Result from x-y interpolation on the lower table level.
-   * \param[in] upperValue - Result from x-y interpolation on the upper table level.
-   * \param[in] val_vars - Pointer to interpolation result.
-   */
-  void LinearInterpolation(const su2double cv3, const unsigned long lowerLevel, const unsigned long upperLevel,
-                           su2double& lowerValue, su2double& upperValue, su2double*& varVals) const;
-
-  /*!
    * \brief Perform linear interpolation between two table levels for a vector of variables.
    * \param[in] cv3 - Value of the third controlling variable at the query point.
    * \param[in] lowerLevel - Table level index of the table level directly below the query point.
@@ -210,24 +178,6 @@ class CLookUpTable {
                            std::vector<su2double>& varVals) const;
 
   /*!
-   * \brief Find the point on the hull (boundary of the table) that is closest to the point P(val_CV1,val_CV2).
-   * \param[in] cv1 - First coordinate of point P(val_CV1,val_CV2) to check.
-   * \param[in] cv2 - Second coordinate of point P(val_CV1,val_CV2) to check.
-   * \returns Point id of the nearest neighbor on the hull.
-   */
-  unsigned long FindNearestNeighborOnHull(su2double cv1, su2double cv2, unsigned long iLevel = 0);
-
-  /*!
-   * \brief Interpolate data based on distance-weighted averaging on the nearest two table nodes.
-   * \param[in] cv1 - First coordinate of point P(val_CV1,val_CV2) to check.
-   * \param[in] cv2 - Second coordinate of point P(val_CV1,val_CV2) to check.
-   * \param[in] namesVar - Vector of string names of the variables to look up.
-   * \param[out] val_vars - Pointer to the vector of stored values of the variables to look up.
-   */
-  void InterpolateToNearestNeighbors(const su2double cv1, const su2double cv2, const std::vector<std::string>& namesVar,
-                                     std::vector<su2double*>& varVals, const unsigned long iLevel = 0);
-
-  /*!
    * \brief Interpolate data based on distance-weighted averaging on the nearest two table nodes.
    * \param[in] cv1 - First coordinate of point P(val_CV1,val_CV2) to check.
    * \param[in] cv2 - Second coordinate of point P(val_CV1,val_CV2) to check.
@@ -236,26 +186,6 @@ class CLookUpTable {
    */
   void InterpolateToNearestNeighbors(const su2double cv1, const su2double cv2, const std::vector<unsigned long>& idxVar,
                                      std::vector<su2double>& varVals, const unsigned long iLevel = 0);
-
-  /*!
-   * \brief Interpolate data based on distance-weighted averaging on the nearest two table nodes.
-   * \param[in] cv1 - First coordinate of point P(val_CV1,val_CV2) to check.
-   * \param[in] cv2 - Second coordinate of point P(val_CV1,val_CV2) to check.
-   * \param[in] idxVar - Vector of table variable indices to be looked up.
-   * \param[out] val_vars - Pointer to the vector of stored values of the variables to look up.
-   */
-  void InterpolateToNearestNeighbors(const su2double cv1, const su2double cv2, const std::vector<unsigned long>& idxVar,
-                                     std::vector<su2double*>& varVals, const unsigned long iLevel = 0);
-
-  /*!
-   * \brief Interpolate data based on distance-weighted averaging on the nearest two table nodes for a single variable.
-   * \param[in] cv1 - First coordinate of point P(val_CV1,val_CV2) to check.
-   * \param[in] cv2 - Second coordinate of point P(val_CV1,val_CV2) to check.
-   * \param[in] nameVar - Variable name to look up.
-   * \param[out] varVal - Pointer to the to be interpolated variable.
-   */
-  void InterpolateToNearestNeighbors(const su2double cv1, const su2double cv2, const std::string& nameVar,
-                                     su2double* varVal, const unsigned long iLevel = 0);
 
   /*!
    * \brief Compute the values of the first and second controlling variable based on normalized query coordinates
@@ -382,11 +312,6 @@ class CLookUpTable {
   inline std::pair<su2double*, su2double*> GetTableLimitsX(const unsigned long iLevel = 0) const {
     return limitsTableX[iLevel];
   }
-
-  /*!
-   * \brief Check whether requested set of variables are included in the table.
-   */
-  bool CheckForVariables(const std::vector<std::string>& varsToCheck) const;
 
   /*!
    * \brief Returns the index to the variable in the lookup table.

@@ -45,7 +45,6 @@ struct CSAVariables {
   const su2double cw36 = pow(2, 6);
   const su2double sigma = 2.0 / 3.0;
   const su2double cb2 = 0.622;
-  const su2double cb2Sigma = cb2 / sigma;
   const su2double cw1 = cb1 / k2 + (1 + cb2) / sigma;
   const su2double cr1 = 0.5;
   const su2double cRot = 2.0;
@@ -725,7 +724,6 @@ template <class FlowIndices>
 class CSourcePieceWiseTurbSST final : public CNumerics {
  private:
   const FlowIndices idx; /*!< \brief Object to manage the access to the flow primitives. */
-  const bool sustainingTerms = false;
   const bool axisymmetric = false;
 
   /*--- Closure constants ---*/

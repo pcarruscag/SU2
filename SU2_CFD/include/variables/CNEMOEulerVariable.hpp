@@ -58,8 +58,6 @@ class CNEMOEulerVariable : public CFlowVariable {
     inline IndexType Density() const { return nSpecies + nDim + 3; }
     inline IndexType Enthalpy() const { return nSpecies + nDim + 4; }
     inline IndexType SoundSpeed() const { return nSpecies + nDim + 5; }
-    inline IndexType RhoCvtr() const { return nSpecies + nDim + 6; }
-    inline IndexType RhoCvve() const { return nSpecies + nDim + 7; }
     inline IndexType LaminarViscosity() const { return nSpecies + nDim + 8; }
     inline IndexType EddyViscosity() const { return nSpecies + nDim + 9; }
 
@@ -70,17 +68,13 @@ class CNEMOEulerVariable : public CFlowVariable {
  protected:
   const CIndices<unsigned long> indices;
 
-  bool ionization;         /*!< \brief Presence of charged species in gas mixture. */
   bool monoatomic = false; /*!< \brief Presence of single species gas. */
-
-  MatrixType precondBeta; /*!< \brief Low Mach number preconditioner value, Beta. */
 
   /*--- Primitive variable definition ---*/
   MatrixType primitiveAux; /*!< \brief Primitive auxiliary variables (Y_s, T, Tve, ...) in compressible flows. */
 
   /*--- Secondary variable definition ---*/
   MatrixType secondary; /*!< \brief Primitive variables (T, vx, vy, vz, P, rho, h, c) in compressible flows. */
-  CVectorOfMatrix gradientSecondary; /*!< \brief Gradient of the primitive variables (T, vx, vy, vz, P, rho). */
 
   /*--- Other Necessary Variable Definition ---*/
   MatrixType dPdU;   /*!< \brief Partial derivative of pressure w.r.t. conserved variables. */
@@ -205,7 +199,7 @@ class CNEMOEulerVariable : public CFlowVariable {
    * \brief Set the norm 2 of the velocity.
    * \return Norm 2 of the velocity vector.
    */
-  void SetVelocity2(unsigned long iPoint) final;
+  void SetVelocity2(unsigned long iPoint);
 
   /*!
    * \brief Get the flow pressure.
@@ -310,15 +304,6 @@ class CNEMOEulerVariable : public CFlowVariable {
   inline su2double GetTemperatureVe(unsigned long iPoint) const final { return primitive(iPoint, tveIndex); }
 
   /*!
-   * \brief Sets the vibrational electronic temperature of the flow.
-   * \return Value of the temperature of the flow.
-   */
-  inline bool SetTemperatureVe(unsigned long iPoint, su2double tve) final {
-    primitive(iPoint, tveIndex) = tve;
-    return false;
-  }
-
-  /*!
    * \brief Get the mixture specific heat at constant volume (trans.-rot.).
    * \return \f$\rho C^{t-r}_{v} \f$
    */
@@ -360,7 +345,7 @@ class CNEMOEulerVariable : public CFlowVariable {
    * \param[in] species - Index of species s.
    * \return Value of the mass fraction of species s.
    */
-  inline su2double GetMassFraction(unsigned long iPoint, unsigned long species) const final {
+  inline su2double GetMassFraction(unsigned long iPoint, unsigned long species) const {
     return primitive(iPoint, rhosIndex + species) / primitive(iPoint, rhoIndex);
   }
 

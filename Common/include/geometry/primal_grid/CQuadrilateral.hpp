@@ -37,7 +37,6 @@
 struct CQuadrilateralConnectivity {
   enum { N_NODES = N_POINTS_QUADRILATERAL };
   enum { N_FACES = N_FACES_QUADRILATERAL };
-  enum { MAX_NODES_FACE = N_POINTS_LINE };
   enum { VTK_TYPE = QUADRILATERAL };
   static constexpr unsigned short N_NODES_FACE[4] = {2, 2, 2, 2};
   static constexpr unsigned short FACES[4][2] = {{0, 1}, {1, 2}, {2, 3}, {3, 0}};

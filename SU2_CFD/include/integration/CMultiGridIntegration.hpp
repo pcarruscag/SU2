@@ -107,18 +107,6 @@ class CMultiGridIntegration final : public CIntegration {
   void SetProlongatedCorrection(CSolver* solFine, CGeometry* geoFine, CConfig* config, unsigned short iMesh);
 
   /*!
-   * \brief Compute the gradient in coarse grid using the fine grid information.
-   * \param[in] runTimeEqSystem - System of equations which is going to be solved.
-   * \param[in] solFine - Pointer to the solution on the fine grid.
-   * \param[out] solCoarse - Pointer to the solution on the coarse grid.
-   * \param[in] geoFine - Geometrical definition of the fine grid.
-   * \param[in] geoCoarse - Geometrical definition of the coarse grid.
-   * \param[in] config - Definition of the particular problem.
-   */
-  void SetRestrictedGradient(unsigned short runTimeEqSystem, CSolver* solFine, CSolver* solCoarse, CGeometry* geoFine,
-                             CGeometry* geoCoarse, CConfig* config);
-
-  /*!
    * \brief Compute the non-dimensional parameters.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.

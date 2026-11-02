@@ -319,12 +319,6 @@ class CFEMDGNSSolver final : public CFEMDGEulerSolver {
                  su2double* workArray) override;
 
   /*!
-   * \brief Compute the viscosity at the infinity.
-   * \return Value of the viscosity at the infinity.
-   */
-  inline su2double GetViscosityInf(void) const override { return viscosityInf; }
-
-  /*!
    * \brief Get the turbulent kinetic energy at the infinity.
    * \return Value of the turbulent kinetic energy at the infinity.
    */
@@ -336,27 +330,6 @@ class CFEMDGNSSolver final : public CFEMDGEulerSolver {
    * \param[in] config - Definition of the particular problem.
    */
   void FrictionForces(const CGeometry* geometry, const CConfig* config) override;
-
-  /*!
-   * \brief Get the non dimensional lift coefficient (viscous contribution).
-   * \param[in] marker - Surface marker where the coefficient is computed.
-   * \return Value of the lift coefficient (viscous contribution) on the surface <i>val_marker</i>.
-   */
-  inline su2double GetCLVisc(unsigned short marker) const override { return clVisc[marker]; }
-
-  /*!
-   * \brief Get the non dimensional sideforce coefficient (viscous contribution).
-   * \param[in] marker - Surface marker where the coefficient is computed.
-   * \return Value of the sideforce coefficient (viscous contribution) on the surface <i>val_marker</i>.
-   */
-  inline su2double GetCSFVisc(unsigned short marker) const override { return csfVisc[marker]; }
-
-  /*!
-   * \brief Get the non dimensional drag coefficient (viscous contribution).
-   * \param[in] marker - Surface marker where the coefficient is computed.
-   * \return Value of the drag coefficient (viscous contribution) on the surface <i>val_marker</i>.
-   */
-  inline su2double GetCDVisc(unsigned short marker) const override { return cdVisc[marker]; }
 
   /*!
    * \brief Get the total non dimensional lift coefficient (viscous contribution).
@@ -375,18 +348,6 @@ class CFEMDGNSSolver final : public CFEMDGEulerSolver {
    * \return Value of the drag coefficient (viscous contribution).
    */
   inline su2double GetAllBoundCDVisc() const override { return allBoundCDVisc; }
-
-  /*!
-   * \brief Get the max Omega.
-   * \return Value of the max Omega.
-   */
-  inline su2double GetOmegaMax(void) const override { return omegaMax; }
-
-  /*!
-   * \brief Get the max Strain rate magnitude.
-   * \return Value of the max Strain rate magnitude.
-   */
-  inline su2double GetStrainMagMax(void) const override { return strainMagMax; }
 
  private:
   /*!

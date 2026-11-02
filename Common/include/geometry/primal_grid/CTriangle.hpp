@@ -37,7 +37,6 @@
 struct CTriangleConnectivity {
   enum { N_NODES = N_FACES_TRIANGLE };
   enum { N_FACES = N_POINTS_TRIANGLE };
-  enum { MAX_NODES_FACE = N_POINTS_LINE };
   enum { VTK_TYPE = TRIANGLE };
   static constexpr unsigned short N_NODES_FACE[3] = {2, 2, 2};
   static constexpr unsigned short FACES[3][2] = {{0, 1}, {1, 2}, {2, 0}};

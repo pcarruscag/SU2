@@ -74,7 +74,7 @@ class CDiscAdjFEABoundVariable final : public CDiscAdjVariable {
    * \param[in] iDim - spacial component
    * \param[in] val - value of the Sensitivity
    */
-  inline void SetFlowTractionSensitivity(unsigned long iPoint, unsigned long iDim, su2double val) override {
+  inline void SetFlowTractionSensitivity(unsigned long iPoint, unsigned long iDim, su2double val) {
     if (!vertexMap.GetVertexIndex(iPoint)) return;
     flowTractionSens(iPoint, iDim) = val;
   }
@@ -108,11 +108,11 @@ class CDiscAdjFEABoundVariable final : public CDiscAdjVariable {
    * \param[in] iDim - spacial component
    * \return value of the source term
    */
-  inline su2double GetSourceTermDispAdjoint(unsigned long iPoint, unsigned long iDim) const override {
+  inline su2double GetSourceTermDispAdjoint(unsigned long iPoint, unsigned long iDim) const {
     if (!vertexMap.GetVertexIndex(iPoint)) return 0.0;
     return sourceTermDispAdjoint(iPoint, iDim);
   }
-  inline su2double GetSourceTermVelAdjoint(unsigned long iPoint, unsigned long iDim) const override {
+  inline su2double GetSourceTermVelAdjoint(unsigned long iPoint, unsigned long iDim) const {
     if (!vertexMap.GetVertexIndex(iPoint)) return 0.0;
     return sourceTermVelAdjoint(iPoint, iDim);
   }

@@ -71,18 +71,14 @@ enum class Su2Component {
   SU2_SOL  /*!< \brief Running the SU2_SOL software. */
 };
 
-const unsigned int EXIT_DIVERGENCE = 2; /*!< \brief Exit code (divergence). */
-
-const unsigned int MAX_PARAMETERS = 10; /*!< \brief Maximum number of parameters for a design variable definition. */
-const unsigned int MAX_NUMBER_PERIODIC = 10; /*!< \brief Maximum number of periodic boundary conditions. */
-const unsigned int MAX_STRING_SIZE = 400;    /*!< \brief Maximum size of a generic string. */
-const unsigned int MAX_NUMBER_FFD = 15;      /*!< \brief Maximum number of FFDBoxes for the FFD. */
+const unsigned int MAX_PARAMETERS = 10;   /*!< \brief Maximum number of parameters for a design variable definition. */
+const unsigned int MAX_STRING_SIZE = 400; /*!< \brief Maximum size of a generic string. */
+const unsigned int MAX_NUMBER_FFD = 15;   /*!< \brief Maximum number of FFDBoxes for the FFD. */
 enum : unsigned int {
   MAX_SOLS = 14
 }; /*!< \brief Maximum number of solutions at the same time (dimension of solution container array). */
 const unsigned int MAX_TERMS =
     7; /*!< \brief Maximum number of terms in the numerical equations (dimension of solver container array). */
-const unsigned int MAX_ZONES = 3;    /*!< \brief Maximum number of zones. */
 const unsigned int MAX_FE_KINDS = 7; /*!< \brief Maximum number of Finite Elements. */
 const unsigned int NO_RK_ITER = 0;   /*!< \brief No Runge-Kutta iteration. */
 
@@ -115,7 +111,6 @@ constexpr passivedouble EPS = 1.0E-16;      /*!< \brief Error scale. */
 constexpr passivedouble TURB_EPS = 1.0E-16; /*!< \brief Turbulent Error scale. */
 
 constexpr passivedouble ONE2 = 0.5;        /*!< \brief One divided by two. */
-constexpr passivedouble ONE3 = 1.0 / 3.0;  /*!< \brief One divided by three. */
 constexpr passivedouble TWO3 = 2.0 / 3.0;  /*!< \brief Two divided by three. */
 constexpr passivedouble FOUR3 = 4.0 / 3.0; /*!< \brief Four divided by three. */
 
@@ -671,25 +666,6 @@ static const MapType<std::string, EnumFluidmodel> FLUID_MODEL_MAP = {
             MakePair("SU2_NONEQ", SU2_NONEQ) MakePair("FLUID_MIXTURE", FLUID_MIXTURE) MakePair("COOLPROP", COOLPROP)
                 MakePair("DATADRIVEN_FLUID", DATADRIVEN_FLUID) MakePair("FLUID_FLAMELET", FLUID_FLAMELET)
                     MakePair("FLUID_CANTERA", FLUID_CANTERA)};
-
-/*!
- * \brief types of gas models
- */
-enum EnumGasmodel {
-  NO_MODEL = 0,
-  ARGON = 1,
-  AIR7 = 2,
-  AIR21 = 3,
-  O2 = 4,
-  N2 = 5,
-  AIR5 = 6,
-  ARGON_SID = 7,
-  ONESPECIES = 8
-};
-static const MapType<std::string, EnumGasmodel> GAS_MODEL_MAP = {
-    MakePair("NONE", NO_MODEL) MakePair("ARGON", ARGON) MakePair("AIR-7", AIR7) MakePair("AIR-21", AIR21)
-        MakePair("O2", O2) MakePair("N2", N2) MakePair("AIR-5", AIR5) MakePair("ARGON-SID", ARGON_SID)
-            MakePair("ONESPECIES", ONESPECIES)};
 
 /*!
  * \brief Types of interpolation methods for data-driven fluid models.
@@ -1427,11 +1403,6 @@ enum FlameletScalarVariables {
 };
 
 /*!
- * \brief the source terms for the flamelet method. At the moment only progress variable
- */
-enum FlameletScalarSources { I_SRC_TOT_PROGVAR };
-
-/*!
  * \brief Look-up operations for the flamelet scalar solver.
  */
 enum FlameletLookupOps {
@@ -1494,7 +1465,6 @@ struct FluidFlameletParsedOptions {
                                               backward-compatible) or flow markers. */
   unsigned short nScalars = 0;             /*!< \brief Number of transported scalars for flamelet LUT approach. */
   unsigned short nLookups = 0;             /*!< \brief Number of lookup variables, for visualization only. */
-  unsigned short nTableSources = 0;        /*!< \brief Number of transported scalar source terms for LUT. */
   unsigned short nUserScalars = 0;         /*!< \brief Number of user defined (auxiliary) scalar transport equations. */
   unsigned short nUserSources =
       0; /*!< \brief Number of source terms for user defined (auxiliary) scalar transport equations. */
@@ -1728,39 +1698,38 @@ static const MapType<std::string, GeometryMode> GEOMETRY_MODE_MAP = {MakePair("F
  * \brief Types of boundary conditions
  */
 enum BcType {
-  EULER_WALL = 1,              /*!< \brief Boundary Euler wall definition. */
-  FAR_FIELD = 2,               /*!< \brief Boundary far-field definition. */
-  SYMMETRY_PLANE = 3,          /*!< \brief Boundary symmetry plane definition. */
-  INLET_FLOW = 4,              /*!< \brief Boundary inlet flow definition. */
-  OUTLET_FLOW = 5,             /*!< \brief Boundary outlet flow definition. */
-  PERIODIC_BOUNDARY = 6,       /*!< \brief Periodic boundary definition. */
-  NEARFIELD_BOUNDARY = 7,      /*!< \brief Near-Field boundary definition. */
-  CUSTOM_BOUNDARY = 10,        /*!< \brief custom boundary definition. */
-  DISPLACEMENT_BOUNDARY = 14,  /*!< \brief Boundary displacement definition. */
-  LOAD_BOUNDARY = 15,          /*!< \brief Boundary Load definition. */
-  FLOWLOAD_BOUNDARY = 16,      /*!< \brief Boundary Load definition. */
-  SUPERSONIC_INLET = 19,       /*!< \brief Boundary supersonic inlet definition. */
-  SUPERSONIC_OUTLET = 20,      /*!< \brief Boundary supersonic inlet definition. */
-  ENGINE_INFLOW = 21,          /*!< \brief Boundary nacelle inflow. */
-  ENGINE_EXHAUST = 22,         /*!< \brief Boundary nacelle exhaust. */
-  RIEMANN_BOUNDARY = 24,       /*!< \brief Riemann Boundary definition. */
-  ISOTHERMAL = 25,             /*!< \brief No slip isothermal wall boundary condition. */
-  HEAT_FLUX = 26,              /*!< \brief No slip constant heat flux wall boundary condition. */
-  HEAT_TRANSFER = 27,          /*!< \brief No slip heat transfer boundary condition. */
-  ACTDISK_INLET = 32,          /*!< \brief Actuator disk inlet boundary definition. */
-  ACTDISK_OUTLET = 33,         /*!< \brief Actuator disk outlet boundary definition. */
-  CLAMPED_BOUNDARY = 34,       /*!< \brief Clamped Boundary definition. */
-  LOAD_DIR_BOUNDARY = 35,      /*!< \brief Boundary Load definition. */
-  LOAD_SINE_BOUNDARY = 36,     /*!< \brief Sine-waveBoundary Load definition. */
-  GILES_BOUNDARY = 37,         /*!< \brief Giles Boundary definition. */
-  INTERNAL_BOUNDARY = 38,      /*!< \brief Internal Boundary definition. */
-  FLUID_INTERFACE = 39,        /*!< \brief Domain interface definition. */
-  DISP_DIR_BOUNDARY = 40,      /*!< \brief Boundary displacement definition. */
-  DAMPER_BOUNDARY = 41,        /*!< \brief Damper. */
-  MIXING_PLANE_INTERFACE = 42, /*<  \breif Mxing plane */
-  CHT_WALL_INTERFACE = 50,     /*!< \brief Domain interface definition. */
-  SMOLUCHOWSKI_MAXWELL = 55,   /*!< \brief Smoluchoski/Maxwell wall boundary condition. */
-  SEND_RECEIVE = 99,           /*!< \brief Boundary send-receive definition. */
+  EULER_WALL = 1,             /*!< \brief Boundary Euler wall definition. */
+  FAR_FIELD = 2,              /*!< \brief Boundary far-field definition. */
+  SYMMETRY_PLANE = 3,         /*!< \brief Boundary symmetry plane definition. */
+  INLET_FLOW = 4,             /*!< \brief Boundary inlet flow definition. */
+  OUTLET_FLOW = 5,            /*!< \brief Boundary outlet flow definition. */
+  PERIODIC_BOUNDARY = 6,      /*!< \brief Periodic boundary definition. */
+  NEARFIELD_BOUNDARY = 7,     /*!< \brief Near-Field boundary definition. */
+  CUSTOM_BOUNDARY = 10,       /*!< \brief custom boundary definition. */
+  DISPLACEMENT_BOUNDARY = 14, /*!< \brief Boundary displacement definition. */
+  LOAD_BOUNDARY = 15,         /*!< \brief Boundary Load definition. */
+  FLOWLOAD_BOUNDARY = 16,     /*!< \brief Boundary Load definition. */
+  SUPERSONIC_INLET = 19,      /*!< \brief Boundary supersonic inlet definition. */
+  SUPERSONIC_OUTLET = 20,     /*!< \brief Boundary supersonic inlet definition. */
+  ENGINE_INFLOW = 21,         /*!< \brief Boundary nacelle inflow. */
+  ENGINE_EXHAUST = 22,        /*!< \brief Boundary nacelle exhaust. */
+  RIEMANN_BOUNDARY = 24,      /*!< \brief Riemann Boundary definition. */
+  ISOTHERMAL = 25,            /*!< \brief No slip isothermal wall boundary condition. */
+  HEAT_FLUX = 26,             /*!< \brief No slip constant heat flux wall boundary condition. */
+  HEAT_TRANSFER = 27,         /*!< \brief No slip heat transfer boundary condition. */
+  ACTDISK_INLET = 32,         /*!< \brief Actuator disk inlet boundary definition. */
+  ACTDISK_OUTLET = 33,        /*!< \brief Actuator disk outlet boundary definition. */
+  CLAMPED_BOUNDARY = 34,      /*!< \brief Clamped Boundary definition. */
+  LOAD_DIR_BOUNDARY = 35,     /*!< \brief Boundary Load definition. */
+  LOAD_SINE_BOUNDARY = 36,    /*!< \brief Sine-waveBoundary Load definition. */
+  GILES_BOUNDARY = 37,        /*!< \brief Giles Boundary definition. */
+  INTERNAL_BOUNDARY = 38,     /*!< \brief Internal Boundary definition. */
+  FLUID_INTERFACE = 39,       /*!< \brief Domain interface definition. */
+  DISP_DIR_BOUNDARY = 40,     /*!< \brief Boundary displacement definition. */
+  DAMPER_BOUNDARY = 41,       /*!< \brief Damper. */
+  CHT_WALL_INTERFACE = 50,    /*!< \brief Domain interface definition. */
+  SMOLUCHOWSKI_MAXWELL = 55,  /*!< \brief Smoluchoski/Maxwell wall boundary condition. */
+  SEND_RECEIVE = 99,          /*!< \brief Boundary send-receive definition. */
 };
 
 /*!
@@ -1977,8 +1946,6 @@ enum class TurboInterfaceKind {
   MIXING_PLANE = EnumTransfer::MIXING_PLANE,
   FROZEN_ROTOR = EnumTransfer::SLIDING_INTERFACE,
 };
-static const MapType<std::string, TurboInterfaceKind> TURBO_INTERFACE_KIND_MAP = {MakePair(
-    "MIXING_PLANE", TurboInterfaceKind::MIXING_PLANE) MakePair("FROZEN_ROTOR", TurboInterfaceKind::FROZEN_ROTOR)};
 
 /*!
  * \brief Types of Turbomachinery performance flag.
@@ -2463,20 +2430,6 @@ static const MapType<std::string, EnumLinearSolverPrec> LINEAR_SOLVER_PREC_MAP =
                 MakePair("PASTIX_LDLT", PASTIX_LDLT_P)};
 
 /*!
- * \brief Types of analytic definitions for various geometries
- */
-enum EnumGeoAnalytic {
-  NO_GEO_ANALYTIC = 0,  /*!< \brief No analytic definition of the geometry. */
-  NACA0012_AIRFOIL = 1, /*!< \brief Use the analytical definition of the NACA0012 for doing the grid adaptation. */
-  NACA4412_AIRFOIL = 2, /*!< \brief Use the analytical definition of the NACA4412 for doing the grid adaptation. */
-  CYLINDER = 3,         /*!< \brief Use the analytical definition of a cylinder for doing the grid adaptation. */
-  BIPARABOLIC = 4 /*!< \brief Use the analytical definition of a biparabolic airfoil for doing the grid adaptation. */
-};
-static const MapType<std::string, EnumGeoAnalytic> GEO_ANALYTIC_MAP = {MakePair("NONE", NO_GEO_ANALYTIC) MakePair(
-    "NACA0012_AIRFOIL", NACA0012_AIRFOIL) MakePair("NACA4412_AIRFOIL", NACA4412_AIRFOIL) MakePair("CYLINDER", CYLINDER)
-                                                                           MakePair("BIPARABOLIC", BIPARABOLIC)};
-
-/*!
  * \brief Types of axis orientation
  */
 enum EnumGeoDescription {
@@ -2621,7 +2574,6 @@ enum class MpiQuantities {
   SOLUTION_GRADIENT,    /*!< \brief Conservative solution gradient communication. */
   SOLUTION_GRAD_REC,    /*!< \brief Conservative solution reconstruction gradient communication. */
   SOLUTION_LIMITER,     /*!< \brief Conservative solution limiter communication. */
-  SOLUTION_GEOMETRY,    /*!< \brief Geometry solution communication. */
   PRIMITIVE_GRADIENT,   /*!< \brief Primitive gradient communication. */
   PRIMITIVE_GRAD_REC,   /*!< \brief Primitive reconstruction gradient communication. */
   PRIMITIVE_LIMITER,    /*!< \brief Primitive limiter communication. */

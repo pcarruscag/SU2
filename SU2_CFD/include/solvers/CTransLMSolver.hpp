@@ -112,17 +112,6 @@ class CTransLMSolver final : public CTurbSolver {
                       unsigned short iMesh) override;
 
   /*!
-   * \brief Source term computation.
-   * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numerics - Description of the numerical method.
-   * \param[in] config - Definition of the particular problem.
-   * \param[in] iMesh - Index of the mesh in multigrid computations.
-   */
-  void SourceTemplate(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics, CConfig* config,
-                      unsigned short iMesh) override;
-
-  /*!
    * \brief Impose the Langtry Menter transition wall boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
@@ -195,18 +184,6 @@ class CTransLMSolver final : public CTurbSolver {
    */
   void BCFluidInterface(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
                         CNumerics* viscNumerics, CConfig* config) override;
-
-  /*!
-   * \brief Get the value of the intermittency.
-   * \return Value of the turbulent kinetic energy.
-   */
-  inline su2double GetIntermittencyInf(void) const override { return solutionInf[0]; }
-
-  /*!
-   * \brief Get the value of the intermittency.
-   * \return Value of the turbulent kinetic energy.
-   */
-  inline su2double GetReThetaTInf(void) const override { return solutionInf[1]; }
 
   /*!
    * \brief Load a solution from a restart file.

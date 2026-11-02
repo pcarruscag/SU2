@@ -564,24 +564,6 @@ class CFEASolver : public CFEASolverBase {
   inline bool IsElementBased(void) const final { return elementBased; }
 
   /*!
-   * \brief Set the value of the FEA coefficient.
-   * \param[in] cfea - Value of the FEA coefficient.
-   */
-  inline void SetTotalCFEA(su2double cfea) final { totalCFEA = cfea; }
-
-  /*!
-   * \brief Set the value of the objective function for a reference geometry.
-   * \param[in] ofrefgeom - Value of the objective function for a reference geometry.
-   */
-  inline void SetTotalOFRefGeom(su2double ofrefgeom) final { totalOFRefGeom = ofrefgeom; }
-
-  /*!
-   * \brief Set the value of the objective function for a reference node.
-   * \param[in] ofrefnode - Value of the objective function for a reference node.
-   */
-  inline void SetTotalOFRefNode(su2double ofrefnode) final { totalOFRefNode = ofrefnode; }
-
-  /*!
    * \brief Set the value of the force coefficient history for the history file.
    * \param[in] iBGS - Number of BGS iteration.
    * \param[in] forcecoeff - Value of the force coefficient.
@@ -589,36 +571,10 @@ class CFEASolver : public CFEASolverBase {
   inline void SetForceCoeff(su2double forcecoeff) final { forceCoeff = forcecoeff; }
 
   /*!
-   * \brief Set the value of the FSI residual for the history file.
-   * \param[in] iBGS - Number of BGS iteration.
-   * \param[in] valFSIResidual - Value of the residual.
-   */
-  inline void SetFSIResidual(su2double valFSIResidual) final { fsiResidual = valFSIResidual; }
-
-  /*!
-   * \brief Set the value of the FSI relaxation factor.
-   * \param[in] iBGS - Number of BGS iteration.
-   * \param[in] relaxcoeff - Value of the relaxation factor.
-   */
-  inline void SetRelaxCoeff(su2double relaxcoeff) final { relaxCoeff = relaxcoeff; }
-
-  /*!
    * \brief Get the value of the force coefficient history for the history file.
    * \param[out] val_forcecoeff_history - Value of the force coefficient.
    */
   inline su2double GetForceCoeff(void) const final { return forceCoeff; }
-
-  /*!
-   * \brief Get the value of the relaxation coefficient history for the history file.
-   * \param[out] val_relaxcoeff_history - Value of the relaxation coefficient.
-   */
-  inline su2double GetRelaxCoeff(void) const final { return relaxCoeff; }
-
-  /*!
-   * \brief Get the value of the FSI residual for the history file.
-   * \param[out] val_FSI_residual - Value of the residual.
-   */
-  inline su2double GetFSIResidual(void) const final { return fsiResidual; }
 
   /*!
    * \brief Predictor for structural displacements based on previous iterations
@@ -654,14 +610,7 @@ class CFEASolver : public CFEASolverBase {
    * \brief Get the value of the FSI convergence.
    * \param[in] Set value of interest: 0 - Initial value, 1 - Current value.
    */
-  inline void SetFSIConvValue(unsigned short index, su2double criteria) final { fsiConv[index] = criteria; }
-
-  /*!
-   * \brief Get the value of the FSI convergence.
-   * \param[in]  Value of interest: 0 - Initial value, 1 - Current value.
-   * \return Values to compare
-   */
-  inline su2double GetFSIConvValue(unsigned short index) const final { return fsiConv[index]; }
+  inline void SetFSIConvValue(unsigned short index, su2double criteria) { fsiConv[index] = criteria; }
 
   /*!
    * \brief Store the value of the last Aitken relaxation factor in the current time step.
@@ -682,13 +631,6 @@ class CFEASolver : public CFEASolverBase {
    * \param[in] Value of the coefficient
    */
   inline su2double GetLoadIncrement(void) const final { return loadIncrement; }
-
-  /*!
-   * \brief Retrieve the iDe index for DE computations
-   * \param[in] iElem - element parameter.
-   * \param[out] iElem_iDe - ID of the Dielectric Elastomer region.
-   */
-  inline unsigned short GetIElemIDe(unsigned long iElem) const final { return iElemIDe[iElem]; }
 
   /*!
    * \brief Load a solution from a restart file.

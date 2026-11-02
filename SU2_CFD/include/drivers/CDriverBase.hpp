@@ -790,45 +790,4 @@ class CDriverBase {
    * \brief Delete containers.
    */
   void CommonFinalize();
-
-  /*!
-   * \brief Read in the config and mesh files.
-   * \param[in] config - Definition of the particular problem.
-   * \param[in] driverConfig - Definition of the driver configuration.
-   */
-  void InputPreprocessing(CConfig**& config, CConfig*& driverConfig);
-
-  /*!
-   * \brief Construction of the edge-based data structure and the multi-grid structure.
-   * \param[in] config - Definition of the particular problem.
-   * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] dummy - Definition of the dummy driver.
-   */
-  void InitializeGeometry(CConfig* config, CGeometry**& geometry, bool dummy);
-
-  /*!
-   * \brief Definition and allocation of all solution classes.
-   * \param[in] config - Definition of the particular problem.
-   * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver - Container vector with all the solutions.
-   */
-  void InitializeSolver(CConfig* config, CGeometry** geometry, CSolver***& solver);
-
-  /*!
-   * \brief Definition and allocation of all solver classes.
-   * \param[in] config - Definition of the particular problem.
-   * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver - Container vector with all the solutions.
-   * \param[in] numerics - Description of the numerical method (the way in which the equations are solved).
-   */
-  void InitializeNumerics(CConfig* config, CGeometry** geometry, CSolver*** solver, CNumerics****& numerics) const;
-
-  /*!
-   * \brief Preprocess the output container.
-   * \param[in] config - Definition of the particular problem.
-   * \param[in] driverConfig - Definition of the driver configuration.
-   * \param[in] outputContainer - Container vector with all the outputs.
-   * \param[in] driverOutput - Definition of the driver output.
-   */
-  void OutputPreprocessing(CConfig** config, CConfig* driverConfig, COutput**& outputContainer, COutput*& driverOutput);
 };

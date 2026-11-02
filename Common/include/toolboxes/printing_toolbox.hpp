@@ -84,18 +84,6 @@ class CTablePrinter {
   int GetNumColumns() const;
 
   /*!
-   * \brief Get total width of the table.
-   * \return Total width of the table.
-   */
-  int GetTableWidth() const;
-
-  /*!
-   * \brief Set the separator between columns (outer decoration)
-   * \param[in] separator - The separation character.
-   */
-  void SetSeparator(const std::string& separator);
-
-  /*!
    * \brief Set the separator between columns (inner decoration)
    * \param[in] separator - The separation character.
    */
@@ -277,17 +265,6 @@ inline std::string& Trim(std::string& s, const char* t = ws) { return Ltrim(Rtri
  * \param[in,out] str - string we want to convert
  */
 inline void StringToUpperCase(std::string& str) { std::transform(str.begin(), str.end(), str.begin(), ::toupper); }
-
-/*!
- * \brief utility function for converting strings to uppercase
- * \param[in] str - string we want a copy of converted to uppercase
- * \return a copy of str in uppercase
- */
-inline std::string StringToUpperCase(const std::string& str) {
-  std::string uppStr(str);
-  std::transform(uppStr.begin(), uppStr.end(), uppStr.begin(), ::toupper);
-  return uppStr;
-}
 
 /*!
  * \brief Trim an extension from a name.

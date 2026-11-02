@@ -37,7 +37,6 @@
 struct CLineConnectivity {
   enum { N_NODES = N_POINTS_LINE };
   enum { N_FACES = N_FACES_LINE };
-  enum { MAX_NODES_FACE = N_POINTS_LINE };
   enum { VTK_TYPE = LINE };
   static constexpr unsigned short N_NODES_FACE[1] = {2};
   static constexpr unsigned short FACES[1][2] = {{0, 1}};

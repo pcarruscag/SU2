@@ -315,12 +315,6 @@ inline int GetTag() { return 0; }
 inline int ComputeTag(unsigned short iZone) { return 0; }
 
 /*!
- * \brief Sets the tag of a variable to 0.
- * \param[in] v - the variable whose tag is cleared.
- */
-inline void ClearTagOnVariable(su2double& v) {}
-
-/*!
  * \brief Sets the tag of a variable to a specified value.
  * \param[in] v - the variable whose tag is set manually.
  */
@@ -409,7 +403,6 @@ inline void StartNoSharedReading() {}
 inline void EndNoSharedReading() {}
 
 #else
-using CheckpointHandler = codi::ExternalFunctionUserData;
 
 using Tape = su2double::Tape;
 using Identifier = su2double::Identifier;
@@ -746,11 +739,6 @@ FORCEINLINE void SetExtFuncOut(T&& data, const int sizeX, const int sizeY) {
   }
 }
 
-FORCEINLINE void DeleteHandler(void* handler) {
-  CheckpointHandler* checkpoint = static_cast<CheckpointHandler*>(handler);
-  checkpoint->clear();
-}
-
 FORCEINLINE bool BeginPassive() {
   if (AD::GetTape().isActive()) {
     AD::GetTape().setPassive();
@@ -853,8 +841,6 @@ FORCEINLINE int ComputeTag(unsigned short iZone) {
   }
 }
 
-FORCEINLINE void ClearTagOnVariable(su2double& v) { AD::GetTape().clearTagOnVariable(v); }
-
 FORCEINLINE void SetTagOnVariable(su2double& v, int zoneTag = 0, int runTag = 0) {
   int tag = v.getIdentifier().tag;
   int tens = (zoneTag > 0) ? zoneTag + 1 : tag / 10;
@@ -921,7 +907,6 @@ FORCEINLINE void SetDebugControl(DebugControl* status) {}
 FORCEINLINE int GetTag() { return 0; }
 FORCEINLINE void SetTag(int tag) {}
 FORCEINLINE int ComputeTag(unsigned short iZone) { return 0; }
-FORCEINLINE void ClearTagOnVariable(su2double& v) {}
 FORCEINLINE void SetTagOnVariable(su2double& v, int zoneTag = 0, int runTag = 0) {}
 FORCEINLINE void SetTapeDebugOption(TapeDebugOption option, unsigned short izone = 0) {}
 FORCEINLINE void ActivateTagErrorCallback() {}

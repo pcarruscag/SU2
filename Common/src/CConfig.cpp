@@ -237,8 +237,6 @@ CConfig::CConfig(char caseFilename[MAX_STRING_SIZE], CConfig* config) {
   }
 }
 
-SU2_MPI::Comm CConfig::GetMPICommunicator() const { return su2Communicator; }
-
 void CConfig::Init() {
   /*--- Store MPI rank and size ---*/
 
@@ -279,13 +277,6 @@ void CConfig::AddStringOption(const string& name, string& optionField, string de
   assert(optionMap.find(name) == optionMap.end());
   allOptions.insert(pair<string, bool>(name, true));
   COptionBase* val = new COptionString(name, optionField, std::move(defaultValue));
-  optionMap.insert(pair<string, COptionBase*>(name, val));
-}
-
-void CConfig::AddIntegerOption(const string& name, int& optionField, int defaultValue) {
-  assert(optionMap.find(name) == optionMap.end());
-  allOptions.insert(pair<string, bool>(name, true));
-  COptionBase* val = new COptionInt(name, optionField, defaultValue);
   optionMap.insert(pair<string, COptionBase*>(name, val));
 }
 
@@ -9494,13 +9485,6 @@ unsigned short CConfig::GetMarkerCfgFilePerBound(const string& marker) const {
   return markerCfgFilePerBound[iMarkerCfgFile];
 }
 
-unsigned short CConfig::GetMarkerZoneInterface(const string& marker) const {
-  unsigned short iMarkerCfgFile;
-  for (iMarkerCfgFile = 0; iMarkerCfgFile < nMarkerCfgFile; iMarkerCfgFile++)
-    if (markerCfgFileTagBound[iMarkerCfgFile] == marker) break;
-  return markerCfgFileZoneInterface[iMarkerCfgFile];
-}
-
 unsigned short CConfig::GetMarkerCfgFileSobolevBC(const string& marker) const {
   unsigned short iMarkerCfgFile;
   for (iMarkerCfgFile = 0; iMarkerCfgFile < nMarkerCfgFile; iMarkerCfgFile++)
@@ -9529,30 +9513,6 @@ bool CConfig::GetCatalyticWall(unsigned short iMarker) const {
 
 bool CConfig::GetSolidWall(unsigned short iMarker) const {
   return GetViscousWall(iMarker) || markerAllKindBC[iMarker] == EULER_WALL;
-}
-
-void CConfig::SetSurfaceMovement(unsigned short iMarker, unsigned short kindMovement) {
-  auto* newSurfaceMovement = new unsigned short[nMarkerMoving + 1];
-  auto* newMarkerMoving = new string[nMarkerMoving + 1];
-
-  for (unsigned short iMarkerMoving = 0; iMarkerMoving < nMarkerMoving; iMarkerMoving++) {
-    newSurfaceMovement[iMarkerMoving] = kindSurfaceMovement[iMarkerMoving];
-    newMarkerMoving[iMarkerMoving] = markerMoving[iMarkerMoving];
-  }
-
-  if (nKindSurfaceMovement > 0) {
-    delete[] markerMoving;
-    delete[] kindSurfaceMovement;
-  }
-
-  kindSurfaceMovement = newSurfaceMovement;
-  markerMoving = newMarkerMoving;
-
-  kindSurfaceMovement[nMarkerMoving] = kindMovement;
-  markerMoving[nMarkerMoving] = markerAllTagBound[iMarker];
-
-  nMarkerMoving++;
-  nKindSurfaceMovement++;
 }
 
 CConfig::~CConfig() {
@@ -9852,15 +9812,6 @@ string CConfig::GetMultiInstanceFileName(string filename, int valIInst, const st
   SPRINTF(buffer, "_%d", SU2_TYPE::Int(valIInst));
   multizoneFilename.append(string(buffer));
   multizoneFilename += ext;
-  return multizoneFilename;
-}
-
-string CConfig::GetMultiInstanceHistoryFileName(string filename, int valIInst) const {
-  string multizoneFilename = std::move(filename);
-  char buffer[50];
-
-  SPRINTF(buffer, "_%d", SU2_TYPE::Int(valIInst));
-  multizoneFilename.append(string(buffer));
   return multizoneFilename;
 }
 
@@ -10250,13 +10201,6 @@ su2double CConfig::GetActDiskMassFlow(const string& marker) const {
   return actDiskMassFlow[iMarkerActDisk];
 }
 
-su2double CConfig::GetActDiskMach(const string& marker) const {
-  unsigned short iMarkerActDisk;
-  for (iMarkerActDisk = 0; iMarkerActDisk < nMarkerActDiskInlet; iMarkerActDisk++)
-    if ((markerActDiskInlet[iMarkerActDisk] == marker) || (markerActDiskOutlet[iMarkerActDisk] == marker)) break;
-  return actDiskMach[iMarkerActDisk];
-}
-
 su2double CConfig::GetActDiskForce(const string& marker) const {
   unsigned short iMarkerActDisk;
   for (iMarkerActDisk = 0; iMarkerActDisk < nMarkerActDiskInlet; iMarkerActDisk++)
@@ -10297,13 +10241,6 @@ su2double CConfig::GetActDiskArea(const string& marker) const {
   for (iMarkerActDisk = 0; iMarkerActDisk < nMarkerActDiskInlet; iMarkerActDisk++)
     if ((markerActDiskInlet[iMarkerActDisk] == marker) || (markerActDiskOutlet[iMarkerActDisk] == marker)) break;
   return actDiskArea[iMarkerActDisk];
-}
-
-su2double CConfig::GetActDiskReverseMassFlow(const string& marker) const {
-  unsigned short iMarkerActDisk;
-  for (iMarkerActDisk = 0; iMarkerActDisk < nMarkerActDiskInlet; iMarkerActDisk++)
-    if ((markerActDiskInlet[iMarkerActDisk] == marker) || (markerActDiskOutlet[iMarkerActDisk] == marker)) break;
-  return actDiskReverseMassFlow[iMarkerActDisk];
 }
 
 su2double CConfig::GetActDiskPressJump(const string& marker, unsigned short valValue) const {
@@ -10452,35 +10389,6 @@ unsigned short CConfig::GetMarkerDeformMeshSymPlane(const string& marker) const 
   return iMarker;
 }
 
-unsigned short CConfig::GetMarkerDeformMeshInternal(const string& marker) const {
-  unsigned short iMarker;
-
-  /*--- Find the marker for this internal boundary. ---*/
-  for (iMarker = 0; iMarker < nMarkerDeformMeshInternal; iMarker++)
-    if (markerDeformMeshInternal[iMarker] == marker) break;
-  return iMarker;
-}
-
-unsigned short CConfig::GetMarkerFluidLoad(const string& marker) const {
-  unsigned short iMarkerFluidLoad;
-
-  /*--- Find the marker for this interface boundary. ---*/
-  for (iMarkerFluidLoad = 0; iMarkerFluidLoad < nMarkerFluidLoad; iMarkerFluidLoad++)
-    if (markerFluidLoad[iMarkerFluidLoad] == marker) break;
-
-  return iMarkerFluidLoad;
-}
-
-unsigned short CConfig::GetMarkerSobolevBC(const string& marker) const {
-  unsigned short iMarkerSobolev;
-
-  /*--- Find the marker for this moving boundary. ---*/
-  for (iMarkerSobolev = 0; iMarkerSobolev < nMarkerSobolevBC; iMarkerSobolev++)
-    if (markerSobolevBC[iMarkerSobolev] == marker) break;
-
-  return iMarkerSobolev;
-}
-
 su2double CConfig::GetExhaustTemperatureTarget(const string& valMarker) const {
   unsigned short iMarkerEngineExhaust;
   for (iMarkerEngineExhaust = 0; iMarkerEngineExhaust < nMarkerEngineExhaust; iMarkerEngineExhaust++)
@@ -10604,12 +10512,6 @@ su2double CConfig::GetOutletPressure(const string& valMarker) const {
   return outletPressure[iMarkerOutlet];
 }
 
-void CConfig::SetOutletPressure(su2double pressure, const string& marker) {
-  unsigned short iMarkerOutlet;
-  for (iMarkerOutlet = 0; iMarkerOutlet < nMarkerOutlet; iMarkerOutlet++)
-    if (markerOutlet[iMarkerOutlet] == marker) outletPressure[iMarkerOutlet] = pressure;
-}
-
 su2double CConfig::GetRiemannVar1(const string& marker) const {
   unsigned short iMarkerRiemann;
   for (iMarkerRiemann = 0; iMarkerRiemann < nMarkerRiemann; iMarkerRiemann++)
@@ -10719,25 +10621,6 @@ void CConfig::SetPressureOutBC(su2double press) {
   }
 }
 
-su2double CConfig::GetTotalPressureInBC() const {
-  unsigned short iMarkerBC;
-  su2double totPresIn = 0.0;
-  for (iMarkerBC = 0; iMarkerBC < nMarkerGiles; iMarkerBC++) {
-    if (kindDataGiles[iMarkerBC] == TOTAL_CONDITIONS_PT || kindDataGiles[iMarkerBC] == TOTAL_CONDITIONS_PT_1D) {
-      totPresIn = gilesVar1[iMarkerBC];
-    }
-  }
-  for (iMarkerBC = 0; iMarkerBC < nMarkerRiemann; iMarkerBC++) {
-    if (kindDataRiemann[iMarkerBC] == TOTAL_CONDITIONS_PT) {
-      totPresIn = riemannVar1[iMarkerBC];
-    }
-  }
-  if (nMarkerInlet == 1 && kindInlet == InletType::TOTAL_CONDITIONS) {
-    totPresIn = inletPtotal[0];
-  }
-  return totPresIn / pressureRef;
-}
-
 su2double CConfig::GetTotalTemperatureInBC() const {
   unsigned short iMarkerBC;
   su2double totTempIn = 0.0;
@@ -10774,27 +10657,6 @@ void CConfig::SetTotalTemperatureInBC(su2double temp) {
   if (nMarkerInlet == 1 && kindInlet == InletType::TOTAL_CONDITIONS) {
     inletTtotal[0] = temp * temperatureRef;
   }
-}
-
-su2double CConfig::GetFlowAngleInBC() const {
-  unsigned short iMarkerBC;
-  su2double alphaIn = 0.0;
-  for (iMarkerBC = 0; iMarkerBC < nMarkerGiles; iMarkerBC++) {
-    if (kindDataGiles[iMarkerBC] == TOTAL_CONDITIONS_PT || kindDataGiles[iMarkerBC] == TOTAL_CONDITIONS_PT_1D) {
-      alphaIn = atan(gilesFlowDir[iMarkerBC][1] / gilesFlowDir[iMarkerBC][0]);
-    }
-  }
-  for (iMarkerBC = 0; iMarkerBC < nMarkerRiemann; iMarkerBC++) {
-    if (kindDataRiemann[iMarkerBC] == TOTAL_CONDITIONS_PT) {
-      alphaIn = atan(riemannFlowDir[iMarkerBC][1] / riemannFlowDir[iMarkerBC][0]);
-    }
-  }
-
-  if (nMarkerInlet == 1 && kindInlet == InletType::TOTAL_CONDITIONS) {
-    alphaIn = atan(inletFlowDir[0][1] / inletFlowDir[0][0]);
-  }
-
-  return alphaIn;
 }
 
 su2double CConfig::GetIncInletBC() const {
@@ -10948,13 +10810,6 @@ su2double CConfig::GetInflowMassFlow(const string& marker) const {
   for (iMarkerEngineInflow = 0; iMarkerEngineInflow < nMarkerEngineInflow; iMarkerEngineInflow++)
     if (markerEngineInflow[iMarkerEngineInflow] == marker) break;
   return inflowMassFlow[iMarkerEngineInflow];
-}
-
-su2double CConfig::GetInflowReverseMassFlow(const string& marker) const {
-  unsigned short iMarkerEngineInflow;
-  for (iMarkerEngineInflow = 0; iMarkerEngineInflow < nMarkerEngineInflow; iMarkerEngineInflow++)
-    if (markerEngineInflow[iMarkerEngineInflow] == marker) break;
-  return inflowReverseMassFlow[iMarkerEngineInflow];
 }
 
 su2double CConfig::GetInflowTotalPressure(const string& marker) const {
@@ -11188,13 +11043,6 @@ su2double CConfig::GetActDiskOutletMassFlow(const string& marker) const {
   return actDiskOutletMassFlow[iMarkerActDiskOutlet];
 }
 
-su2double CConfig::GetDisplValue(const string& valMarker) const {
-  unsigned short iMarkerDisplacement;
-  for (iMarkerDisplacement = 0; iMarkerDisplacement < nMarkerDisplacement; iMarkerDisplacement++)
-    if (markerDisplacement[iMarkerDisplacement] == valMarker) break;
-  return displValue[iMarkerDisplacement];
-}
-
 su2double CConfig::GetLoadValue(const string& valMarker) const {
   unsigned short iMarkerLoad;
   for (iMarkerLoad = 0; iMarkerLoad < nMarkerLoad; iMarkerLoad++)
@@ -11293,61 +11141,6 @@ short CConfig::FindMixingPlaneInterfaceMarker(unsigned short nMarker, unsigned s
     mark = -1;
   }
   return mark;
-}
-
-void CConfig::GEMMTick(double* valStartTime) const {
-#ifdef PROFILE
-
-#ifdef HAVE_MKL
-  *valStartTime = dsecnd();
-#else
-  *valStartTime = SU2_MPI::Wtime();
-#endif
-
-#endif
-}
-
-void CConfig::GEMMTock(double valStartTime, int m, int n, int k) const {
-#ifdef PROFILE
-
-  /* Determine the timing value. The actual function called depends on
-     the type of executable. */
-  double val_stop_time = 0.0;
-
-#ifdef HAVE_MKL
-  val_stop_time = dsecnd();
-#else
-  val_stop_time = SU2_MPI::Wtime();
-#endif
-
-  /* Compute the elapsed time. */
-  const double val_elapsed_time = val_stop_time - valStartTime;
-
-  /* Create the CLong3T from the m-n-k values and check if it is already
-     stored in the map GEMM_Profile_MNK. */
-  CLong3T MNK(m, n, k);
-  map<CLong3T, int>::iterator MI = GEMM_Profile_MNK.find(MNK);
-
-  if (MI == GEMM_Profile_MNK.end()) {
-    /* Entry is not present yet. Create it. */
-    const int ind = GEMM_Profile_MNK.size();
-    GEMM_Profile_MNK[MNK] = ind;
-
-    GEMM_Profile_NCalls.push_back(1);
-    GEMM_Profile_TotTime.push_back(val_elapsed_time);
-    GEMM_Profile_MinTime.push_back(val_elapsed_time);
-    GEMM_Profile_MaxTime.push_back(val_elapsed_time);
-  } else {
-    /* Entry is already present. Determine its index in the
-       map and update the corresponding vectors. */
-    const int ind = MI->second;
-    ++GEMM_Profile_NCalls[ind];
-    GEMM_Profile_TotTime[ind] += val_elapsed_time;
-    GEMM_Profile_MinTime[ind] = min(GEMM_Profile_MinTime[ind], val_elapsed_time);
-    GEMM_Profile_MaxTime[ind] = max(GEMM_Profile_MaxTime[ind], val_elapsed_time);
-  }
-
-#endif
 }
 
 void CConfig::GEMMProfilingCSV() {

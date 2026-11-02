@@ -104,12 +104,6 @@ class COptionDouble final : public COptionScalar<su2double> {
   COptionDouble(Ts&&... args) : COptionScalar<su2double>("su2double", args...) {}
 };
 
-class COptionInt final : public COptionScalar<int> {
- public:
-  template <class... Ts>
-  COptionInt(Ts&&... args) : COptionScalar<int>("int", args...) {}
-};
-
 class COptionULong final : public COptionScalar<unsigned long> {
  public:
   template <class... Ts>

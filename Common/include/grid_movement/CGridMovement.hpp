@@ -51,14 +51,4 @@ class CGridMovement {
    * \brief Destructor of the class.
    */
   virtual ~CGridMovement(void);
-
-  /*!
-   * \brief Set the surface/boundary deformation.
-   * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] config - Definition of the particular problem.
-   * \return Total deformation applied, which may be less than target if intersection prevention is used.
-   */
-  inline virtual vector<vector<su2double> > SetSurfaceDeformation(CGeometry* geometry, CConfig* config) {
-    return vector<vector<su2double> >();
-  }
 };

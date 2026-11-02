@@ -44,10 +44,6 @@ PrintingToolbox::CTablePrinter::CTablePrinter(std::ostream* output, const std::s
 
 int PrintingToolbox::CTablePrinter::GetNumColumns() const { return (int)columnHeaders.size(); }
 
-int PrintingToolbox::CTablePrinter::GetTableWidth() const { return tableWidth; }
-
-void PrintingToolbox::CTablePrinter::SetSeparator(const std::string& valSeparator) { separator = valSeparator; }
-
 void PrintingToolbox::CTablePrinter::SetInnerSeparator(const std::string& valInnerSeparator) {
   innerSeparator = valInnerSeparator;
 }

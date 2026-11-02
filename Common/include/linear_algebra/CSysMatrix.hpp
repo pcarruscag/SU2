@@ -876,23 +876,6 @@ class CSysMatrix {
   }
 
   /*!
-   * \brief Returns the 4 blocks ii, ij, ji, jj used by "UpdateBlocks".
-   * \note This method assumes an FVM-type sparse pattern.
-   * \param[in] edge - Index of edge that connects iPoint and jPoint.
-   * \param[in] iPoint - Row to which we add the blocks.
-   * \param[in] jPoint - Row from which we subtract the blocks.
-   * \param[out] bii, bij, bji, bjj - Blocks of the matrix.
-   */
-  inline void GetBlocks(unsigned long iEdge, unsigned long iPoint, unsigned long jPoint, ScalarType*& bii,
-                        ScalarType*& bij, ScalarType*& bji, ScalarType*& bjj) {
-    const auto blkSz = nVar * nEqn;
-    bii = &mat.d[iPoint * blkSz];
-    bjj = &mat.d[jPoint * blkSz];
-    bij = &mat.u[iEdge * blkSz];
-    bji = &mat.l[edgePtrL[iEdge] * blkSz];
-  }
-
-  /*!
    * \brief Update 4 blocks ii, ij, ji, jj (add to i* sub from j*).
    * \note This method assumes an FVM-type sparse pattern.
    * \param[in] edge - Index of edge that connects iPoint and jPoint.

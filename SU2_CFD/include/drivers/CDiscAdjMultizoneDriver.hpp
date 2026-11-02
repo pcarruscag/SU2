@@ -58,7 +58,6 @@ class CDiscAdjMultizoneDriver : public CMultizoneDriver {
    */
   enum TapePositions {
     START = 0,              /*!< \brief Beginning of the tape. */
-    REGISTERED = 1,         /*!< \brief Solver variables are registered on the tape. */
     DEPENDENCIES = 2,       /*!< \brief Derived values (e.g. gradients) are set. */
     OBJECTIVE_FUNCTION = 3, /*!< \brief Objective function is set. */
     TRANSFER = 4,           /*!< \brief Solution data is transferred between coupled solvers of

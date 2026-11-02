@@ -145,11 +145,6 @@ class CFluidModel {
   su2double GetCv() const { return cv; }
 
   /*!
-   * \brief Flamelet LUT - Get the number of transported scalars.
-   */
-  virtual inline unsigned short GetNScalars() const { return 0; }
-
-  /*!
    * \brief Evaluate data-set for flamelet or data-driven fluid simulations.
    * \param[in] inputScalar - data manifold query data.
    * \param[in] lookupType - look-up operation to be performed.
@@ -424,12 +419,6 @@ class CFluidModel {
    * \return Query point lies outside fluid model data range.
    */
   virtual unsigned long GetExtrapolation() const { return 0; }
-
-  /*!
-   * \brief Get the state of the Preferential diffusion model for flamelet simulations.
-   * \return True if preferential diffusion model is active, false otherwise.
-   */
-  virtual bool GetPreferentialDiffusion() const { return false; }
 
   /*!
    * \brief Get number of Newton solver iterations.

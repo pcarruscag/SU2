@@ -158,8 +158,6 @@ struct CPointFEM {
  * \version 8.5.0 "Harrier"
  */
 struct CInternalFaceElementFEM {
-  unsigned short vtkType; /*!< \brief Element type using the VTK convention. */
-
   unsigned short indStandardElement; /*!< \brief Index in the vector of standard face elements. */
 
   unsigned long elemID0; /*!< \brief Element ID adjacent to side 0 of the face. */

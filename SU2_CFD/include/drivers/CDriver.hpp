@@ -299,50 +299,6 @@ class CDriver : public CDriverBase {
                              CIteration*** iteration, bool dummy);
 
   /*!
-   * \brief A virtual member.
-   * \param[in] donorZone - zone in which the displacements will be predicted.
-   * \param[in] targetZone - zone which receives the predicted displacements.
-   */
-  virtual void PredictDisplacements(unsigned short donorZone, unsigned short targetZone) {}
-
-  /*!
-   * \brief A virtual member.
-   * \param[in] donorZone - zone in which the tractions will be predicted.
-   * \param[in] targetZone - zone which receives the predicted traction.
-   */
-  virtual void PredictTractions(unsigned short donorZone, unsigned short targetZone) {}
-
-  /*!
-   * \brief A virtual member.
-   * \param[in] donorZone - zone in which the displacements will be transferred.
-   * \param[in] targetZone - zone which receives the tractions transferred.
-   */
-  virtual void TransferDisplacements(unsigned short donorZone, unsigned short targetZone) {}
-
-  /*!
-   * \brief A virtual member.
-   * \param[in] donorZone - zone from which the tractions will be transferred.
-   * \param[in] targetZone - zone which receives the tractions transferred.
-   */
-  virtual void TransferTractions(unsigned short donorZone, unsigned short targetZone) {}
-
-  /*!
-   * \brief A virtual member.
-   * \param[in] donorZone - origin of the information.
-   * \param[in] targetZone - destination of the information.
-   * \param[in] iOuterIter - Fluid-Structure Interaction subiteration.
-   */
-  virtual void RelaxationDisplacements(unsigned short donorZone, unsigned short targetZone, unsigned long iOuterIter) {}
-
-  /*!
-   * \brief A virtual member.
-   * \param[in] donorZone - origin of the information.
-   * \param[in] targetZone - destination of the information.
-   * \param[in] iOuterIter - Fluid-Structure Interaction subiteration.
-   */
-  virtual void RelaxationTractions(unsigned short donorZone, unsigned short targetZone, unsigned long iOuterIter) {}
-
-  /*!
    * \brief Print out the direct residuals.
    * \param[in] kindRecording - Type of recording (full list in ENUM_RECORDING, option_structure.hpp)
    */

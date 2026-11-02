@@ -31,7 +31,7 @@
 #include "../../include/solvers/CFEASolver.hpp"
 #include "../../include/output/COutput.hpp"
 
-CDiscAdjFEAIteration::CDiscAdjFEAIteration(const CConfig* config) : CIteration(config), currentRecording(NONE) {
+CDiscAdjFEAIteration::CDiscAdjFEAIteration(const CConfig* config) : CIteration(config) {
   SU2_ZONE_SCOPED
   if (config->GetWeaklyCoupledHeat()) {
     discAdjHeatIteration = new CDiscAdjHeatIteration(config);

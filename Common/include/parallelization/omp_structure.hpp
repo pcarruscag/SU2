@@ -102,7 +102,6 @@ struct DummyVectorOfLocks {
   omp_lock_t l;
   inline omp_lock_t& operator[](int) { return l; }
 };
-inline void omp_init_lock(omp_lock_t*) {}
 inline void omp_set_lock(omp_lock_t*) {}
 inline void omp_unset_lock(omp_lock_t*) {}
 inline void omp_destroy_lock(omp_lock_t*) {}

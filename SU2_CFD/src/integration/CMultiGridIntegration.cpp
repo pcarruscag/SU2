@@ -1195,39 +1195,6 @@ void CMultiGridIntegration::SetRestrictedSolution(unsigned short runTimeEqSystem
   solCoarse->CompleteComms(geoCoarse, config, MpiQuantities::SOLUTION);
 }
 
-void CMultiGridIntegration::SetRestrictedGradient(unsigned short runTimeEqSystem, CSolver* solFine, CSolver* solCoarse,
-                                                  CGeometry* geoFine, CGeometry* geoCoarse, CConfig* config) {
-  SU2_ZONE_SCOPED
-
-  const unsigned short nDim = geoCoarse->GetnDim();
-  const unsigned short nVar = solCoarse->GetnVar();
-
-  if (nVar > MAXNVAR) {
-    SU2_MPI::Error("nVar larger than expected, increase MAXNVAR.", CURRENT_FUNCTION);
-  }
-
-  SU2_OMP_FOR_STAT(roundUpDiv(geoCoarse->GetnPoint(), omp_get_num_threads()))
-  for (auto pointCoarse = 0ul; pointCoarse < geoCoarse->GetnPoint(); pointCoarse++) {
-    su2double gradientData[MAXNVAR][MAXNDIM] = {{0.0}};
-    su2double* gradient[MAXNVAR];
-    for (auto iVar = 0u; iVar < nVar; iVar++) gradient[iVar] = gradientData[iVar];
-
-    su2double areaParent = geoCoarse->nodes->GetVolume(pointCoarse);
-
-    for (auto iChildren = 0u; iChildren < geoCoarse->nodes->GetnChildrenCV(pointCoarse); iChildren++) {
-      unsigned long pointFine = geoCoarse->nodes->GetChildrenCV(pointCoarse, iChildren);
-      su2double areaChildren = geoFine->nodes->GetVolume(pointFine);
-      auto gradientFine = solFine->GetNodes()->GetGradient(pointFine);
-
-      for (auto iVar = 0u; iVar < nVar; iVar++)
-        for (auto iDim = 0u; iDim < nDim; iDim++)
-          gradient[iVar][iDim] += gradientFine[iVar][iDim] * areaChildren / areaParent;
-    }
-    solCoarse->GetNodes()->SetGradient(pointCoarse, gradient);
-  }
-  END_SU2_OMP_FOR
-}
-
 void CMultiGridIntegration::NonDimensionalParameters(CGeometry** geometry, CSolver*** solverContainer,
                                                      CNumerics**** numericsContainer, CConfig* config,
                                                      unsigned short finestMesh, unsigned short runTimeEqSystem,

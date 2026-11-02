@@ -37,7 +37,6 @@
 struct CPrismConnectivity {
   enum { N_NODES = N_POINTS_PRISM };
   enum { N_FACES = N_FACES_PRISM };
-  enum { MAX_NODES_FACE = N_POINTS_QUADRILATERAL };
   enum { VTK_TYPE = PRISM };
   static constexpr unsigned short N_NODES_FACE[5] = {4, 4, 4, 3, 3};
   static constexpr unsigned short FACES[5][4] = {{3, 4, 1, 0}, {5, 2, 1, 4}, {2, 5, 3, 0}, {0, 1, 2, 2}, {5, 4, 3, 3}};

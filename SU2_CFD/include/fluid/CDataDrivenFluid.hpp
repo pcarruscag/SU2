@@ -125,21 +125,15 @@ class CDataDrivenFluid final : public CFluidModel {
       dhdrhoE,        /*!< \brief Enthalpy derivative w.r.t. density. */
       dhdeRho;        /*!< \brief Enthalpy derivative w.r.t. static energy. */
 
-  vector<string> outputNamesRhoe; /*!< \brief Output variable names listed in the data-driven method input file name. */
   vector<su2double*> outputsRhoe; /*!< \brief Pointers to output variables. */
-
-  vector<vector<su2double*>> dsdrhoe;           /*!< \brief Entropy Jacobian terms. */
-  vector<vector<vector<su2double*>>> d2sdrhoe2; /*!< \brief Entropy Hessian terms. */
 
   bool useMLPDerivatives; /*!< \brief Use physics-informed model. */
 
-  bool displayNewtonProcess{false};
   /*--- Class variables for the multi-layer perceptron method ---*/
 #ifdef USE_MLPCPP
   MLPToolbox::CLookUp_ANN* lookupMlp; /*!< \brief Multi-layer perceptron collection. */
   MLPToolbox::CIOMap iomapRhoe;       /*!< \brief Input-output map. */
 #endif
-  vector<su2double> mlpInputs; /*!< \brief Inputs for the multi-layer perceptron look-up operation. */
 
   MiniTable2D coarseTDTable; /*!< \brief Small thermodynamic table used to identify the starting point of the Newton
                                 solver processes. */
