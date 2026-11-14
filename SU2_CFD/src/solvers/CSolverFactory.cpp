@@ -37,9 +37,6 @@
 #include "../../include/solvers/CTurbSASolver.hpp"
 #include "../../include/solvers/CTurbSSTSolver.hpp"
 #include "../../include/solvers/CTransLMSolver.hpp"
-#include "../../include/solvers/CAdjEulerSolver.hpp"
-#include "../../include/solvers/CAdjNSSolver.hpp"
-#include "../../include/solvers/CAdjTurbSolver.hpp"
 #include "../../include/solvers/CHeatSolver.hpp"
 #include "../../include/solvers/CFEASolver.hpp"
 #include "../../include/solvers/CTemplateSolver.hpp"
@@ -110,20 +107,6 @@ CSolver** CSolverFactory::CreateSolverContainer(MainSolver kindMainSolver, CConf
       break;
     case MainSolver::HEAT_EQUATION:
       solver[HEAT_SOL] = CreateSubSolver(SubSolverType::HEAT, solver, geometry, config, iMGLevel);
-      break;
-    case MainSolver::ADJ_EULER:
-      solver[FLOW_SOL] = CreateSubSolver(SubSolverType::EULER, solver, geometry, config, iMGLevel);
-      solver[ADJFLOW_SOL] = CreateSubSolver(SubSolverType::CONT_ADJ_EULER, solver, geometry, config, iMGLevel);
-      break;
-    case MainSolver::ADJ_NAVIER_STOKES:
-      solver[FLOW_SOL] = CreateSubSolver(SubSolverType::NAVIER_STOKES, solver, geometry, config, iMGLevel);
-      solver[ADJFLOW_SOL] = CreateSubSolver(SubSolverType::CONT_ADJ_NAVIER_STOKES, solver, geometry, config, iMGLevel);
-      break;
-    case MainSolver::ADJ_RANS:
-      solver[FLOW_SOL] = CreateSubSolver(SubSolverType::NAVIER_STOKES, solver, geometry, config, iMGLevel);
-      solver[ADJFLOW_SOL] = CreateSubSolver(SubSolverType::CONT_ADJ_NAVIER_STOKES, solver, geometry, config, iMGLevel);
-      solver[TURB_SOL] = CreateSubSolver(SubSolverType::TURB, solver, geometry, config, iMGLevel);
-      solver[ADJTURB_SOL] = CreateSubSolver(SubSolverType::CONT_ADJ_TURB, solver, geometry, config, iMGLevel);
       break;
     case MainSolver::DISC_ADJ_EULER:
       solver[FLOW_SOL] = CreateSubSolver(SubSolverType::EULER, solver, geometry, config, iMGLevel);
@@ -235,18 +218,6 @@ CSolver* CSolverFactory::CreateSubSolver(SubSolverType kindSolver, CSolver** sol
   metaData.solverType = kindSolver;
 
   switch (kindSolver) {
-    case SubSolverType::CONT_ADJ_EULER:
-      genericSolver = new CAdjEulerSolver(geometry, config, iMGLevel);
-      metaData.integrationType = IntegrationType::MULTIGRID;
-      break;
-    case SubSolverType::CONT_ADJ_NAVIER_STOKES:
-      genericSolver = new CAdjNSSolver(geometry, config, iMGLevel);
-      metaData.integrationType = IntegrationType::MULTIGRID;
-      break;
-    case SubSolverType::CONT_ADJ_TURB:
-      genericSolver = CreateTurbSolver(kindTurbModel, solver, geometry, config, iMGLevel, true);
-      metaData.integrationType = IntegrationType::SINGLEGRID;
-      break;
     case SubSolverType::DISC_ADJ_TURB:
       genericSolver = CreateTurbSolver(kindTurbModel, solver, geometry, config, iMGLevel, true);
       metaData.integrationType = IntegrationType::DEFAULT;
@@ -278,7 +249,7 @@ CSolver* CSolverFactory::CreateSubSolver(SubSolverType kindSolver, CSolver** sol
     case SubSolverType::INC_NAVIER_STOKES:
     case SubSolverType::NEMO_NAVIER_STOKES:
       genericSolver = CreateFlowSolver(kindSolver, solver, geometry, config, iMGLevel);
-      if (!config->GetNewtonKrylov() || config->GetDiscreteAdjoint() || config->GetContinuousAdjoint())
+      if (!config->GetNewtonKrylov() || config->GetDiscreteAdjoint())
         metaData.integrationType = IntegrationType::MULTIGRID;
       else
         metaData.integrationType = IntegrationType::NEWTON;
@@ -375,13 +346,8 @@ CSolver* CSolverFactory::CreateTurbSolver(TurbModel kindTurbModel, CSolver** sol
         SU2_MPI::Error("Trying to create TurbSolver container but TURB_MODEL=NONE.", CURRENT_FUNCTION);
         break;
     }
-  } else {
-    if (config->GetDiscreteAdjoint()) {
-      if (!config->GetFrozenViscDisc())
-        turbSolver = new CDiscAdjSolver(geometry, config, solver[TURB_SOL], RUNTIME_TURB_SYS, iMGLevel);
-    } else {
-      if (!config->GetFrozenViscCont()) turbSolver = new CAdjTurbSolver(geometry, config, iMGLevel);
-    }
+  } else if (!config->GetFrozenViscDisc()) {
+    turbSolver = new CDiscAdjSolver(geometry, config, solver[TURB_SOL], RUNTIME_TURB_SYS, iMGLevel);
   }
 
   return turbSolver;
@@ -433,11 +399,7 @@ CSolver* CSolverFactory::CreateHeatSolver(CSolver** solver, CGeometry* geometry,
 
   if ((config->GetWeaklyCoupledHeat() && !config->GetEnergyEquation()) || config->GetHeatProblem()) {
     if (adjoint) {
-      if (config->GetDiscreteAdjoint()) {
-        heatSolver = new CDiscAdjSolver(geometry, config, solver[HEAT_SOL], RUNTIME_HEAT_SYS, iMGLevel);
-      } else {
-        SU2_MPI::Error("No continuous adjoint heat solver available.", CURRENT_FUNCTION);
-      }
+      heatSolver = new CDiscAdjSolver(geometry, config, solver[HEAT_SOL], RUNTIME_HEAT_SYS, iMGLevel);
     } else {
       heatSolver = new CHeatSolver(geometry, config, solver[FLOW_SOL], iMGLevel);
     }

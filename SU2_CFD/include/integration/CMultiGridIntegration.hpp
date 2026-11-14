@@ -203,17 +203,6 @@ class CMultiGridIntegration final : public CIntegration {
                              CGeometry* geoCoarse, CConfig* config);
 
   /*!
-   * \brief Initialize the adjoint solution using the primal problem.
-   * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] config - Definition of the particular problem.
-   * \param[in] runTimeEqSystem - System of equations which is going to be solved.
-   * \param[in] iteration - Current iteration.
-   */
-  void AdjointSetup(CGeometry**** geometry, CSolver***** solverContainer, CConfig** config,
-                    unsigned short runTimeEqSystem, unsigned long iteration, unsigned short iZone);
-
-  /*!
    * \brief Adapt both restriction and prolongation damping factors from the global-trend signal.
    * \param[in,out] config          - Problem configuration.
    * \param[in]     crossCycleRatio - Current fine_d0 divided by the EMA of fine_d0.

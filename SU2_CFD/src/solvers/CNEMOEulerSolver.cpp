@@ -51,7 +51,7 @@ CNEMOEulerSolver::CNEMOEulerSolver(CGeometry* geometry, CConfig* config, unsigne
   const bool dualTime = (config->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST) ||
                         (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND);
   const bool timeStepping = (config->GetTimeMarching() == TimeMarching::TIME_STEPPING);
-  const bool adjoint = config->GetContinuousAdjoint() || config->GetDiscreteAdjoint();
+  const bool adjoint = config->GetDiscreteAdjoint();
 
   int unstRestartIter = 0;
 

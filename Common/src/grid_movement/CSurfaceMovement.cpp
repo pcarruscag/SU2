@@ -3421,7 +3421,7 @@ void CSurfaceMovement::SetExternalDeformation(CGeometry* geometry, CConfig* conf
   string dvFilename, unstExt, textLine;
   ifstream surfacePositions;
   bool unsteady = config->GetTimeMarching() != TimeMarching::STEADY;
-  bool adjoint = (config->GetContinuousAdjoint() || config->GetDiscreteAdjoint());
+  bool adjoint = config->GetDiscreteAdjoint();
 
   /*--- Load stuff from config ---*/
 

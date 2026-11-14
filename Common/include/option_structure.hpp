@@ -340,9 +340,6 @@ enum class MainSolver {
   INC_RANS,          /*!< \brief Definition of the incompressible Reynolds-averaged Navier-Stokes' (RANS) solver. */
   HEAT_EQUATION,     /*!< \brief Definition of the finite volume heat solver. */
   FEM_ELASTICITY,    /*!< \brief Definition of a FEM solver. */
-  ADJ_EULER,         /*!< \brief Definition of the continuous adjoint Euler's solver. */
-  ADJ_NAVIER_STOKES, /*!< \brief Definition of the continuous adjoint Navier-Stokes' solver. */
-  ADJ_RANS,          /*!< \brief Definition of the continuous adjoint Reynolds-averaged Navier-Stokes' (RANS) solver. */
   TEMPLATE_SOLVER,   /*!< \brief Definition of template solver. */
   DISC_ADJ_EULER,    /*!< \brief Definition of the discrete adjoint Euler solver. */
   DISC_ADJ_RANS,     /*!< \brief Definition of the discrete adjoint Reynolds-averaged Navier-Stokes' (RANS) solver. */
@@ -579,24 +576,23 @@ enum RuntimeType {
 };
 
 enum SolverType : const int {
-  FLOW_SOL = 0,     /*!< \brief Position of the mean flow solution in the solver container array. */
-  ADJFLOW_SOL = 1,  /*!< \brief Position of the continuous adjoint flow solution in the solver container array. */
-  TURB_SOL = 2,     /*!< \brief Position of the turbulence model solution in the solver container array. */
-  ADJTURB_SOL = 3,  /*!< \brief Position of the continuous adjoint turbulence solution in the solver container array. */
-  TRANS_SOL = 4,    /*!< \brief Position of the transition model solution in the solver container array. */
-  HEAT_SOL = 5,     /*!< \brief Position of the heat equation in the solution solver array. */
-  ADJHEAT_SOL = 6,  /*!< \brief Position of the adjoint heat equation in the solution solver array. */
-  RAD_SOL = 7,      /*!< \brief Position of the radiation equation in the solution solver array. */
-  ADJRAD_SOL = 8,   /*!< \brief Position of the continuous adjoint turbulence solution in the solver container array. */
-  MESH_SOL = 9,     /*!< \brief Position of the mesh solver. */
-  ADJMESH_SOL = 10, /*!< \brief Position of the adjoint of the mesh solver. */
-  SPECIES_SOL = 11, /*!< \brief Position of the species solver. */
+  FLOW_SOL = 0,        /*!< \brief Position of the mean flow solution in the solver container array. */
+  ADJFLOW_SOL = 1,     /*!< \brief Position of the adjoint flow solution in the solver container array. */
+  TURB_SOL = 2,        /*!< \brief Position of the turbulence model solution in the solver container array. */
+  ADJTURB_SOL = 3,     /*!< \brief Position of the adjoint turbulence solution in the solver container array. */
+  TRANS_SOL = 4,       /*!< \brief Position of the transition model solution in the solver container array. */
+  HEAT_SOL = 5,        /*!< \brief Position of the heat equation in the solution solver array. */
+  ADJHEAT_SOL = 6,     /*!< \brief Position of the adjoint heat equation in the solution solver array. */
+  RAD_SOL = 7,         /*!< \brief Position of the radiation equation in the solution solver array. */
+  ADJRAD_SOL = 8,      /*!< \brief Position of the adjoint radiation solution in the solver container array. */
+  MESH_SOL = 9,        /*!< \brief Position of the mesh solver. */
+  ADJMESH_SOL = 10,    /*!< \brief Position of the adjoint of the mesh solver. */
+  SPECIES_SOL = 11,    /*!< \brief Position of the species solver. */
   ADJSPECIES_SOL = 12, /*!< \brief Position of the adjoint of the species solver. */
   FEA_SOL = 0,         /*!< \brief Position of the Finite Element flow solution in the solver container array. */
-  ADJFEA_SOL =
-      1, /*!< \brief Position of the continuous adjoint Finite Element flow solution in the solver container array. */
-  POISSON_SOL = 13, /*!< \brief Position of the poisson solution in the solver container array */
-  TEMPLATE_SOL = 0, /*!< \brief Position of the template solution. */
+  ADJFEA_SOL = 1,      /*!< \brief Position of the adjoint Finite Element solution in the solver container array. */
+  POISSON_SOL = 13,    /*!< \brief Position of the poisson solution in the solver container array */
+  TEMPLATE_SOL = 0,    /*!< \brief Position of the template solution. */
 };
 
 const int CONV_TERM = 0;          /*!< \brief Position of the convective terms in the numerics container array. */
@@ -2393,17 +2389,6 @@ enum EnumFfdCoordSystem {
 };
 static const MapType<std::string, EnumFfdCoordSystem> COORD_SYSTEM_MAP = {MakePair("CARTESIAN", CARTESIAN) MakePair(
     "CYLINDRICAL", CYLINDRICAL) MakePair("SPHERICAL", SPHERICAL) MakePair("POLAR", POLAR)};
-
-/*!
- * \brief Types of sensitivity smoothing
- */
-enum EnumSensSmoothing {
-  NO_SMOOTH = 0, /*!< \brief No smoothing. */
-  SOBOLEV = 1,   /*!< \brief Sobolev gradient smoothing. */
-  BIGRID = 2     /*!< \brief Bi-grid technique smoothing. */
-};
-static const MapType<std::string, EnumSensSmoothing> SENS_SMOOTHING_MAP = {
-    MakePair("NONE", NO_SMOOTH) MakePair("SOBOLEV", SOBOLEV) MakePair("BIGRID", BIGRID)};
 
 /*!
  * \brief Types of preconditioners for the linear solver

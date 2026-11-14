@@ -466,7 +466,7 @@ def main():
     unsteady_naca0012.cfg_dir   = "disc_adj_rans/naca0012"
     unsteady_naca0012.cfg_file  = "naca0012.cfg"
     unsteady_naca0012.test_iter = 14
-    unsteady_naca0012.command   = TestCase.Command(exec = "adjoint_gradient.sh", param = "discrete")
+    unsteady_naca0012.command   = TestCase.Command(exec = "adjoint_gradient.sh")
     unsteady_naca0012.timeout   = 1600
     unsteady_naca0012.reference_file = "of_grad_cd.csv.ref"
     unsteady_naca0012.test_file = "of_grad_cd.csv"
@@ -483,7 +483,7 @@ def main():
     unsteady_naca0012.cfg_dir   = "disc_adj_rans/naca0012"
     unsteady_naca0012.cfg_file  = "naca0012.cfg"
     unsteady_naca0012.test_iter = 14
-    unsteady_naca0012.command   = TestCase.Command(exec = "adjoint_gradient.sh", param = "discrete --adjoint-only")
+    unsteady_naca0012.command   = TestCase.Command(exec = "adjoint_gradient.sh", param = "--adjoint-only")
     unsteady_naca0012.timeout   = 1600
     unsteady_naca0012.reference_file = "of_grad_cd.csv.ref"
     unsteady_naca0012.test_file = "of_grad_cd.csv"

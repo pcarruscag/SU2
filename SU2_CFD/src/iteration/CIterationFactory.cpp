@@ -1,5 +1,5 @@
 /*!
- * \file CAdjFluidIteration.cpp
+ * \file CIterationFactory.cpp
  * \brief Main subroutines used by SU2_CFD
  * \author F. Palacios, T. Economon
  * \version 8.5.0 "Harrier"
@@ -27,7 +27,6 @@
 
 #include "../../include/iteration/CIterationFactory.hpp"
 #include "../../include/iteration/CIteration.hpp"
-#include "../../include/iteration/CAdjFluidIteration.hpp"
 #include "../../include/iteration/CDiscAdjFEAIteration.hpp"
 #include "../../include/iteration/CDiscAdjFluidIteration.hpp"
 #include "../../include/iteration/CDiscAdjHeatIteration.hpp"
@@ -85,13 +84,6 @@ CIteration* CIterationFactory::CreateIteration(MainSolver kindSolver, const CCon
     case MainSolver::FEM_ELASTICITY:
       if (rank == MASTER_NODE) cout << "FEM iteration." << endl;
       iteration = new CFEAIteration(config);
-      break;
-
-    case MainSolver::ADJ_EULER:
-    case MainSolver::ADJ_NAVIER_STOKES:
-    case MainSolver::ADJ_RANS:
-      if (rank == MASTER_NODE) cout << "Adjoint Euler/Navier-Stokes/RANS fluid iteration." << endl;
-      iteration = new CAdjFluidIteration(config);
       break;
 
     case MainSolver::DISC_ADJ_EULER:

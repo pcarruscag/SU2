@@ -403,13 +403,12 @@ void CConfig::AddConvectFEMOption(const string& name, unsigned short& spaceField
   optionMap.insert(pair<string, COptionBase*>(name, val));
 }
 
-void CConfig::AddMathProblemOption(const string& name, bool& valContinuousAdjoint, const bool& continuousAdjointDefault,
-                                   bool& valDiscreteAdjoint, const bool& discreteAdjointDefault, bool& valRestartFlow,
-                                   const bool& restartFlowDefault) {
+void CConfig::AddMathProblemOption(const string& name, bool& valDiscreteAdjoint, const bool& discreteAdjointDefault,
+                                   bool& valRestartFlow, const bool& restartFlowDefault) {
   assert(optionMap.find(name) == optionMap.end());
   allOptions.insert(pair<string, bool>(name, true));
-  COptionBase* val = new COptionMathProblem(name, valContinuousAdjoint, continuousAdjointDefault, valDiscreteAdjoint,
-                                            discreteAdjointDefault, valRestartFlow, restartFlowDefault);
+  COptionBase* val =
+      new COptionMathProblem(name, valDiscreteAdjoint, discreteAdjointDefault, valRestartFlow, restartFlowDefault);
   optionMap.insert(pair<string, COptionBase*>(name, val));
 }
 
@@ -1279,9 +1278,8 @@ void CConfig::SetConfigOptions() {
   const bool discAdjDefault = false;
   discreteAdjointDebug = false;
 #endif
-  /*!\brief MATH_PROBLEM  \n DESCRIPTION: Mathematical problem \n  Options: DIRECT, ADJOINT \ingroup Config*/
-  AddMathProblemOption("MATH_PROBLEM", continuousAdjoint, false, discreteAdjoint, discAdjDefault, restartFlow,
-                       discAdjDefault);
+  /*!\brief MATH_PROBLEM  \n DESCRIPTION: Mathematical problem \n  Options: DIRECT, DISCRETE_ADJOINT \ingroup Config*/
+  AddMathProblemOption("MATH_PROBLEM", discreteAdjoint, discAdjDefault, restartFlow, discAdjDefault);
   /*!\brief KIND_TURB_MODEL \n DESCRIPTION: Specify turbulence model \n Options: see \link Turb_Model_Map \endlink \n
    * DEFAULT: NONE \ingroup Config*/
   AddEnumOption("KIND_TURB_MODEL", kindTurbModel, TURB_MODEL_MAP, TurbModel::NONE);
@@ -2183,12 +2181,8 @@ void CConfig::SetConfigOptions() {
   defaultCflAdapt[4] = 0.001;
   defaultCflAdapt[5] = 0.0;
   AddDoubleListOption("CFL_ADAPT_PARAM", nCFLAdaptParam, cflAdaptParam);
-  /* DESCRIPTION: Reduction factor of the CFL coefficient in the adjoint problem */
-  AddDoubleOption("CFL_REDUCTION_ADJFLOW", cflRedCoeffAdjFlow, 0.8);
   /* DESCRIPTION: Reduction factor of the CFL coefficient in the level set problem */
   AddDoubleOption("CFL_REDUCTION_TURB", cflRedCoeffTurb, 1.0);
-  /* DESCRIPTION: Reduction factor of the CFL coefficient in the turbulent adjoint problem */
-  AddDoubleOption("CFL_REDUCTION_ADJTURB", cflRedCoeffAdjTurb, 1.0);
   /*!\brief CFL_REDUCTION_SPECIES \n DESCRIPTION: Reduction factor of the CFL coefficient in the species problem \n
    * DEFAULT: 1.0 */
   AddDoubleOption("CFL_REDUCTION_SPECIES", cflRedCoeffSpecies, 1.0);
@@ -2220,11 +2214,7 @@ void CConfig::SetConfigOptions() {
   /* DESCRIPTION: ADER-DG predictor step */
   AddEnumOption("ADER_PREDICTOR", kindADERPredictor, ADER_PREDICTOR_MAP, ADER_ALIASED_PREDICTOR);
   /* DESCRIPTION: Time discretization */
-  AddEnumOption("TIME_DISCRE_ADJFLOW", kindTimeIntSchemeAdjFlow, TIME_INT_MAP, EULER_IMPLICIT);
-  /* DESCRIPTION: Time discretization */
   AddEnumOption("TIME_DISCRE_TURB", kindTimeIntSchemeTurb, TIME_INT_MAP, EULER_IMPLICIT);
-  /* DESCRIPTION: Time discretization */
-  AddEnumOption("TIME_DISCRE_ADJTURB", kindTimeIntSchemeAdjTurb, TIME_INT_MAP, EULER_IMPLICIT);
   /* DESCRIPTION: Time discretization for species equations */
   AddEnumOption("TIME_DISCRE_SPECIES", kindTimeIntSchemeSpecies, TIME_INT_MAP, EULER_IMPLICIT);
   /* DESCRIPTION: Time discretization */
@@ -2486,22 +2476,11 @@ void CConfig::SetConfigOptions() {
    *  \n OPTIONS:  See \link Upwind_Map \endlink , \link Centered_Map \endlink. Note: not all methods are guaranteed to
    * be implemented for the adjoint solver. \ingroup Config */
   AddConvectOption("CONV_NUM_METHOD_ADJFLOW", kindConvNumSchemeAdjFlow, kindCenteredAdjFlow, kindUpwindAdjFlow);
-  /*!\brief MUSCL_ADJFLOW \n DESCRIPTION: Check if the MUSCL scheme should be used \ingroup Config*/
-  AddBoolOption("MUSCL_ADJFLOW", musclAdjFlow, true);
-  /*!\brief MUSCL_KAPPA_ADJFLOW \n DESCRIPTION: Blending coefficient for the U-MUSCL scheme \ingroup Config*/
-  AddDoubleOption("MUSCL_KAPPA_ADJFLOW", musclKappaAdjFlow, 0.0);
-  /*!\brief SLOPE_LIMITER_ADJFLOW
-   * DESCRIPTION: Slope limiter for the adjoint solution. \n OPTIONS: See \link Limiter_Map \endlink \n DEFAULT
-   * VENKATAKRISHNAN \ingroup Config*/
-  AddEnumOption("SLOPE_LIMITER_ADJFLOW", kindSlopeLimitAdjFlow, LIMITER_MAP, LIMITER::VENKATAKRISHNAN);
   jstAdjCoeff[0] = 0.5;
   jstAdjCoeff[1] = 0.02;
   /*!\brief ADJ_JST_SENSOR_COEFF \n DESCRIPTION: 2nd and 4th order artificial dissipation coefficients for the adjoint
    * JST method. \ingroup Config*/
   AddDoubleArrayOption("ADJ_JST_SENSOR_COEFF", 2, false, jstAdjCoeff);
-  /*!\brief LAX_SENSOR_COEFF \n DESCRIPTION: 1st order artificial dissipation coefficients for the adjoint
-   * Lax-Friedrichs method. \ingroup Config*/
-  AddDoubleOption("ADJ_LAX_SENSOR_COEFF", kappa1stAdjFlow, 0.15);
 
   /*!\brief MUSCL_TURB \n DESCRIPTION: Check if the MUSCL scheme should be used \ingroup Config*/
   AddBoolOption("MUSCL_TURB", musclTurb, false);
@@ -2517,16 +2496,6 @@ void CConfig::SetConfigOptions() {
   /*!\brief USE_ACCURATE_TURB_JACOBIANS \n DESCRIPTION: Use numerically computed Jacobians for Standard SA model
    * \ingroup Config*/
   AddBoolOption("USE_ACCURATE_TURB_JACOBIANS", useAccurateTurbJacobians, false);
-
-  /*!\brief MUSCL_ADJTURB \n DESCRIPTION: Check if the MUSCL scheme should be used \ingroup Config*/
-  AddBoolOption("MUSCL_ADJTURB", musclAdjTurb, false);
-  /*!\brief SLOPE_LIMITER_ADJTURB
-   *  \n DESCRIPTION: Slope limiter \n OPTIONS: See \link Limiter_Map \endlink \n DEFAULT VENKATAKRISHNAN \ingroup
-   * Config */
-  AddEnumOption("SLOPE_LIMITER_ADJTURB", kindSlopeLimitAdjTurb, LIMITER_MAP, LIMITER::VENKATAKRISHNAN);
-  /*!\brief CONV_NUM_METHOD_ADJTURB\n DESCRIPTION: Convective numerical method for the adjoint/turbulent problem
-   * \ingroup Config*/
-  AddConvectOption("CONV_NUM_METHOD_ADJTURB", kindConvNumSchemeAdjTurb, kindCenteredAdjTurb, kindUpwindAdjTurb);
 
   /*!\brief MUSCL_SPECIES \n DESCRIPTION: Check if the MUSCL scheme should be used \n DEFAULT false \ingroup Config*/
   AddBoolOption("MUSCL_SPECIES", musclSpecies, false);
@@ -2550,11 +2519,6 @@ void CConfig::SetConfigOptions() {
 
   /*!\par CONFIG_CATEGORY: Adjoint and Gradient \ingroup Config*/
   /*--- Options related to the adjoint and gradient ---*/
-
-  /*!\brief LIMIT_ADJFLOW \n DESCRIPTION: Limit value for the adjoint variable.\n DEFAULT: 1E6. \ingroup Config*/
-  AddDoubleOption("LIMIT_ADJFLOW", adjointLimit, 1E6);
-  /*!\brief MG_ADJFLOW\n DESCRIPTION: Multigrid with the adjoint problem. \n Defualt: YES \ingroup Config*/
-  AddBoolOption("MG_ADJFLOW", mgAdjointFlow, true);
 
   /*!\brief OBJECTIVE_WEIGHT  \n DESCRIPTION: Adjoint problem boundary condition weights. Applies scaling factor to
    * objective(s) \ingroup Config*/
@@ -2603,10 +2567,6 @@ void CConfig::SetConfigOptions() {
 
   /* DESCRIPTION: Drag weight in sonic boom Objective Function (from 0.0 to 1.0) */
   AddDoubleOption("DRAG_IN_SONICBOOM", weightCd, 0.0);
-  /* DESCRIPTION: Sensitivity smoothing */
-  AddEnumOption("SENS_SMOOTHING", kindSensSmooth, SENS_SMOOTHING_MAP, NO_SMOOTH);
-  /* DESCRIPTION: Continuous Adjoint frozen viscosity */
-  AddBoolOption("FROZEN_VISC_CONT", frozenViscCont, true);
   /* DESCRIPTION: Discrete Adjoint frozen viscosity */
   AddBoolOption("FROZEN_VISC_DISC", frozenViscDisc, false);
   /* DESCRIPTION: Discrete Adjoint frozen limiter */
@@ -4353,17 +4313,8 @@ void CConfig::SetPostprocessing(Su2Component software, unsigned short izone, uns
       musclFlow = false;
     }
   }
-  if (musclAdjFlow && (kindConvNumSchemeAdjFlow == SPACE_CENTERED)) {
-    if (OptionIsSet("MUSCL_ADJFLOW")) {
-      SU2_MPI::Error("Centered schemes do not use MUSCL reconstruction (use MUSCL_ADJFLOW= NO).", CURRENT_FUNCTION);
-    } else {
-      musclAdjFlow = false;
-    }
-  }
 
   if (!musclFlow || (kindConvNumSchemeFlow == SPACE_CENTERED)) kindSlopeLimitFlow = LIMITER::NONE;
-  if (!musclAdjFlow || (kindConvNumSchemeAdjFlow == SPACE_CENTERED)) kindSlopeLimitAdjFlow = LIMITER::NONE;
-  if (!musclAdjTurb || (kindConvNumSchemeAdjTurb == SPACE_CENTERED)) kindSlopeLimitAdjTurb = LIMITER::NONE;
 
   /*--- Set the default for thrust in ActDisk ---*/
 
@@ -4592,11 +4543,11 @@ void CConfig::SetPostprocessing(Su2Component software, unsigned short izone, uns
 
   /*--- Ensure that Discard_InFiles is false, owerwise the gradient could be wrong ---*/
 
-  if ((continuousAdjoint || discreteAdjoint) && fixedCLMode && !evalDOFDCX) discardInFiles = false;
+  if (discreteAdjoint && fixedCLMode && !evalDOFDCX) discardInFiles = false;
 
   /*--- Deactivate the multigrid in the adjoint problem ---*/
 
-  if ((continuousAdjoint && !mgAdjointFlow) || (timeMarching == TimeMarching::TIME_STEPPING)) {
+  if (timeMarching == TimeMarching::TIME_STEPPING) {
     nMGLevels = 0;
   }
 
@@ -4610,10 +4561,6 @@ void CConfig::SetPostprocessing(Su2Component software, unsigned short izone, uns
     kindRegime = EnumRegime::INCOMPRESSIBLE;
   } else {
     kindRegime = EnumRegime::NO_FLOW;
-  }
-
-  if ((rank == MASTER_NODE) && continuousAdjoint && (refNonDim == DIMENSIONAL) && (kindSU2 == Su2Component::SU2_CFD)) {
-    cout << "WARNING: The adjoint solver should use a non-dimensional flow solution." << endl;
   }
 
   /*--- Initialize non-physical points/reconstructions to zero ---*/
@@ -4659,7 +4606,7 @@ void CConfig::SetPostprocessing(Su2Component software, unsigned short izone, uns
           "       the Poisson solver is single-grid only.",
           CURRENT_FUNCTION);
     }
-    if (discreteAdjoint || continuousAdjoint) {
+    if (discreteAdjoint) {
       SU2_MPI::Error("KIND_INCOMP_SYSTEM= PRESSURE_BASED has no adjoint formulation.", CURRENT_FUNCTION);
     }
     if (nMarkerPerBound > 0) {
@@ -5456,7 +5403,7 @@ void CConfig::SetPostprocessing(Su2Component software, unsigned short izone, uns
   /*--- Only the direct problem promotes a Full-MG startup. Downgrade before FinestMesh is
    *    derived from the cycle, or it stays on the coarsest level for the entire run. ---*/
 
-  if (restart || ((kindMGCycle == MgCycle::FULL) && continuousAdjoint)) kindMGCycle = MgCycle::V;
+  if (restart) kindMGCycle = MgCycle::V;
 
   finestMesh = MESH_0;
   if (kindMGCycle == MgCycle::FULL) finestMesh = nMGLevels;
@@ -5472,8 +5419,6 @@ void CConfig::SetPostprocessing(Su2Component software, unsigned short izone, uns
 
   kappa2ndFlow = jstCoeff[0];
   kappa4thFlow = jstCoeff[1];
-  kappa2ndAdjFlow = jstAdjCoeff[0];
-  kappa4thAdjFlow = jstAdjCoeff[1];
 
   /*--- Fill MG smooth vectors to size nMGLevels+1.
    Use parsed values (truncating or extending by repeat) or defaults if not set. ---*/
@@ -5511,12 +5456,6 @@ void CConfig::SetPostprocessing(Su2Component software, unsigned short izone, uns
   mgOptions.mgPostSmooth[nMGLevels] = 0;
   mgOptions.mgCorrecSmooth[nMGLevels] = 0;
 
-  if (continuousAdjoint) {
-    if (kindSolver == MainSolver::EULER) kindSolver = MainSolver::ADJ_EULER;
-    if (kindSolver == MainSolver::NAVIER_STOKES) kindSolver = MainSolver::ADJ_NAVIER_STOKES;
-    if (kindSolver == MainSolver::RANS) kindSolver = MainSolver::ADJ_RANS;
-  }
-
   nCFL = nMGLevels + 1;
   cfl = new su2double[nCFL];
   cfl[0] = cflFineGrid;
@@ -5542,14 +5481,6 @@ void CConfig::SetPostprocessing(Su2Component software, unsigned short izone, uns
   iterFixedNetThrust = SU2_TYPE::Int(nInnerIter / (su2double(updateBCThrust) + 1));
 
   /*--- Setting relaxation factor and CFL for the adjoint runs ---*/
-
-  if (continuousAdjoint) {
-    cfl[0] = cfl[0] * cflRedCoeffAdjFlow;
-    cflAdaptParam[2] *= cflRedCoeffAdjFlow;
-    cflAdaptParam[3] *= cflRedCoeffAdjFlow;
-    iterFixedCM = SU2_TYPE::Int(su2double(iterFixedCM) / cflRedCoeffAdjFlow);
-    iterFixedNetThrust = SU2_TYPE::Int(su2double(iterFixedNetThrust) / cflRedCoeffAdjFlow);
-  }
 
   if ((discreteAdjoint) && (inconsistentDisc)) {
     kindConvNumSchemeFlow = kindConvNumSchemeAdjFlow;
@@ -5721,8 +5652,7 @@ void CConfig::SetPostprocessing(Su2Component software, unsigned short izone, uns
   /*--- Set a flag for viscous simulations ---*/
 
   viscous = ((kindSolver == MainSolver::NAVIER_STOKES) || (kindSolver == MainSolver::NEMO_NAVIER_STOKES) ||
-             (kindSolver == MainSolver::ADJ_NAVIER_STOKES) || (kindSolver == MainSolver::RANS) ||
-             (kindSolver == MainSolver::ADJ_RANS) || (kindSolver == MainSolver::FEM_NAVIER_STOKES) ||
+             (kindSolver == MainSolver::RANS) || (kindSolver == MainSolver::FEM_NAVIER_STOKES) ||
              (kindSolver == MainSolver::FEM_RANS) || (kindSolver == MainSolver::FEM_LES) ||
              (kindSolver == MainSolver::INC_NAVIER_STOKES) || (kindSolver == MainSolver::INC_RANS));
 
@@ -5858,7 +5788,7 @@ void CConfig::SetPostprocessing(Su2Component software, unsigned short izone, uns
   /*--- If it is a fixed mode problem, then we will add Iter_dCL_dAlpha iterations to
     evaluate the derivatives with respect to a change in the AoA and CL ---*/
 
-  if (!continuousAdjoint & !discreteAdjoint) {
+  if (!discreteAdjoint) {
     if (fixedCLMode) nInnerIter += iterDCLDAlpha;
   }
 
@@ -6218,9 +6148,8 @@ void CConfig::SetPostprocessing(Su2Component software, unsigned short izone, uns
   /*--- Check the conductivity model. Deactivate the turbulent component
    if we are not running RANS. ---*/
 
-  if ((kindSolver != MainSolver::RANS) && (kindSolver != MainSolver::ADJ_RANS) &&
-      (kindSolver != MainSolver::DISC_ADJ_RANS) && (kindSolver != MainSolver::INC_RANS) &&
-      (kindSolver != MainSolver::DISC_ADJ_INC_RANS)) {
+  if ((kindSolver != MainSolver::RANS) && (kindSolver != MainSolver::DISC_ADJ_RANS) &&
+      (kindSolver != MainSolver::INC_RANS) && (kindSolver != MainSolver::DISC_ADJ_INC_RANS)) {
     kindConductivityModelTurb = ConductivitymodelTurb::NONE;
   }
 
@@ -6317,14 +6246,6 @@ void CConfig::SetPostprocessing(Su2Component software, unsigned short izone, uns
     }
   }
 
-  /* 2nd-order MUSCL is not possible for the continuous adjoint
-   turbulence model. */
-
-  if (musclAdjTurb) {
-    SU2_MPI::Error("MUSCL_ADJTURB= YES not currently supported.\nPlease select MUSCL_ADJTURB= NO (first-order).",
-                   CURRENT_FUNCTION);
-  }
-
   /* Check MUSCL blending coefficients. */
   if (musclFlow && (musclKappaFlow < -1.0 || musclKappaFlow > 1.0)) {
     SU2_MPI::Error("MUSCL_KAPPA_FLOW should be in range [-1.0, 1.0].", CURRENT_FUNCTION);
@@ -6335,9 +6256,6 @@ void CConfig::SetPostprocessing(Su2Component software, unsigned short izone, uns
   if (musclHeat && (musclKappaHeat < -1.0 || musclKappaHeat > 1.0)) {
     SU2_MPI::Error("MUSCL_KAPPA_HEAT should be in range [-1.0, 1.0].", CURRENT_FUNCTION);
   }
-  if (musclAdjFlow && (musclKappaAdjFlow < -1.0 || musclKappaAdjFlow > 1.0)) {
-    SU2_MPI::Error("MUSCL_KAPPA_ADJFLOW should be in range [-1.0, 1.0].", CURRENT_FUNCTION);
-  }
   if (musclSpecies && (musclKappaSpecies < -1.0 || musclKappaSpecies > 1.0)) {
     SU2_MPI::Error("MUSCL_KAPPA_SPECIES should be in range [-1.0, 1.0].", CURRENT_FUNCTION);
   }
@@ -6346,7 +6264,7 @@ void CConfig::SetPostprocessing(Su2Component software, unsigned short izone, uns
    gradients for uwpind reconstruction. Set additional booleans to
    minimize overhead as appropriate. */
 
-  if (musclFlow || musclTurb || musclSpecies || musclHeat || musclAdjFlow) {
+  if (musclFlow || musclTurb || musclSpecies || musclHeat) {
     reconstructionGradientRequired = true;
 
     if ((kindGradientMethodRecon == NO_GRADIENT) || (kindGradientMethodRecon == kindGradientMethod)) {
@@ -7466,21 +7384,6 @@ void CConfig::SetOutput(Su2Component software, unsigned short izone) {
             cout << "Compressible Neo-Hookean material model." << endl;
         }
         break;
-      case MainSolver::ADJ_EULER:
-        cout << "Continuous Euler adjoint equations." << endl;
-        break;
-      case MainSolver::ADJ_NAVIER_STOKES:
-        if (frozenViscCont)
-          cout << "Continuous Navier-Stokes adjoint equations with frozen (laminar) viscosity." << endl;
-        else
-          cout << "Continuous Navier-Stokes adjoint equations." << endl;
-        break;
-      case MainSolver::ADJ_RANS:
-        if (frozenViscCont)
-          cout << "Continuous RANS adjoint equations with frozen (laminar and eddy) viscosity." << endl;
-        else
-          cout << "Continuous RANS adjoint equations." << endl;
-        break;
       case MainSolver::HEAT_EQUATION:
       case MainSolver::DISC_ADJ_HEAT:
         cout << "Heat solver" << endl;
@@ -7495,8 +7398,7 @@ void CConfig::SetOutput(Su2Component software, unsigned short izone) {
     if ((kindRegime == EnumRegime::COMPRESSIBLE) && (kindSolver != MainSolver::FEM_ELASTICITY)) {
       cout << "Mach number: " << mach << "." << endl;
       cout << "Angle of attack (AoA): " << aoA << " deg, and angle of sideslip (AoS): " << aoS << " deg." << endl;
-      if ((kindSolver == MainSolver::NAVIER_STOKES) || (kindSolver == MainSolver::ADJ_NAVIER_STOKES) ||
-          (kindSolver == MainSolver::RANS) || (kindSolver == MainSolver::ADJ_RANS) ||
+      if ((kindSolver == MainSolver::NAVIER_STOKES) || (kindSolver == MainSolver::RANS) ||
           (kindSolver == MainSolver::NEMO_NAVIER_STOKES))
         cout << "Reynolds number: " << reynolds << ". Reference length " << lengthReynolds << "." << endl;
       if (fixedCLMode) {
@@ -7533,17 +7435,14 @@ void CConfig::SetOutput(Su2Component software, unsigned short izone) {
         cout << "Reading and writing binary SU2 native restart files." << endl;
       else
         cout << "Reading and writing ASCII SU2 native restart files." << endl;
-      if (!continuousAdjoint && kindSolver != MainSolver::FEM_ELASTICITY)
+      if (kindSolver != MainSolver::FEM_ELASTICITY)
         cout << "Read flow solution from: " << solutionFileName << "." << endl;
-      if (continuousAdjoint) cout << "Read adjoint solution from: " << solutionAdjFileName << "." << endl;
     } else {
       if (fea)
         cout << "No restart solution, initialize from undeformed configuration." << endl;
       else
         cout << "No restart solution, use the values at infinity (freestream)." << endl;
     }
-
-    if (continuousAdjoint) cout << "Read flow solution from: " << solutionFileName << "." << endl;
 
     if (!fea) {
       if (kindRegime == EnumRegime::COMPRESSIBLE) {
@@ -7958,8 +7857,7 @@ void CConfig::SetOutput(Su2Component software, unsigned short izone) {
     }
   }
 
-  if (((software == Su2Component::SU2_CFD) && (continuousAdjoint || discreteAdjoint)) ||
-      (software == Su2Component::SU2_DOT)) {
+  if (((software == Su2Component::SU2_CFD) && discreteAdjoint) || (software == Su2Component::SU2_DOT)) {
     cout << endl << "---------------- Design problem definition  ( Zone " << iZone << " ) ------------------" << endl;
     if (nObj == 1) {
       switch (kindObjFunc[0]) {
@@ -8250,48 +8148,6 @@ void CConfig::SetOutput(Su2Component software, unsigned short izone) {
       }
     }
 
-    if ((kindSolver == MainSolver::ADJ_EULER) || (kindSolver == MainSolver::ADJ_NAVIER_STOKES) ||
-        (kindSolver == MainSolver::ADJ_RANS)) {
-      if (kindConvNumSchemeAdjFlow == SPACE_CENTERED) {
-        if (kindCenteredAdjFlow == CENTERED::JST) {
-          cout << "Jameson-Schmidt-Turkel scheme for the adjoint inviscid terms." << endl;
-          cout << "JST viscous coefficients (1st, 2nd, & 4th): " << kappa1stAdjFlow << ", " << kappa2ndAdjFlow << ", "
-               << kappa4thAdjFlow << "." << endl;
-          cout << "The method includes a grid stretching correction (p = 0.3)." << endl;
-          cout << "Second order integration." << endl;
-        }
-        if (kindCenteredAdjFlow == CENTERED::LAX) {
-          cout << "Lax-Friedrich scheme for the adjoint inviscid terms." << endl;
-          cout << "First order integration." << endl;
-        }
-      }
-
-      if (kindConvNumSchemeAdjFlow == SPACE_UPWIND) {
-        if (kindUpwindAdjFlow == UPWIND::ROE)
-          cout << "Roe (with entropy fix = " << entropyFixCoeff << ") solver for the adjoint inviscid terms." << endl;
-        if (musclAdjFlow) {
-          printLimiterInfo(kindSlopeLimitAdjFlow, musclKappaAdjFlow);
-        } else {
-          cout << "First order integration." << endl;
-        }
-      }
-
-      cout << "The reference sharp edge distance is: " << adjSharpLimiterCoeff * refElemLength * venkatLimiterCoeff
-           << ". " << endl;
-    }
-
-    if ((kindSolver == MainSolver::ADJ_RANS) && (!frozenViscCont)) {
-      if (kindConvNumSchemeAdjTurb == SPACE_UPWIND) {
-        if (kindUpwindTurb == UPWIND::SCALAR_UPWIND)
-          cout << "Scalar upwind solver for the adjoint turbulence model." << endl;
-        if (musclAdjTurb) {
-          printLimiterInfo(kindSlopeLimitAdjTurb, 0.0);
-        } else {
-          cout << "First order integration." << endl;
-        }
-      }
-    }
-
     if ((kindSolver == MainSolver::NAVIER_STOKES) || (kindSolver == MainSolver::RANS) ||
         (kindSolver == MainSolver::INC_NAVIER_STOKES) || (kindSolver == MainSolver::INC_RANS) ||
         (kindSolver == MainSolver::NEMO_NAVIER_STOKES) || (kindSolver == MainSolver::DISC_ADJ_INC_NAVIER_STOKES) ||
@@ -8300,20 +8156,9 @@ void CConfig::SetOutput(Su2Component software, unsigned short izone) {
       cout << "Average of gradients with correction (viscous flow terms)." << endl;
     }
 
-    if ((kindSolver == MainSolver::ADJ_NAVIER_STOKES) || (kindSolver == MainSolver::ADJ_RANS)) {
-      cout << "Average of gradients with correction (viscous adjoint terms)." << endl;
-    }
-
     if ((kindSolver == MainSolver::RANS) || (kindSolver == MainSolver::DISC_ADJ_RANS) ||
         (kindSolver == MainSolver::INC_RANS) || (kindSolver == MainSolver::DISC_ADJ_INC_RANS)) {
       cout << "Average of gradients with correction (viscous turbulence terms)." << endl;
-    }
-
-    if ((kindSolver == MainSolver::ADJ_RANS) && (!frozenViscCont)) {
-      cout << "Average of gradients with correction (2nd order) for computation of adjoint viscous turbulence terms."
-           << endl;
-      if (kindTimeIntSchemeAdjTurb == EULER_IMPLICIT)
-        cout << "Euler implicit method for the turbulent adjoint equation." << endl;
     }
 
     if (kindSolver != MainSolver::FEM_EULER && kindSolver != MainSolver::FEM_NAVIER_STOKES &&
@@ -8561,27 +8406,6 @@ void CConfig::SetOutput(Su2Component software, unsigned short izone) {
       }
     }
 
-    if ((kindSolver == MainSolver::ADJ_EULER) || (kindSolver == MainSolver::ADJ_NAVIER_STOKES) ||
-        (kindSolver == MainSolver::ADJ_RANS)) {
-      switch (kindTimeIntSchemeAdjFlow) {
-        case RUNGE_KUTTA_EXPLICIT:
-          cout << "Runge-Kutta explicit method for the adjoint equations." << endl;
-          cout << "Number of steps: " << nRKStep << endl;
-          cout << "Alpha coefficients: ";
-          for (unsigned short iRKStep = 0; iRKStep < nRKStep; iRKStep++) {
-            cout << "\t" << rkAlphaStep[iRKStep];
-          }
-          cout << endl;
-          break;
-        case EULER_EXPLICIT:
-          cout << "Euler explicit method for the adjoint equations." << endl;
-          break;
-        case EULER_IMPLICIT:
-          cout << "Euler implicit method for the adjoint equations." << endl;
-          break;
-      }
-    }
-
     if (kindSolver == MainSolver::FEM_EULER || kindSolver == MainSolver::FEM_NAVIER_STOKES ||
         kindSolver == MainSolver::FEM_RANS || kindSolver == MainSolver::FEM_LES) {
       switch (kindTimeIntSchemeFEMFlow) {
@@ -8772,13 +8596,13 @@ void CConfig::SetOutput(Su2Component software, unsigned short izone) {
 
     cout << "Forces breakdown file name: " << breakdownFileName << "." << endl;
 
-    if (!continuousAdjoint && !discreteAdjoint) {
+    if (!discreteAdjoint) {
       cout << "Surface file name: " << surfCoeffFileName << "." << endl;
       cout << "Volume file name: " << volumeFileName << "." << endl;
       cout << "Restart file name: " << restartFileName << "." << endl;
     }
 
-    if (continuousAdjoint || discreteAdjoint) {
+    if (discreteAdjoint) {
       cout << "Adjoint solution file name: " << solutionAdjFileName << "." << endl;
       cout << "Restart adjoint file name: " << restartAdjFileName << "." << endl;
       cout << "Adjoint variables file name: " << adjFileName << "." << endl;
@@ -9818,7 +9642,7 @@ string CConfig::GetMultiInstanceFileName(string filename, int valIInst, const st
 string CConfig::GetObjFuncExtension(string valFilename) const {
   string adjExt, filename = std::move(valFilename);
 
-  if (continuousAdjoint || discreteAdjoint) {
+  if (discreteAdjoint) {
     if (nObj == 1) {
       switch (kindObjFunc[0]) {
         case DRAG_COEFFICIENT:
@@ -10044,14 +9868,6 @@ void CConfig::SetGlobalParam(MainSolver solver, unsigned short system) {
     }
   };
 
-  auto setAdjFlowParam = [&]() {
-    if (system == RUNTIME_ADJFLOW_SYS) {
-      SetKindConvNumScheme(kindConvNumSchemeAdjFlow, kindCenteredAdjFlow, kindUpwindAdjFlow, kindSlopeLimitAdjFlow,
-                           musclAdjFlow, musclKappaAdjFlow, NONE);
-      SetKindTimeIntScheme(kindTimeIntSchemeAdjFlow);
-    }
-  };
-
   switch (solver) {
     case MainSolver::EULER:
     case MainSolver::INC_EULER:
@@ -10095,22 +9911,6 @@ void CConfig::SetGlobalParam(MainSolver solver, unsigned short system) {
         SetKindConvNumScheme(kindConvNumSchemeFEMFlow, kindCenteredFlow, kindUpwindFlow, kindSlopeLimitFlow, musclFlow,
                              musclKappaFlow, kindFEMFlow);
         SetKindTimeIntScheme(kindTimeIntSchemeFEMFlow);
-      }
-      break;
-    case MainSolver::ADJ_EULER:
-    case MainSolver::ADJ_NAVIER_STOKES:
-      setFlowParam();
-      setAdjFlowParam();
-      break;
-    case MainSolver::ADJ_RANS:
-      setFlowParam();
-      setTurbParam();
-      setAdjFlowParam();
-
-      if (system == RUNTIME_ADJTURB_SYS) {
-        SetKindConvNumScheme(kindConvNumSchemeAdjTurb, kindCenteredAdjTurb, kindUpwindAdjTurb, kindSlopeLimitAdjTurb,
-                             musclAdjTurb, 0.0, NONE);
-        SetKindTimeIntScheme(kindTimeIntSchemeAdjTurb);
       }
       break;
     case MainSolver::HEAT_EQUATION:

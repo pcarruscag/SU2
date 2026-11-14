@@ -86,7 +86,7 @@ void CBaselineSolver::SetOutputVariables(CGeometry* geometry, CConfig* config) {
 
   /*--- Retrieve filename from config ---*/
 
-  if (config->GetContinuousAdjoint() || config->GetDiscreteAdjoint()) {
+  if (config->GetDiscreteAdjoint()) {
     filename = config->GetSolutionAdjFileName();
     filename = config->GetObjFuncExtension(filename);
   } else {
@@ -352,7 +352,7 @@ void CBaselineSolver::LoadRestart(CGeometry** geometry, CSolver*** solver, CConf
   string restartFilename;
   unsigned long index;
   unsigned short iDim, iVar;
-  bool adjoint = (config->GetContinuousAdjoint() || config->GetDiscreteAdjoint());
+  bool adjoint = config->GetDiscreteAdjoint();
   unsigned short iInst = config->GetiInst();
   bool steadyRestart = config->GetSteadyRestart();
   TurbModel turbModel = config->GetKindTurbModel();
@@ -482,7 +482,7 @@ void CBaselineSolver::LoadRestartFSI(CGeometry* geometry, CConfig* config, int i
   string filename;
   unsigned long index;
   unsigned short iVar;
-  bool adjoint = (config->GetContinuousAdjoint() || config->GetDiscreteAdjoint());
+  bool adjoint = config->GetDiscreteAdjoint();
 
   /*--- Retrieve filename from config ---*/
   if (adjoint) {

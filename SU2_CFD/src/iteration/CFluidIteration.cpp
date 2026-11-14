@@ -62,8 +62,7 @@ void CFluidIteration::Iterate(COutput* output, CIntegration**** integration, CGe
 
   const bool unsteady = (config[iZone]->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST) ||
                         (config[iZone]->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND);
-  const bool frozenVisc = (config[iZone]->GetContinuousAdjoint() && config[iZone]->GetFrozenViscCont()) ||
-                          (config[iZone]->GetDiscreteAdjoint() && config[iZone]->GetFrozenViscDisc());
+  const bool frozenVisc = config[iZone]->GetDiscreteAdjoint() && config[iZone]->GetFrozenViscDisc();
   const bool discAdj = (config[iZone]->GetDiscreteAdjoint());
 
   /*--- Setting up iteration values depending on if this is a

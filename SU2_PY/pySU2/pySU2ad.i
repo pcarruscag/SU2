@@ -80,7 +80,8 @@ namespace std {
 /*!
  * \brief different software components of SU2
  */
-enum class SU2_COMPONENT {
+%rename(SU2_COMPONENT) Su2Component;  // keep the name of the Python API
+enum class Su2Component {
   SU2_CFD, /*!< \brief Running the SU2_CFD software. */
   SU2_DEF, /*!< \brief Running the SU2_DEF software. */
   SU2_DOT, /*!< \brief Running the SU2_DOT software. */

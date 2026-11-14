@@ -835,8 +835,6 @@ class CFVMFlowSolverBase : public CSolver {
     static_assert(IntegrationType == CLASSICAL_RK4_EXPLICIT || IntegrationType == RUNGE_KUTTA_EXPLICIT ||
                   IntegrationType == EULER_EXPLICIT);
 
-    const bool adjoint = config->GetContinuousAdjoint();
-
     const su2double rkAlphaCoeff = config->GetAlphaRKStep(iRKStep);
 
     /*--- Hard-coded classical RK4 coefficients. Will be added to config. ---*/
@@ -849,64 +847,60 @@ class CFVMFlowSolverBase : public CSolver {
 
     /*--- Update the solution and residuals ---*/
 
-    if (!adjoint) {
-      SU2_OMP_FOR_(schedule(static, omp_chunk_size) SU2_NOWAIT)
-      for (unsigned long iPoint = 0; iPoint < nPointDomain; iPoint++) {
-        su2double vol = geometry->nodes->GetVolume(iPoint) + geometry->nodes->GetPeriodicVolume(iPoint);
-        su2double delta = nodes->GetDeltaTime(iPoint) / vol;
+    SU2_OMP_FOR_(schedule(static, omp_chunk_size) SU2_NOWAIT)
+    for (unsigned long iPoint = 0; iPoint < nPointDomain; iPoint++) {
+      su2double vol = geometry->nodes->GetVolume(iPoint) + geometry->nodes->GetPeriodicVolume(iPoint);
+      su2double delta = nodes->GetDeltaTime(iPoint) / vol;
 
-        const su2double* resTruncError = nodes->GetResTruncError(iPoint);
-        const su2double* valResidual = linSysRes.GetBlock(iPoint);
+      const su2double* resTruncError = nodes->GetResTruncError(iPoint);
+      const su2double* valResidual = linSysRes.GetBlock(iPoint);
 
-        preconditioner.Compute(config, iPoint);
+      preconditioner.Compute(config, iPoint);
 
-        for (unsigned short iVar = 0; iVar < nVar; iVar++) {
-          su2double res = preconditioner.Apply(iVar, valResidual, resTruncError);
+      for (unsigned short iVar = 0; iVar < nVar; iVar++) {
+        su2double res = preconditioner.Apply(iVar, valResidual, resTruncError);
 
-          /*--- "Static" switch which should be optimized at compile time. ---*/
-          switch (IntegrationType) {
-            case EULER_EXPLICIT:
-              nodes->AddSolution(iPoint, iVar, -res * delta);
-              break;
+        /*--- "Static" switch which should be optimized at compile time. ---*/
+        switch (IntegrationType) {
+          case EULER_EXPLICIT:
+            nodes->AddSolution(iPoint, iVar, -res * delta);
+            break;
 
-            case RUNGE_KUTTA_EXPLICIT:
-              nodes->AddSolution(iPoint, iVar, -res * delta * rkAlphaCoeff);
-              break;
+          case RUNGE_KUTTA_EXPLICIT:
+            nodes->AddSolution(iPoint, iVar, -res * delta * rkAlphaCoeff);
+            break;
 
-            case CLASSICAL_RK4_EXPLICIT: {
-              su2double tmpTime = -1.0 * rkTimeCoeff[iRKStep] * delta;
-              su2double tmpFunc = -1.0 * rkFuncCoeff[iRKStep] * delta;
+          case CLASSICAL_RK4_EXPLICIT: {
+            su2double tmpTime = -1.0 * rkTimeCoeff[iRKStep] * delta;
+            su2double tmpFunc = -1.0 * rkFuncCoeff[iRKStep] * delta;
 
-              if (iRKStep < 3) {
-                /* Base Solution Update */
-                nodes->AddSolution(iPoint, iVar, tmpTime * res);
+            if (iRKStep < 3) {
+              /* Base Solution Update */
+              nodes->AddSolution(iPoint, iVar, tmpTime * res);
 
-                /* New Solution Update */
-                nodes->AddSolutionNew(iPoint, iVar, tmpFunc * res);
-              } else {
-                nodes->SetSolution(iPoint, iVar, nodes->GetSolutionNew(iPoint, iVar) + tmpFunc * res);
-              }
-            } break;
-          }
-
-          /*--- Update residual information for current thread. ---*/
-          ResidualReductionsPerThread(iPoint, iVar, res, resRMS, resMax, idxMax);
+              /* New Solution Update */
+              nodes->AddSolutionNew(iPoint, iVar, tmpFunc * res);
+            } else {
+              nodes->SetSolution(iPoint, iVar, nodes->GetSolutionNew(iPoint, iVar) + tmpFunc * res);
+            }
+          } break;
         }
+
+        /*--- Update residual information for current thread. ---*/
+        ResidualReductionsPerThread(iPoint, iVar, res, resRMS, resMax, idxMax);
       }
-      END_SU2_OMP_FOR
-      /*--- Reduce residual information over all threads in this rank. ---*/
-      ResidualReductionsFromAllThreads(geometry, config, resRMS, resMax, idxMax);
     }
+    END_SU2_OMP_FOR
+    /*--- Reduce residual information over all threads in this rank. ---*/
+    ResidualReductionsFromAllThreads(geometry, config, resRMS, resMax, idxMax);
 
     /*--- MPI solution ---*/
 
     InitiateComms(geometry, config, MpiQuantities::SOLUTION);
     CompleteComms(geometry, config, MpiQuantities::SOLUTION);
 
-    if (!adjoint) {
-      /*--- For verification cases, compute the global error metrics. ---*/
-      ComputeVerificationError(geometry, config);
-    }
+    /*--- For verification cases, compute the global error metrics. ---*/
+    ComputeVerificationError(geometry, config);
   }
 
   /*!

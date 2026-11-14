@@ -423,19 +423,16 @@ class COptionFEMConvect : public COptionBase {
 
 class COptionMathProblem : public COptionBase {
   string name;  // identifier for the option
-  bool& contAdjoint;
-  bool contAdjointDef;
   bool& discAdjoint;
   bool discAdjointDef;
   bool& restart;
   bool restartDef;
 
  public:
-  COptionMathProblem(string optionFieldName, bool& contAdjointField, bool contAdjointDefault, bool& discAdjointField,
-                     bool discAdjointDefault, bool& restartField, bool restartDefault)
-      : contAdjoint(contAdjointField), discAdjoint(discAdjointField), restart(restartField) {
+  COptionMathProblem(string optionFieldName, bool& discAdjointField, bool discAdjointDefault, bool& restartField,
+                     bool restartDefault)
+      : discAdjoint(discAdjointField), restart(restartField) {
     name = optionFieldName;
-    contAdjointDef = contAdjointDefault;
     discAdjointDef = discAdjointDefault;
     restartDef = restartDefault;
   }
@@ -447,20 +444,13 @@ class COptionMathProblem : public COptionBase {
     if (out.compare("") != 0) {
       return out;
     } else if (optionValue[0] == "ADJOINT") {
-      return BadValue("math problem (try CONTINUOUS_ADJOINT)", name);
+      return BadValue("math problem (try DISCRETE_ADJOINT)", name);
     } else if (optionValue[0] == "DIRECT") {
-      contAdjoint = false;
       discAdjoint = false;
       restart = false;
       return "";
-    } else if (optionValue[0] == "CONTINUOUS_ADJOINT") {
-      contAdjoint = true;
-      discAdjoint = false;
-      restart = true;
-      return "";
     } else if (optionValue[0] == "DISCRETE_ADJOINT") {
       discAdjoint = true;
-      contAdjoint = false;
       restart = true;
       return "";
     }
@@ -468,7 +458,6 @@ class COptionMathProblem : public COptionBase {
   }
 
   void SetDefault() override {
-    contAdjoint = contAdjointDef;
     discAdjoint = discAdjointDef;
     restart = restartDef;
   }

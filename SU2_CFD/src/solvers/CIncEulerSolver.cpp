@@ -53,7 +53,7 @@ CIncEulerSolver::CIncEulerSolver(CGeometry* geometry, CConfig* config, unsigned 
   bool dualTime = ((config->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST) ||
                    (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND));
   bool timeStepping = config->GetTimeMarching() == TimeMarching::TIME_STEPPING;
-  bool adjoint = (config->GetContinuousAdjoint()) || (config->GetDiscreteAdjoint());
+  bool adjoint = config->GetDiscreteAdjoint();
   const bool centered = config->GetKindConvNumSchemeFlow() == SPACE_CENTERED;
   const su2double* scalarInit = nullptr;
 

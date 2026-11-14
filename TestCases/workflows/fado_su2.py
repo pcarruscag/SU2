@@ -17,11 +17,10 @@ def shell(function, *args):
 
 
 class ShapeDesign:
-    """Variables, mesh deformation and primal run of CONFIG, method is "discrete" or "continuous" (adjoint)."""
+    """Variables, mesh deformation and primal run of CONFIG, gradients by the discrete adjoint."""
 
-    def __init__(self, config, method):
+    def __init__(self, config):
         self.config = config
-        self.method = method
         self.ext = shell("tab_ext", config)
 
         # SU2_DEF needs the variables as DV_KIND, DV_PARAM, etc., FADO writes their values to DV_VALUE.
@@ -40,7 +39,7 @@ class ShapeDesign:
         deform.addExpected("mesh_out.su2")
 
         # The other files of the case (solutions to restart from, zone configs, etc.).
-        primal = ExternalRun("DIRECT", f"adjoint_gradient.sh {method} --primal-only {config}")
+        primal = ExternalRun("DIRECT", f"adjoint_gradient.sh --primal-only {config}")
         primal.addConfig(config)
         primal.addData("DEFORM/mesh_out.su2", destination=mesh)
         for file in sorted(os.listdir(".")):
@@ -66,7 +65,7 @@ class ShapeDesign:
             function.addValueEvalStep(step)
         self.steps[1].addConfig(config)
 
-        adjoint = ExternalRun(f"ADJOINT_{objective}", f"cd ../DIRECT && adjoint_gradient.sh {self.method} --adjoint-only {config}")
+        adjoint = ExternalRun(f"ADJOINT_{objective}", f"cd ../DIRECT && adjoint_gradient.sh --adjoint-only {config}")
         gradient = f"of_grad_{shell('adj_suffix', config)}.{self.ext}"
         adjoint.addExpected(f"../DIRECT/{gradient}")
         function.addGradientEvalStep(adjoint)

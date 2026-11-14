@@ -66,9 +66,6 @@ COutput* COutputFactory::CreateOutput(MainSolver kindSolver, CConfig* config, in
     case MainSolver::DISC_ADJ_EULER:
     case MainSolver::DISC_ADJ_NAVIER_STOKES:
     case MainSolver::DISC_ADJ_RANS:
-    case MainSolver::ADJ_EULER:
-    case MainSolver::ADJ_NAVIER_STOKES:
-    case MainSolver::ADJ_RANS:
       output = new CAdjFlowCompOutput(config, nDim);
       break;
     case MainSolver::DISC_ADJ_INC_EULER:

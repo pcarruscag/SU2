@@ -114,9 +114,8 @@ void CDiscAdjDeformationDriver::InputPreprocessing() {
 
     configContainer[iZone]->SetMPICommunicator(SU2_MPI::GetComm());
 
-    if (!configContainer[iZone]->GetDiscreteAdjoint() && !configContainer[iZone]->GetContinuousAdjoint()) {
-      SU2_MPI::Error("An adjoint solver (discrete or continuous) was not specified in the configuration file.",
-                     CURRENT_FUNCTION);
+    if (!configContainer[iZone]->GetDiscreteAdjoint()) {
+      SU2_MPI::Error("The discrete adjoint solver was not specified in the configuration file.", CURRENT_FUNCTION);
     }
   }
 
@@ -413,7 +412,7 @@ void CDiscAdjDeformationDriver::SetProjectionFD(CGeometry* geometry, CConfig* co
     }
   }
 
-  /*--- Continuous adjoint gradient computation. ---*/
+  /*--- Gradient computation by finite differences. ---*/
 
   if (rank == MASTER_NODE) cout << "Evaluate functional gradient using Finite Differences." << endl;
 

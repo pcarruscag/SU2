@@ -62,7 +62,7 @@ CEulerSolver::CEulerSolver(CGeometry* geometry, CConfig* config, unsigned short 
   const bool dualTime = (config->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST) ||
                         (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND);
   const bool timeStepping = (config->GetTimeMarching() == TimeMarching::TIME_STEPPING);
-  const bool adjoint = config->GetContinuousAdjoint() || config->GetDiscreteAdjoint();
+  const bool adjoint = config->GetDiscreteAdjoint();
 
   int unstRestartIter = 0;
   unsigned long iPoint, iMarker, counterLocal = 0, counterGlobal = 0;
@@ -1678,7 +1678,6 @@ void CEulerSolver::CommonPreprocessing(CGeometry* geometry, CSolver** solverCont
                                        bool output) {
   SU2_ZONE_SCOPED
 
-  bool contAdjoint = config->GetContinuousAdjoint();
   bool discAdjoint = config->GetDiscreteAdjoint();
   bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
   bool center = (config->GetKindConvNumSchemeFlow() == SPACE_CENTERED);
@@ -1710,7 +1709,7 @@ void CEulerSolver::CommonPreprocessing(CGeometry* geometry, CSolver** solverCont
 
     /*--- Update the angle of attack at the far-field for fixed CL calculations (only direct problem). ---*/
 
-    if (fixedCl && !discAdjoint && !contAdjoint) {
+    if (fixedCl && !discAdjoint) {
       SetFarfieldAoA(geometry, solverContainer, config, iMesh, output);
     }
 

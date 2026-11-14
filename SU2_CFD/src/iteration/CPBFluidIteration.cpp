@@ -35,8 +35,7 @@ void CPBFluidIteration::Iterate(COutput* output, CIntegration**** integration, C
                                 CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {
   SU2_ZONE_SCOPED
 
-  const bool frozenVisc = (config[iZone]->GetContinuousAdjoint() && config[iZone]->GetFrozenViscCont()) ||
-                          (config[iZone]->GetDiscreteAdjoint() && config[iZone]->GetFrozenViscDisc());
+  const bool frozenVisc = config[iZone]->GetDiscreteAdjoint() && config[iZone]->GetFrozenViscDisc();
   const bool discAdj = (config[iZone]->GetDiscreteAdjoint());
   const bool periodic = (config[iZone]->GetnMarkerPeriodic() > 0);
 

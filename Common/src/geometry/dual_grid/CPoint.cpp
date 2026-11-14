@@ -100,9 +100,6 @@ void CPoint::FullAllocation(unsigned short imesh, const CConfig* config) {
   if (config->GetDynamicGrid()) {
     gridVel.resize(npoint, nDim) = su2double(0.0);
 
-    /*--- Grid velocity gradients are needed for the continuous adjoint. ---*/
-    if (config->GetContinuousAdjoint()) gridVelGrad.resize(npoint, nDim, nDim, 0.0);
-
     /*--- Structures for storing old node coordinates for computing grid
      *    velocities via finite differencing with dynamically deforming meshes. ---*/
     /*--- In the case of CMeshSolver, these coordinates are stored as solutions to the mesh problem. ---*/

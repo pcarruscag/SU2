@@ -30,10 +30,7 @@
 #include "../../include/solvers/CSolver.hpp"
 
 CAdjFlowOutput::CAdjFlowOutput(CConfig* config, unsigned short nDim)
-    : COutput(config, nDim, false),
-      turbModel(config->GetKindTurbModel()),
-      contAdj(config->GetContinuousAdjoint()),
-      frozenVisc((config->GetFrozenViscDisc() && !contAdj) || (config->GetFrozenViscCont() && contAdj)) {}
+    : COutput(config, nDim, false), turbModel(config->GetKindTurbModel()), frozenVisc(config->GetFrozenViscDisc()) {}
 
 // The "AddHistoryOutput(" must not be split over multiple lines to ensure proper python parsing
 // clang-format off

@@ -36,7 +36,6 @@ void CIteration::SetGridMovement(CGeometry** geometry, CSurfaceMovement* surface
   SU2_ZONE_SCOPED
 
   unsigned short kindGridMovement = config->GetKindGridMovement();
-  bool adjoint = config->GetContinuousAdjoint();
 
   unsigned short valIZone = config->GetiZone();
 
@@ -169,10 +168,8 @@ void CIteration::SetGridMovement(CGeometry** geometry, CSurfaceMovement* surface
     /*--- Update the grid velocities on the fine mesh using finite
        differencing based on node coordinates at previous times. ---*/
 
-    if (!adjoint) {
-      if (rank == MASTER_NODE) cout << " Computing grid velocities by finite differencing." << endl;
-      geometry[MESH_0]->SetGridVelocity(config);
-    }
+    if (rank == MASTER_NODE) cout << " Computing grid velocities by finite differencing." << endl;
+    geometry[MESH_0]->SetGridVelocity(config);
 
     /*--- Update the multigrid structure after moving the finest grid,
        including computing the grid velocities on the coarser levels. ---*/

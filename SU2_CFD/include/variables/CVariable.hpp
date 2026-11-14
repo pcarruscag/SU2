@@ -1515,11 +1515,6 @@ class CVariable {
 
   /*!
    * \brief A virtual member.
-   */
-  inline virtual void SetVelSolutionDVector(unsigned long iPoint) {}
-
-  /*!
-   * \brief A virtual member.
    * \param[in] iVar - Index of the variable.
    * \param[in] iDim - Index of the dimension.
    * \return Value of the primitive variables gradient.

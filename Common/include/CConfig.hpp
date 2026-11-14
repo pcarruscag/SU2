@@ -78,7 +78,6 @@ class CConfig {
   su2double fanPolyEff;                         /*!< \brief Fan polytropic effeciency. */
   su2double minLogResidual;                     /*!< \brief Minimum value of the log residual. */
   su2double eaScaleFactor;                      /*!< \brief Equivalent Area scaling factor */
-  su2double adjointLimit;                       /*!< \brief Adjoint variable limit */
   string* convField;                            /*!< \brief Field used for convergence check.*/
   string fluidName;                             /*!< \brief name of the applied fluid. */
   CanteraOptions canteraParsedOptions;          /*!< \brief Options of the Cantera detailed chemistry model. */
@@ -95,7 +94,6 @@ class CConfig {
   bool wndCauchyCrit; /*!< \brief True => Cauchy criterion is used for time average objective function in unsteady
                          flows. */
 
-  bool mgAdjointFlow;             /*!< \brief MG with the adjoint flow problem */
   su2double temperatureLimits[2]; /*!< \brief Limits for the primitive variables */
   bool actDiskDoubleSurface;      /*!< \brief actuator disk double surface  */
   bool engineHalfModel;           /*!< \brief only half model is in the computational grid  */
@@ -113,15 +111,14 @@ class CConfig {
   su2double optRelaxFactor;              /*!< \brief Scale factor for the line search. */
   su2double optLineSearchBound;          /*!< \brief Bounds for the line search. */
   su2double startTime;
-  bool continuousAdjoint, /*!< \brief Flag to know if the code is solving an adjoint problem. */
-      viscous,            /*!< \brief Flag to know if the code is solving a viscous problem. */
-      equivArea,          /*!< \brief Flag to know if the code is going to compute and plot the equivalent area. */
-      engine,             /*!< \brief Flag to know if the code is going to compute a problem with engine. */
-      invDesignCp,        /*!< \brief Flag to know if the code is going to compute and plot the inverse design. */
-      invDesignHeatFlux,  /*!< \brief Flag to know if the code is going to compute and plot the inverse design. */
-      windGust,           /*!< \brief Flag to know if there is a wind gust. */
-      turbFixedValues, /*!< \brief Flag to know if there are fixed values for turbulence quantities in one half-plane.
-                        */
+  bool viscous,          /*!< \brief Flag to know if the code is solving a viscous problem. */
+      equivArea,         /*!< \brief Flag to know if the code is going to compute and plot the equivalent area. */
+      engine,            /*!< \brief Flag to know if the code is going to compute a problem with engine. */
+      invDesignCp,       /*!< \brief Flag to know if the code is going to compute and plot the inverse design. */
+      invDesignHeatFlux, /*!< \brief Flag to know if the code is going to compute and plot the inverse design. */
+      windGust,          /*!< \brief Flag to know if there is a wind gust. */
+      turbFixedValues,   /*!< \brief Flag to know if there are fixed values for turbulence quantities in one half-plane.
+                          */
       aeroelasticSimulation,  /*!< \brief Flag to know if there is an aeroelastic simulation. */
       weaklyCoupledHeat,      /*!< \brief Flag to know if a heat equation should be weakly coupled to the incompressible
                                       solver. */
@@ -131,7 +128,6 @@ class CConfig {
       gravityForce,           /*!< \brief Flag to know if the gravity force is incuded in the formulation. */
       vorticityConfinement,   /*!< \brief Flag to know if the Vorticity Confinement is included in the formulation. */
       subsonicEngine,         /*!< \brief Engine intake subsonic region. */
-      frozenViscCont,         /*!< \brief Flag for cont. adjoint problem with/without frozen viscosity. */
       frozenViscDisc,         /*!< \brief Flag for disc. adjoint problem with/without frozen viscosity. */
       frozenLimiterDisc,      /*!< \brief Flag for disc. adjoint problem with/without frozen limiter. */
       inconsistentDisc,       /*!< \brief Use an inconsistent (primal/dual) discrete adjoint formulation. */
@@ -164,7 +160,6 @@ class CConfig {
   EnumRegime kindRegime;             /*!< \brief Kind of flow regime: in/compressible. */
   unsigned short* kindObjFunc;       /*!< \brief Kind of objective function. */
   su2double* weightObjFunc;          /*!< \brief Weight applied to objective function. */
-  unsigned short kindSensSmooth;     /*!< \brief Kind of sensitivity smoothing technique. */
   unsigned short* designVariable;    /*!< \brief Kind of design variable. */
   unsigned short nTimeInstances;     /*!< \brief Number of periodic time instances for  harmonic balance. */
   su2double harmonicBalancePeriod;   /*!< \brief Period of oscillation to be used with harmonic balance computations. */
@@ -456,8 +451,6 @@ class CConfig {
   unsigned short nMGLevels;  /*!< \brief Number of multigrid levels (coarse levels). */
   unsigned short nCFL;       /*!< \brief Number of CFL, one for each multigrid level. */
   su2double cflRedCoeffTurb, /*!< \brief CFL reduction coefficient on the LevelSet problem. */
-      cflRedCoeffAdjFlow,    /*!< \brief CFL reduction coefficient for the adjoint problem. */
-      cflRedCoeffAdjTurb,    /*!< \brief CFL reduction coefficient for the adjoint turbulent problem. */
       cflRedCoeffSpecies,    /*!< \brief CFL reduction coefficient on the species problem. */
       cflFineGrid,           /*!< \brief CFL of the finest grid. */
       maxDeltaTime,          /*!< \brief Max delta time. */
@@ -519,12 +512,10 @@ class CConfig {
   FreestreamOption kindFreeStreamOption;   /*!< \brief Kind of free stream option to choose if initializing with density
                                               or temperature  */
   InitOptionInc kindInitOptionInc;         /*!< \brief Kind of initialization of the incompressible solver. */
-  MainSolver kindSolver;                   /*!< \brief Kind of solver: Euler, NS, Continuous adjoint, etc.  */
+  MainSolver kindSolver;                   /*!< \brief Kind of solver: Euler, NS, discrete adjoint, etc.  */
   LIMITER kindSlopeLimit,                  /*!< \brief Slope limiter (for the runtime eq. system). */
       kindSlopeLimitFlow,                  /*!< \brief Slope limiter for flow equations.*/
       kindSlopeLimitTurb,                  /*!< \brief Slope limiter for the turbulence equation.*/
-      kindSlopeLimitAdjTurb,               /*!< \brief Slope limiter for the adjoint turbulent equation.*/
-      kindSlopeLimitAdjFlow,               /*!< \brief Slope limiter for the adjoint equation.*/
       kindSlopeLimitHeat,                  /*!< \brief Slope limiter for the adjoint equation.*/
       kindSlopeLimitSpecies;               /*!< \brief Slope limiter for the species equation.*/
   LinearSolverInner kindLinearSolverInner; /*!< \brief Inner solver used in nested Krylov schemes. */
@@ -549,9 +540,7 @@ class CConfig {
       kindTimeIntSchemeFlow,       /*!< \brief Time integration for the flow equations. */
       kindTimeIntSchemeFEMFlow,    /*!< \brief Time integration for the flow equations. */
       kindADERPredictor,           /*!< \brief Predictor step of the ADER-DG time integration scheme. */
-      kindTimeIntSchemeAdjFlow,    /*!< \brief Time integration for the adjoint flow equations. */
       kindTimeIntSchemeTurb,       /*!< \brief Time integration for the turbulence model. */
-      kindTimeIntSchemeAdjTurb,    /*!< \brief Time integration for the adjoint turbulence model. */
       kindTimeIntSchemeSpecies,    /*!< \brief Time integration for the species model. */
       kindTimeIntSchemeHeat,       /*!< \brief Time integration for the wave equations. */
       kindTimeStepHeat;            /*!< \brief Time stepping method for the (fvm) heat equation. */
@@ -567,7 +556,6 @@ class CConfig {
       kindConvNumSchemeHeat,                 /*!< \brief Centered or upwind scheme for the flow equations. */
       kindConvNumSchemeAdjFlow,              /*!< \brief Centered or upwind scheme for the adjoint flow equations. */
       kindConvNumSchemeTurb,                 /*!< \brief Centered or upwind scheme for the turbulence model. */
-      kindConvNumSchemeAdjTurb,              /*!< \brief Centered or upwind scheme for the adjoint turbulence model. */
       kindConvNumSchemeSpecies,              /*!< \brief Centered or upwind scheme for the species model. */
       kindConvNumSchemeTemplate,             /*!< \brief Centered or upwind scheme for the level set equation. */
       kindFEM,            /*!< \brief Finite element scheme for the flow equations (for the runtime eq. system). */
@@ -579,7 +567,6 @@ class CConfig {
       kindCenteredFlow,    /*!< \brief Centered scheme for the flow equations. */
       kindCenteredAdjFlow, /*!< \brief Centered scheme for the adjoint flow equations. */
       kindCenteredTurb,    /*!< \brief Centered scheme for the turbulence model. */
-      kindCenteredAdjTurb, /*!< \brief Centered scheme for the adjoint turbulence model. */
       kindCenteredSpecies, /*!< \brief Centered scheme for the species model. */
       kindCenteredHeat;    /*!< \brief Centered scheme for the heat transfer model. */
 
@@ -596,7 +583,6 @@ class CConfig {
       kindUpwindFlow,    /*!< \brief Upwind scheme for the flow equations. */
       kindUpwindAdjFlow, /*!< \brief Upwind scheme for the adjoint flow equations. */
       kindUpwindTurb,    /*!< \brief Upwind scheme for the turbulence model. */
-      kindUpwindAdjTurb, /*!< \brief Upwind scheme for the adjoint turbulence model. */
       kindUpwindSpecies, /*!< \brief Upwind scheme for the species model. */
       kindUpwindHeat;    /*!< \brief Upwind scheme for the heat transfer model. */
 
@@ -607,14 +593,11 @@ class CConfig {
       musclFlow,                 /*!< \brief MUSCL scheme for the flow equations.*/
       musclTurb,                 /*!< \brief MUSCL scheme for the turbulence equations.*/
       musclHeat,                 /*!< \brief MUSCL scheme for the (fvm) heat equation.*/
-      musclAdjFlow,              /*!< \brief MUSCL scheme for the adj flow equations.*/
-      musclAdjTurb,              /*!< \brief MUSCL scheme for the adj turbulence equations.*/
       musclSpecies;              /*!< \brief MUSCL scheme for the species equations.*/
   su2double musclKappa,          /*!< \brief Blending coefficient for U-MUSCL scheme (for the runtime eq. system). */
       musclKappaFlow,            /*!< \brief Blending coefficient for U-MUSCL scheme for the flow equations.*/
       musclKappaTurb,            /*!< \brief Blending coefficient for U-MUSCL scheme for the turbulence equations.*/
       musclKappaHeat,            /*!< \brief Blending coefficient for U-MUSCL scheme for the (fvm) heat equation.*/
-      musclKappaAdjFlow,         /*!< \brief Blending coefficient for U-MUSCL scheme for the adj flow equations.*/
       musclKappaSpecies;         /*!< \brief Blending coefficient for U-MUSCL scheme for the species equations.*/
   bool useAccurateJacobians;     /*!< \brief Use numerically computed Jacobians for AUSM+up(2) and SLAU(2). */
   bool useAccurateTurbJacobians; /*!< \brief Use numerically computed Jacobians for standard SA turbulence model. */
@@ -694,10 +677,7 @@ class CConfig {
   su2double maxUpdateFlow; /*!< \brief Cap for the Under-Relaxation Factor for Flow Density and Energy Variables*/
   unsigned short nLocationStations, /*!< \brief Number of section cuts to make when outputting mesh and cp . */
       nWingStations;                /*!< \brief Number of section cuts to make when calculating internal volume. */
-  su2double kappa1stAdjFlow,        /*!< \brief Lax 1st order dissipation coefficient for adjoint flow equations (coarse
-                                       multigrid levels). */
-      kappa2ndAdjFlow,              /*!< \brief JST 2nd order dissipation coefficient for adjoint flow equations. */
-      kappa4thAdjFlow,              /*!< \brief JST 4th order dissipation coefficient for adjoint flow equations. */
+  su2double
       kappa1stFlow, /*!< \brief Lax 1st order dissipation coefficient for flow equations (coarse multigrid levels). */
       kappa2ndFlow, /*!< \brief JST 2nd order dissipation coefficient for flow equations. */
       kappa4thFlow, /*!< \brief JST 4th order dissipation coefficient for flow equations. */
@@ -1467,9 +1447,8 @@ class CConfig {
 
   void AddConvectFEMOption(const string& name, unsigned short& spaceField, unsigned short& femField);
 
-  void AddMathProblemOption(const string& name, bool& continuousAdjoint, const bool& continuousAdjointDefault,
-                            bool& discreteAdjoint, const bool& discreteAdjointDefault, bool& restartFlow,
-                            const bool& restartFlowDefault);
+  void AddMathProblemOption(const string& name, bool& discreteAdjoint, const bool& discreteAdjointDefault,
+                            bool& restartFlow, const bool& restartFlowDefault);
 
   void AddDVParamOption(const string& name, unsigned short& nDVField, su2double**& paramDV, string*& ffdTag,
                         unsigned short*& designVariable);
@@ -1699,12 +1678,6 @@ class CConfig {
    * \return Integration limits for the equivalent area computation.
    */
   su2double GetEAScaleFactor(void) const { return eaScaleFactor; }
-
-  /*!
-   * \brief Get the limit value for the adjoint variables.
-   * \return Limit value for the adjoint variables.
-   */
-  su2double GetAdjointLimit(void) const { return adjointLimit; }
 
   /*!
    * \brief Get the coordinates where of the box where the grid is going to be deformed.
@@ -4593,12 +4566,6 @@ class CConfig {
   su2double GetEntropyFixCoeff(void) const { return entropyFixCoeff; }
 
   /*!
-   * \brief Get CFL reduction factor for adjoint turbulence model.
-   * \return CFL reduction factor.
-   */
-  su2double GetCFLRedCoeffAdjTurb(void) const { return cflRedCoeffAdjTurb; }
-
-  /*!
    * \brief Get the number of nonlinear increments for mesh deformation.
    * \return Number of nonlinear increments for mesh deformation.
    */
@@ -4754,12 +4721,6 @@ class CConfig {
    * \return MUSCL scheme.
    */
   bool GetMUSCLFlow(void) const { return musclFlow; }
-
-  /*!
-   * \brief Get if the upwind scheme used MUSCL or not.
-   * \return MUSCL scheme.
-   */
-  bool GetMUSCLAdjFlow(void) const { return musclAdjFlow; }
 
   /*!
    * \brief Get the blending coefficient for the U-MUSCL scheme.
@@ -4932,12 +4893,6 @@ class CConfig {
   LIMITER GetKindSlopeLimitSpecies() const { return kindSlopeLimitSpecies; }
 
   /*!
-   * \brief Get the method for limiting the spatial gradients.
-   * \return Method for limiting the spatial gradients solving the adjoint flow equation.
-   */
-  LIMITER GetKindSlopeLimitAdjFlow(void) const { return kindSlopeLimitAdjFlow; }
-
-  /*!
    * \brief Value of the calibrated constant for the Lax method (center scheme).
    * \note This constant is used in coarse levels and with first order methods.
    * \return Calibrated constant for the Lax method.
@@ -4969,15 +4924,6 @@ class CConfig {
   su2double GetCentIncJacFixFactor(void) const { return centIncJacFixFactor; }
 
   /*!
-   * \brief Get the kind of integration scheme (explicit or implicit)
-   *        for the adjoint flow equations.
-   * \note This value is obtained from the config file, and it is constant
-   *       during the computation.
-   * \return Kind of integration scheme for the adjoint flow equations.
-   */
-  unsigned short GetKindTimeIntSchemeAdjFlow(void) const { return kindTimeIntSchemeAdjFlow; }
-
-  /*!
    * \brief Get the kind of convective numerical scheme for the adjoint flow
    *        equations (centered or upwind).
    * \note This value is obtained from the config file, and it is constant
@@ -5003,24 +4949,6 @@ class CConfig {
   UPWIND GetKindUpwindAdjFlow(void) const { return kindUpwindAdjFlow; }
 
   /*!
-   * \brief Value of the calibrated constant for the high order method (center scheme).
-   * \return Calibrated constant for the high order center method for the adjoint flow equations.
-   */
-  su2double GetKappa2ndAdjFlow(void) const { return kappa2ndAdjFlow; }
-
-  /*!
-   * \brief Value of the calibrated constant for the high order method (center scheme).
-   * \return Calibrated constant for the high order center method for the adjoint flow equations.
-   */
-  su2double GetKappa4thAdjFlow(void) const { return kappa4thAdjFlow; }
-
-  /*!
-   * \brief Value of the calibrated constant for the low order method (center scheme).
-   * \return Calibrated constant for the low order center method for the adjoint flow equations.
-   */
-  su2double GetKappa1stAdjFlow(void) const { return kappa1stAdjFlow; }
-
-  /*!
    * \brief Get the kind of integration scheme (implicit)
    *        for the turbulence equations.
    * \note This value is obtained from the config file, and it is constant
@@ -5037,24 +4965,6 @@ class CConfig {
    * \return Kind of convective numerical scheme for the turbulence equations.
    */
   unsigned short GetKindConvNumSchemeTurb(void) const { return kindConvNumSchemeTurb; }
-
-  /*!
-   * \brief Get the kind of integration scheme (explicit or implicit)
-   *        for the adjoint turbulence equations.
-   * \note This value is obtained from the config file, and it is constant
-   *       during the computation.
-   * \return Kind of integration scheme for the adjoint turbulence equations.
-   */
-  unsigned short GetKindTimeIntSchemeAdjTurb(void) const { return kindTimeIntSchemeAdjTurb; }
-
-  /*!
-   * \brief Get the kind of convective numerical scheme for the adjoint turbulence
-   *        equations (centered or upwind).
-   * \note This value is obtained from the config file, and it is constant
-   *       during the computation.
-   * \return Kind of convective numerical scheme for the adjoint turbulence equations.
-   */
-  unsigned short GetKindConvNumSchemeAdjTurb(void) const { return kindConvNumSchemeAdjTurb; }
 
   /*!
    * \brief Get the kind of integration scheme (implicit)
@@ -5096,13 +5006,6 @@ class CConfig {
    * \return Kind of convective numerical scheme for the heat equation.
    */
   unsigned short GetKindConvNumSchemeHeat(void) const { return kindConvNumSchemeHeat; }
-
-  /*!
-   * \brief Provides information about the way in which the turbulence will be treated by the
-   *        cont. adjoint method.
-   * \return <code>FALSE</code> means that the adjoint turbulence equations will be used.
-   */
-  bool GetFrozenViscCont(void) const { return frozenViscCont; }
 
   /*!
    * \brief Provides information about the way in which the turbulence will be treated by the
@@ -5500,12 +5403,6 @@ class CConfig {
    * \brief Get the user expressions for custom outputs.
    */
   const string& GetCustomOutputs() const { return customOutputs; }
-
-  /*!
-   * \brief Get the kind of sensitivity smoothing technique.
-   * \return Kind of sensitivity smoothing technique.
-   */
-  unsigned short GetKindSensSmooth(void) const { return kindSensSmooth; }
 
   /*!
    * \brief Provides information about the time integration, and change the write in the output
@@ -6690,12 +6587,6 @@ class CConfig {
    * \return <TRUE> it marker with index iMarker is a catalytic boundary.
    */
   bool GetCatalyticWall(unsigned short iMarker) const;
-
-  /*!
-   * \brief Determines if problem is adjoint.
-   * \return true if Adjoint.
-   */
-  bool GetContinuousAdjoint(void) const { return continuousAdjoint; }
 
   /*!
    * \brief Determines if problem is viscous.

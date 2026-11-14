@@ -156,7 +156,7 @@ def parse_config(config_cpp, config_hpp):
                         print("enum_options: ", enum_options)
                         sys.exit(1)
                 elif option_type == "AddMathProblem":
-                    values = ["DIRECT", "CONTINUOUS_ADJOINT", "LINEARIZED"]
+                    values = ["DIRECT", "DISCRETE_ADJOINT"]
                 elif option_type == "AddScalarOption":
                     values = ["A scalar constant"]
                 elif option_type in (

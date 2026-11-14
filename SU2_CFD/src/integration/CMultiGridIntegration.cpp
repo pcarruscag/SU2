@@ -706,7 +706,6 @@ void CMultiGridIntegration::PreSmoothing(unsigned short runTimeEqSystem, CGeomet
 
         if (classicalRk4) solverFine->SetNewSolution();
         solverFine->SetTimeStep(geometryFine, solverContainerFine, config, iMesh, timeIter);
-        AdjointSetup(geometry, solverContainer, configContainer, runTimeEqSystem, timeIter, iZone);
       }
 
       /*--- Space integration ---*/
@@ -1030,10 +1029,6 @@ void CMultiGridIntegration::SetProlongatedSolution(unsigned short runTimeEqSyste
             solFine->GetNodes()->SetVelSolutionVector(pointFine, zero);
           }
         }
-
-        if (solverPosition == ADJFLOW_SOL) {
-          solFine->GetNodes()->SetVelSolutionDVector(pointFine);
-        }
       }
       END_SU2_OMP_FOR
     }
@@ -1177,10 +1172,6 @@ void CMultiGridIntegration::SetRestrictedSolution(unsigned short runTimeEqSystem
             solCoarse->GetNodes()->SetVelSolutionVector(pointCoarse, zero);
           }
         }
-
-        if (solverPosition == ADJFLOW_SOL) {
-          solCoarse->GetNodes()->SetVelSolutionDVector(pointCoarse);
-        }
       }
       END_SU2_OMP_FOR
     }
@@ -1207,70 +1198,5 @@ void CMultiGridIntegration::NonDimensionalParameters(CGeometry** geometry, CSolv
     solverContainer[finestMesh][FLOW_SOL]->PressureForces(geometry[finestMesh], config);
     solverContainer[finestMesh][FLOW_SOL]->MomentumForces(geometry[finestMesh], config);
     solverContainer[finestMesh][FLOW_SOL]->FrictionForces(geometry[finestMesh], config);
-  }
-
-  BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS
-  if (runTimeEqSystem == RUNTIME_ADJFLOW_SYS) {
-    /*--- Calculate the inviscid and viscous sensitivities ---*/
-
-    solverContainer[finestMesh][ADJFLOW_SOL]->InviscidSensitivity(
-        geometry[finestMesh], solverContainer[finestMesh], numericsContainer[finestMesh][ADJFLOW_SOL][CONV_BOUND_TERM],
-        config);
-
-    solverContainer[finestMesh][ADJFLOW_SOL]->ViscousSensitivity(
-        geometry[finestMesh], solverContainer[finestMesh], numericsContainer[finestMesh][ADJFLOW_SOL][CONV_BOUND_TERM],
-        config);
-
-    /*--- Smooth the inviscid and viscous sensitivities ---*/
-
-    if (config->GetKindSensSmooth() != NONE)
-      solverContainer[finestMesh][ADJFLOW_SOL]->SmoothSensitivity(
-          geometry[finestMesh], solverContainer[finestMesh],
-          numericsContainer[finestMesh][ADJFLOW_SOL][CONV_BOUND_TERM], config);
-  }
-  END_SU2_OMP_SAFE_GLOBAL_ACCESS
-}
-
-void CMultiGridIntegration::AdjointSetup(CGeometry**** geometry, CSolver***** solverContainer, CConfig** config,
-                                         unsigned short runTimeEqSystem, unsigned long iteration,
-                                         unsigned short iZone) {
-  SU2_ZONE_SCOPED
-
-  if ((runTimeEqSystem != RUNTIME_ADJFLOW_SYS) || (iteration != 0)) return;
-
-  for (unsigned short iMGLevel = 0; iMGLevel <= config[iZone]->GetnMGLevels(); iMGLevel++) {
-    /*--- Set the time step in all the MG levels ---*/
-
-    solverContainer[iZone][INST_0][iMGLevel][FLOW_SOL]->SetTimeStep(geometry[iZone][INST_0][iMGLevel],
-                                                                    solverContainer[iZone][INST_0][iMGLevel],
-                                                                    config[iZone], iMGLevel, iteration);
-
-    /*--- Set the force coefficients ---*/
-
-    BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
-      solverContainer[iZone][INST_0][iMGLevel][FLOW_SOL]->SetTotalCD(
-          solverContainer[iZone][INST_0][MESH_0][FLOW_SOL]->GetTotalCD());
-      solverContainer[iZone][INST_0][iMGLevel][FLOW_SOL]->SetTotalCL(
-          solverContainer[iZone][INST_0][MESH_0][FLOW_SOL]->GetTotalCL());
-      solverContainer[iZone][INST_0][iMGLevel][FLOW_SOL]->SetTotalCT(
-          solverContainer[iZone][INST_0][MESH_0][FLOW_SOL]->GetTotalCT());
-      solverContainer[iZone][INST_0][iMGLevel][FLOW_SOL]->SetTotalCQ(
-          solverContainer[iZone][INST_0][MESH_0][FLOW_SOL]->GetTotalCQ());
-    }
-    END_SU2_OMP_SAFE_GLOBAL_ACCESS
-
-    /*--- Restrict solution and gradients to the coarse levels ---*/
-
-    if (iMGLevel != config[iZone]->GetnMGLevels()) {
-      SetRestrictedSolution(RUNTIME_FLOW_SYS, solverContainer[iZone][INST_0][iMGLevel][FLOW_SOL],
-                            solverContainer[iZone][INST_0][iMGLevel + 1][FLOW_SOL], geometry[iZone][INST_0][iMGLevel],
-                            geometry[iZone][INST_0][iMGLevel + 1], config[iZone]);
-      //        ToDo: The flow solvers do not use the conservative variable gradients
-      //        SetRestricted_Gradient(RUNTIME_FLOW_SYS, solverContainer[iZone][INST_0][iMGLevel][FLOW_SOL],
-      //                               solverContainer[iZone][INST_0][iMGLevel+1][FLOW_SOL],
-      //                               geometry[iZone][INST_0][iMGLevel],
-      //                               geometry[iZone][INST_0][iMGLevel+1],
-      //                               config[iZone]);
-    }
   }
 }

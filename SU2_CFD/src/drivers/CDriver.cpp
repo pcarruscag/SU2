@@ -69,9 +69,6 @@
 #include "../../include/numerics/NEMO/convection/msw.hpp"
 #include "../../include/numerics/NEMO/NEMO_diffusion.hpp"
 #include "../../include/numerics/NEMO/NEMO_sources.hpp"
-#include "../../include/numerics/continuous_adjoint/adj_convection.hpp"
-#include "../../include/numerics/continuous_adjoint/adj_diffusion.hpp"
-#include "../../include/numerics/continuous_adjoint/adj_sources.hpp"
 #include "../../include/numerics/scalar/scalar_sources.hpp"
 #include "../../include/numerics/turbulent/turb_sources.hpp"
 #include "../../include/numerics/turbulent/transition/trans_sources.hpp"
@@ -1048,7 +1045,7 @@ void CDriver::PreprocessInlet(CSolver*** solver, CGeometry** geometry, CConfig* 
 
   /*--- Adjust iteration number for unsteady restarts. ---*/
 
-  const bool adjoint = config->GetDiscreteAdjoint() || config->GetContinuousAdjoint();
+  const bool adjoint = config->GetDiscreteAdjoint();
 
   int valIter = 0;
 
@@ -1122,7 +1119,7 @@ void CDriver::RestartSolver(CSolver*** solver, CGeometry** geometry, CConfig* co
 
   int valIter = 0;
 
-  const bool adjoint = (config->GetDiscreteAdjoint() || config->GetContinuousAdjoint());
+  const bool adjoint = config->GetDiscreteAdjoint();
   const bool timeDomain = config->GetTimeDomain();
   const bool dtStep2nd = (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND) &&
                          !config->GetStructuralProblem() && !config->GetFEMSolver() && !adjoint && timeDomain;
@@ -1151,8 +1148,7 @@ void CDriver::RestartSolver(CSolver*** solver, CGeometry** geometry, CConfig* co
   /*--- Restart adjoint solvers. ---*/
 
   if (restart) {
-    if ((config->GetKindSolver() == MainSolver::TEMPLATE_SOLVER) ||
-        (config->GetKindSolver() == MainSolver::ADJ_RANS && !config->GetFrozenViscCont())) {
+    if (config->GetKindSolver() == MainSolver::TEMPLATE_SOLVER) {
       SU2_MPI::Error(
           "A restart capability has not been implemented yet for this solver.\n"
           "Please set RESTART_SOL= NO and try again.",
@@ -1386,8 +1382,7 @@ void CDriver::InitializeNumerics(CConfig* config, CGeometry** geometry, CSolver*
          << endl;
 
   unsigned short iMGlevel, iSol, nVarTemplate = 0, nVarFlow = 0, nVarNEMO = 0, nPrimVarNEMO = 0, nPrimVarGradNEMO = 0,
-                                 nVarTrans = 0, nVarTurb = 0, nVarSpecies = 0, nVarAdjFlow = 0, nVarAdjTurb = 0,
-                                 nVarFEM = 0, nVarRad = 0;
+                                 nVarTrans = 0, nVarTurb = 0, nVarSpecies = 0, nVarFEM = 0, nVarRad = 0;
 
   numerics = new CNumerics***[config->GetnMGLevels() + 1]();
 
@@ -1398,10 +1393,10 @@ void CDriver::InitializeNumerics(CConfig* config, CGeometry** geometry, CSolver*
   bool roeLowDissipation = (config->GetKindRoeLowDiss() != NO_ROELOWDISS);
 
   /*--- Initialize some useful booleans ---*/
-  bool euler, ns, nemoEuler, nemoNs, turbulent, adjEuler, adjNs, adjTurb, femEuler, femNs;
+  bool euler, ns, nemoEuler, nemoNs, turbulent, femEuler, femNs;
   bool fem, heat, transition, templateSolver;
 
-  euler = ns = nemoEuler = nemoNs = turbulent = adjEuler = adjNs = adjTurb = femEuler = femNs = false;
+  euler = ns = nemoEuler = nemoNs = turbulent = femEuler = femNs = false;
   fem = heat = transition = templateSolver = false;
   bool species = false;
 
@@ -1487,20 +1482,6 @@ void CDriver::InitializeNumerics(CConfig* config, CGeometry** geometry, CSolver*
       heat = config->GetWeaklyCoupledHeat();
       break;
 
-    case MainSolver::ADJ_EULER:
-      adjEuler = euler = compressible = true;
-      break;
-
-    case MainSolver::ADJ_NAVIER_STOKES:
-      adjNs = ns = compressible = true;
-      turbulent = (config->GetKindTurbModel() != TurbModel::NONE);
-      break;
-
-    case MainSolver::ADJ_RANS:
-      adjNs = ns = compressible = turbulent = true;
-      adjTurb = !config->GetFrozenViscCont();
-      break;
-
     default:
       break;
   }
@@ -1525,12 +1506,6 @@ void CDriver::InitializeNumerics(CConfig* config, CGeometry** geometry, CSolver*
   if (fem) nVarFEM = solver[MESH_0][FEA_SOL]->GetnVar();
 
   if (config->AddRadiation()) nVarRad = solver[MESH_0][RAD_SOL]->GetnVar();
-
-  /*--- Number of variables for adjoint problem ---*/
-
-  if (adjEuler) nVarAdjFlow = solver[MESH_0][ADJFLOW_SOL]->GetnVar();
-  if (adjNs) nVarAdjFlow = solver[MESH_0][ADJFLOW_SOL]->GetnVar();
-  if (adjTurb) nVarAdjTurb = solver[MESH_0][ADJTURB_SOL]->GetnVar();
 
   /*--- Additional Variables required for NEMO solver ---*/
 
@@ -2093,152 +2068,6 @@ void CDriver::InitializeNumerics(CConfig* config, CGeometry** geometry, CSolver*
 
       /*--- Definition of the boundary condition method ---*/
       numerics[MESH_0][RAD_SOL][VISC_BOUND_TERM] = new CAvgGradCorrectedP1(nDim, nVarRad, config);
-    }
-
-    /*--- Solver definition for the flow adjoint problem ---*/
-
-    if (adjEuler || adjNs) {
-      if (incompressible)
-        SU2_MPI::Error("Convective schemes not implemented for incompressible continuous adjoint.", CURRENT_FUNCTION);
-
-      /*--- Definition of the convective scheme for each equation and mesh level ---*/
-
-      switch (config->GetKindConvNumSchemeAdjFlow()) {
-        case NO_CONVECTIVE:
-          SU2_MPI::Error("Config file is missing the CONV_NUM_METHOD_ADJFLOW option.", CURRENT_FUNCTION);
-          break;
-
-        case SPACE_CENTERED:
-
-          if (compressible) {
-            /*--- Compressible flow ---*/
-
-            switch (config->GetKindCenteredAdjFlow()) {
-              case CENTERED::LAX:
-                numerics[MESH_0][ADJFLOW_SOL][convTerm] = new CCentLaxAdjFlow(nDim, nVarAdjFlow, config);
-                break;
-              case CENTERED::JST:
-                numerics[MESH_0][ADJFLOW_SOL][convTerm] = new CCentJSTAdjFlow(nDim, nVarAdjFlow, config);
-                break;
-              default:
-                SU2_MPI::Error("Centered scheme not implemented.", CURRENT_FUNCTION);
-                break;
-            }
-
-            for (iMGlevel = 1; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-              numerics[iMGlevel][ADJFLOW_SOL][convTerm] = new CCentLaxAdjFlow(nDim, nVarAdjFlow, config);
-
-            for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-              numerics[iMGlevel][ADJFLOW_SOL][convBoundTerm] = new CUpwRoeAdjFlow(nDim, nVarAdjFlow, config);
-          }
-          break;
-
-        case SPACE_UPWIND:
-
-          if (compressible) {
-            /*--- Compressible flow ---*/
-
-            switch (config->GetKindUpwindAdjFlow()) {
-              case UPWIND::ROE:
-                for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                  numerics[iMGlevel][ADJFLOW_SOL][convTerm] = new CUpwRoeAdjFlow(nDim, nVarAdjFlow, config);
-                  numerics[iMGlevel][ADJFLOW_SOL][convBoundTerm] = new CUpwRoeAdjFlow(nDim, nVarAdjFlow, config);
-                }
-                break;
-              default:
-                SU2_MPI::Error("Upwind scheme not implemented.", CURRENT_FUNCTION);
-                break;
-            }
-          }
-          break;
-
-        default:
-          SU2_MPI::Error("Invalid convective scheme for the continuous adjoint Euler / Navier-Stokes equations.",
-                         CURRENT_FUNCTION);
-          break;
-      }
-
-      /*--- Definition of the viscous scheme for each equation and mesh level ---*/
-
-      if (compressible) {
-        /*--- Compressible flow ---*/
-
-        numerics[MESH_0][ADJFLOW_SOL][viscTerm] = new CAvgGradCorrectedAdjFlow(nDim, nVarAdjFlow, config);
-        numerics[MESH_0][ADJFLOW_SOL][viscBoundTerm] = new CAvgGradAdjFlow(nDim, nVarAdjFlow, config);
-
-        for (iMGlevel = 1; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-          numerics[iMGlevel][ADJFLOW_SOL][viscTerm] = new CAvgGradAdjFlow(nDim, nVarAdjFlow, config);
-          numerics[iMGlevel][ADJFLOW_SOL][viscBoundTerm] = new CAvgGradAdjFlow(nDim, nVarAdjFlow, config);
-        }
-      }
-
-      /*--- Definition of the source term integration scheme for each equation and mesh level ---*/
-
-      for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-        /*--- Note that RANS is incompatible with Axisymmetric or Rotational (Fix it!) ---*/
-
-        if (compressible) {
-          if (adjNs) {
-            numerics[iMGlevel][ADJFLOW_SOL][sourceFirstTerm] = new CSourceViscousAdjFlow(nDim, nVarAdjFlow, config);
-
-            if (config->GetRotatingFrame() == YES)
-              numerics[iMGlevel][ADJFLOW_SOL][sourceSecondTerm] =
-                  new CSourceRotatingFrameAdjFlow(nDim, nVarAdjFlow, config);
-            else
-              numerics[iMGlevel][ADJFLOW_SOL][sourceSecondTerm] =
-                  new CSourceConservativeAdjFlow(nDim, nVarAdjFlow, config);
-
-          }
-
-          else {
-            if (config->GetRotatingFrame() == YES)
-              numerics[iMGlevel][ADJFLOW_SOL][sourceFirstTerm] =
-                  new CSourceRotatingFrameAdjFlow(nDim, nVarAdjFlow, config);
-            else if (config->GetAxisymmetric() == YES)
-              numerics[iMGlevel][ADJFLOW_SOL][sourceFirstTerm] =
-                  new CSourceAxisymmetricAdjFlow(nDim, nVarAdjFlow, config);
-            else
-              numerics[iMGlevel][ADJFLOW_SOL][sourceFirstTerm] = new CSourceNothing(nDim, nVarAdjFlow, config);
-
-            numerics[iMGlevel][ADJFLOW_SOL][sourceSecondTerm] = new CSourceNothing(nDim, nVarAdjFlow, config);
-          }
-        }
-      }
-    }
-
-    /*--- Solver definition for the turbulent adjoint problem ---*/
-    if (adjTurb) {
-      if (config->GetKindTurbModel() != TurbModel::SA)
-        SU2_MPI::Error("Only the SA turbulence model can be used with the continuous adjoint solver.",
-                       CURRENT_FUNCTION);
-
-      /*--- Definition of the convective scheme for each equation and mesh level ---*/
-      switch (config->GetKindConvNumSchemeAdjTurb()) {
-        case NO_CONVECTIVE:
-          SU2_MPI::Error("Config file is missing the CONV_NUM_METHOD_ADJTURB option.", CURRENT_FUNCTION);
-          break;
-        case SPACE_UPWIND:
-          for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-            numerics[iMGlevel][ADJTURB_SOL][convTerm] = new CUpwScaAdjTurb(nDim, nVarAdjTurb, config);
-          break;
-        default:
-          SU2_MPI::Error("Convective scheme not implemented (adjoint turbulence).", CURRENT_FUNCTION);
-          break;
-      }
-
-      /*--- Definition of the viscous scheme for each equation and mesh level ---*/
-      for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-        numerics[iMGlevel][ADJTURB_SOL][viscTerm] = new CAvgGradCorrectedAdjTurb(nDim, nVarAdjTurb, config);
-
-      /*--- Definition of the source term integration scheme for each equation and mesh level ---*/
-      for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-        numerics[iMGlevel][ADJTURB_SOL][sourceFirstTerm] = new CSourcePieceWiseAdjTurb(nDim, nVarAdjTurb, config);
-        numerics[iMGlevel][ADJTURB_SOL][sourceSecondTerm] = new CSourceConservativeAdjTurb(nDim, nVarAdjTurb, config);
-      }
-
-      /*--- Definition of the boundary condition method ---*/
-      for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-        numerics[iMGlevel][ADJTURB_SOL][convBoundTerm] = new CUpwLinAdjTurb(nDim, nVarAdjTurb, config);
     }
 
     /*--- Numerics definition for FEM-like problems. ---*/
@@ -3137,20 +2966,14 @@ void CHBDriver::SetHarmonicBalance(unsigned short iInst) {
   unsigned short nVar = solverContainer[ZONE_0][INST_0][MESH_0][FLOW_SOL]->GetnVar();
   unsigned long iPoint;
   bool implicit = (configContainer[ZONE_0]->GetKindTimeIntSchemeFlow() == EULER_IMPLICIT);
-  bool adjoint = (configContainer[ZONE_0]->GetContinuousAdjoint());
-  if (adjoint) {
-    implicit = (configContainer[ZONE_0]->GetKindTimeIntSchemeAdjFlow() == EULER_IMPLICIT);
-  }
 
   unsigned long innerIter = configContainer[ZONE_0]->GetInnerIter();
 
   /*--- Retrieve values from the config file ---*/
   auto* u = new su2double[nVar];
   auto* uOld = new su2double[nVar];
-  auto* psi = new su2double[nVar];
-  auto* psiOld = new su2double[nVar];
   auto* source = new su2double[nVar];
-  su2double deltaU, deltaPsi;
+  su2double deltaU;
 
   /*--- Compute period of oscillation ---*/
   su2double period = configContainer[ZONE_0]->GetHarmonicBalancePeriod();
@@ -3160,7 +2983,7 @@ void CHBDriver::SetHarmonicBalance(unsigned short iInst) {
 
   if (innerIter == 0) ComputeHBOperator();
 
-  /*--- Compute various source terms for explicit direct, implicit direct, and adjoint problems ---*/
+  /*--- Compute the source terms for explicit and implicit problems ---*/
   /*--- Loop over all grid levels ---*/
   for (iMGlevel = 0; iMGlevel <= configContainer[ZONE_0]->GetnMGLevels(); iMGlevel++) {
     /*--- Loop over each node in the volume mesh ---*/
@@ -3173,40 +2996,20 @@ void CHBDriver::SetHarmonicBalance(unsigned short iInst) {
       for (jInst = 0; jInst < nInstHB; jInst++) {
         /*--- Retrieve solution at this node in current zone ---*/
         for (iVar = 0; iVar < nVar; iVar++) {
-          if (!adjoint) {
-            u[iVar] = solverContainer[ZONE_0][jInst][iMGlevel][FLOW_SOL]->GetNodes()->GetSolution(iPoint, iVar);
-            source[iVar] += u[iVar] * d[iInst][jInst];
+          u[iVar] = solverContainer[ZONE_0][jInst][iMGlevel][FLOW_SOL]->GetNodes()->GetSolution(iPoint, iVar);
+          source[iVar] += u[iVar] * d[iInst][jInst];
 
-            if (implicit) {
-              uOld[iVar] = solverContainer[ZONE_0][jInst][iMGlevel][FLOW_SOL]->GetNodes()->GetSolutionOld(iPoint, iVar);
-              deltaU = u[iVar] - uOld[iVar];
-              source[iVar] += deltaU * d[iInst][jInst];
-            }
-
-          }
-
-          else {
-            psi[iVar] = solverContainer[ZONE_0][jInst][iMGlevel][ADJFLOW_SOL]->GetNodes()->GetSolution(iPoint, iVar);
-            source[iVar] += psi[iVar] * d[jInst][iInst];
-
-            if (implicit) {
-              psiOld[iVar] =
-                  solverContainer[ZONE_0][jInst][iMGlevel][ADJFLOW_SOL]->GetNodes()->GetSolutionOld(iPoint, iVar);
-              deltaPsi = psi[iVar] - psiOld[iVar];
-              source[iVar] += deltaPsi * d[jInst][iInst];
-            }
+          if (implicit) {
+            uOld[iVar] = solverContainer[ZONE_0][jInst][iMGlevel][FLOW_SOL]->GetNodes()->GetSolutionOld(iPoint, iVar);
+            deltaU = u[iVar] - uOld[iVar];
+            source[iVar] += deltaU * d[iInst][jInst];
           }
         }
 
         /*--- Store sources for current row ---*/
         for (iVar = 0; iVar < nVar; iVar++) {
-          if (!adjoint) {
-            solverContainer[ZONE_0][iInst][iMGlevel][FLOW_SOL]->GetNodes()->SetHarmonicBalanceSource(iPoint, iVar,
-                                                                                                     source[iVar]);
-          } else {
-            solverContainer[ZONE_0][iInst][iMGlevel][ADJFLOW_SOL]->GetNodes()->SetHarmonicBalanceSource(iPoint, iVar,
-                                                                                                        source[iVar]);
-          }
+          solverContainer[ZONE_0][iInst][iMGlevel][FLOW_SOL]->GetNodes()->SetHarmonicBalanceSource(iPoint, iVar,
+                                                                                                   source[iVar]);
         }
       }
     }
@@ -3244,8 +3047,6 @@ void CHBDriver::SetHarmonicBalance(unsigned short iInst) {
   delete[] source;
   delete[] u;
   delete[] uOld;
-  delete[] psi;
-  delete[] psiOld;
 }
 
 void CHBDriver::StabilizeHarmonicBalance() {
@@ -3254,7 +3055,6 @@ void CHBDriver::StabilizeHarmonicBalance() {
   unsigned short i, j, k, iVar, iInst, jInst, iMGlevel;
   unsigned short nVar = solverContainer[ZONE_0][INST_0][MESH_0][FLOW_SOL]->GetnVar();
   unsigned long iPoint;
-  bool adjoint = (configContainer[ZONE_0]->GetContinuousAdjoint());
 
   /*--- Retrieve values from the config file ---*/
   auto* source = new su2double[nInstHB];
@@ -3382,13 +3182,8 @@ void CHBDriver::StabilizeHarmonicBalance() {
           }
 
           /*--- Store updated source terms for current node ---*/
-          if (!adjoint) {
-            solverContainer[ZONE_0][iInst][iMGlevel][FLOW_SOL]->GetNodes()->SetHarmonicBalanceSource(iPoint, iVar,
-                                                                                                     source[iInst]);
-          } else {
-            solverContainer[ZONE_0][iInst][iMGlevel][ADJFLOW_SOL]->GetNodes()->SetHarmonicBalanceSource(iPoint, iVar,
-                                                                                                        source[iInst]);
-          }
+          solverContainer[ZONE_0][iInst][iMGlevel][FLOW_SOL]->GetNodes()->SetHarmonicBalanceSource(iPoint, iVar,
+                                                                                                   source[iInst]);
         }
       }
     }

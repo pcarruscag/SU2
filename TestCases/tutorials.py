@@ -348,15 +348,6 @@ def main():
     tutorial_design_turb_rae2822.no_restart = True
     test_list.append(tutorial_design_turb_rae2822)
 
-    # Multi Objective Design
-    tutorial_design_multiobj            = TestCase('design_multiobj')
-    tutorial_design_multiobj.cfg_dir    = "../Tutorials/design/Multi_Objective_Shape_Design"
-    tutorial_design_multiobj.cfg_file   = "inv_wedge_ROE_multiobj_combo.cfg"
-    tutorial_design_multiobj.test_iter  = 0
-    tutorial_design_multiobj.test_vals  = [2.657333, -3.020635, 370220.000000, -0.000000]
-    tutorial_design_multiobj.no_restart = True
-    test_list.append(tutorial_design_multiobj)
-
     # custom source: turbulent flamespeed closure (Zimont model) for PSI testcase
     pywrapper_psi = TestCase('psi_adiabatic')
     pywrapper_psi.cfg_dir = "../Tutorials/multiphysics/TFC_python/adiabatic"

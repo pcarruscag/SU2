@@ -491,7 +491,7 @@ void CVolumetricMovement::RigidRotation(CGeometry* geometry, CConfig* config, un
   su2double dtheta, dphi, dpsi, cosTheta, sinTheta;
   su2double cosPhi, sinPhi, cosPsi, sinPsi;
   bool harmonicBalance = (config->GetTimeMarching() == TimeMarching::HARMONIC_BALANCE);
-  bool adjoint = (config->GetContinuousAdjoint() || config->GetDiscreteAdjoint());
+  bool adjoint = config->GetDiscreteAdjoint();
 
   /*--- Problem dimension and physical time step ---*/
   nDim = geometry->GetnDim();
@@ -641,7 +641,7 @@ void CVolumetricMovement::RigidPitching(CGeometry* geometry, CConfig* config, un
   unsigned short nDim = geometry->GetnDim();
   unsigned long iPoint;
   bool harmonicBalance = (config->GetTimeMarching() == TimeMarching::HARMONIC_BALANCE);
-  bool adjoint = (config->GetContinuousAdjoint() || config->GetDiscreteAdjoint());
+  bool adjoint = config->GetDiscreteAdjoint();
 
   /*--- Retrieve values from the config file ---*/
   deltaT = config->GetDeltaUnstTimeND();
@@ -781,7 +781,7 @@ void CVolumetricMovement::RigidPlunging(CGeometry* geometry, CConfig* config, un
   unsigned short iDim, nDim = geometry->GetnDim();
   unsigned long iPoint;
   bool harmonicBalance = (config->GetTimeMarching() == TimeMarching::HARMONIC_BALANCE);
-  bool adjoint = (config->GetContinuousAdjoint() || config->GetDiscreteAdjoint());
+  bool adjoint = config->GetDiscreteAdjoint();
 
   /*--- Retrieve values from the config file ---*/
   deltaT = config->GetDeltaUnstTimeND();
@@ -909,7 +909,7 @@ void CVolumetricMovement::RigidTranslation(CGeometry* geometry, CConfig* config,
   unsigned short iDim, nDim = geometry->GetnDim();
   unsigned long iPoint;
   bool harmonicBalance = (config->GetTimeMarching() == TimeMarching::HARMONIC_BALANCE);
-  bool adjoint = (config->GetContinuousAdjoint() || config->GetDiscreteAdjoint());
+  bool adjoint = config->GetDiscreteAdjoint();
 
   /*--- Retrieve values from the config file ---*/
   deltaT = config->GetDeltaUnstTimeND();

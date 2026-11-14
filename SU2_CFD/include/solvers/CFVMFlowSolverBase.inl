@@ -580,15 +580,13 @@ void CFVMFlowSolverBase<V, R>::CompleteImplicitIteration(CGeometry* geometry, CS
 
   /*--- Update solution with under-relaxation and communicate it. ---*/
 
-  if (!config->GetContinuousAdjoint()) {
-    SU2_OMP_FOR_STAT(omp_chunk_size)
-    for (unsigned long iPoint = 0; iPoint < nPointDomain; iPoint++) {
-      for (unsigned short iVar = 0; iVar < nVar; iVar++) {
-        nodes->AddSolution(iPoint, iVar, nodes->GetUnderRelaxation(iPoint) * linSysSol(iPoint, iVar));
-      }
+  SU2_OMP_FOR_STAT(omp_chunk_size)
+  for (unsigned long iPoint = 0; iPoint < nPointDomain; iPoint++) {
+    for (unsigned short iVar = 0; iVar < nVar; iVar++) {
+      nodes->AddSolution(iPoint, iVar, nodes->GetUnderRelaxation(iPoint) * linSysSol(iPoint, iVar));
     }
-    END_SU2_OMP_FOR
   }
+  END_SU2_OMP_FOR
 
   for (unsigned short iPeriodic = 1; iPeriodic <= config->GetnMarkerPeriodic() / 2; iPeriodic++) {
     InitiatePeriodicComms(geometry, config, iPeriodic, PERIODIC_IMPLICIT);
@@ -1544,9 +1542,7 @@ void CFVMFlowSolverBase<V, R>::EdgeFluxResidual(const CGeometry* geometry, const
     InstantiateEdgeNumerics(solvers, config);
 
     /*--- The SIMD numerics do not use gradients of density and enthalpy. ---*/
-    if (!config->GetContinuousAdjoint()) {
-      SU2_OMP_SAFE_GLOBAL_ACCESS(nPrimVarGrad = std::min<unsigned short>(nDim + 2, nPrimVarGrad);)
-    }
+    SU2_OMP_SAFE_GLOBAL_ACCESS(nPrimVarGrad = std::min<unsigned short>(nDim + 2, nPrimVarGrad);)
   }
 
   /*--- Non-physical counter. ---*/

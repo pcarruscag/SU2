@@ -48,9 +48,6 @@ MassDiffusivity      massDiffusivityModel      fluid/CFluidModel.hpp
 # Numerics: members of derived classes that would hide members of CNumerics, or each other.
 # CUpwRoe_AdjFlow::area hides CNumerics::Area -> area, but CUpwRoe_AdjFlow never uses the latter.
 accept area CUpwRoe_AdjFlow
-Q_l      projVelL         continuous_adjoint/adj_convection.hpp
-Q_r      projVelR         continuous_adjoint/adj_convection.hpp
-Sigma    sigmaAdj         continuous_adjoint/adj_sources.hpp
 Delta    entropyFixCoeff  convection/roe.hpp
 psi_i    psiConvI         convection/ausm_slau.hpp
 psi_j    psiConvJ         convection/ausm_slau.hpp

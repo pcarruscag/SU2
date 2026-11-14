@@ -1448,14 +1448,6 @@ class CSolver {
 
   /*!
    * \brief A virtual member.
-   * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] config - Definition of the particular problem.
-   */
-  inline virtual void SetForceProjVector(CGeometry* geometry, CSolver** solverContainer, CConfig* config) {}
-
-  /*!
-   * \brief A virtual member.
    * \param[in] totalCD - Value of the total drag coefficient.
    */
   inline virtual void SetTotalCD(su2double totalCD) {}
@@ -1477,36 +1469,6 @@ class CSolver {
    * \param[in] totalCQ - Value of the total torque coefficient.
    */
   inline virtual void SetTotalCQ(su2double totalCQ) {}
-
-  /*!
-   * \brief A virtual member.
-   * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numerics - Description of the numerical method.
-   * \param[in] config - Definition of the particular problem.
-   */
-  inline virtual void InviscidSensitivity(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics,
-                                          CConfig* config) {}
-
-  /*!
-   * \brief A virtual member.
-   * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numerics - Description of the numerical method.
-   * \param[in] config - Definition of the particular problem.
-   */
-  inline virtual void SmoothSensitivity(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics,
-                                        CConfig* config) {}
-
-  /*!
-   * \brief A virtual member.
-   * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numerics - Description of the numerical method.
-   * \param[in] config - Definition of the particular problem.
-   */
-  inline virtual void ViscousSensitivity(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics,
-                                         CConfig* config) {}
 
   /*!
    * \author H. Kline

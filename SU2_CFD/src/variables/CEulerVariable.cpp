@@ -29,7 +29,6 @@
 #include "../../include/fluid/CFluidModel.hpp"
 
 unsigned long EulerNPrimVarGrad(const CConfig* config, unsigned long ndim) {
-  if (config->GetContinuousAdjoint()) return ndim + 4;
   if (config->GetKindConvNumSchemeFlow() == SPACE_CENTERED) return ndim + 1;
 
   const bool idealGas = config->GetKindFluidModel() == STANDARD_AIR || config->GetKindFluidModel() == IDEAL_GAS;
