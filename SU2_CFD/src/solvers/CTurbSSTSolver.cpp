@@ -863,32 +863,17 @@ void CTurbSSTSolver::ComputeUnderRelaxationFactor(CSolver** solverContainer, con
 }
 
 void CTurbSSTSolver::InstantiateNumerics(const CGeometry*, CConfig* config, unsigned short) {
-  /*--- The interior and the boundaries use the edge kernel of the solver, only the scheme is checked. ---*/
-  switch (config->GetKindConvNumSchemeTurb()) {
-    case NO_CONVECTIVE:
-      SU2_MPI::Error("Config file is missing the CONV_NUM_METHOD_TURB option.", CURRENT_FUNCTION);
-      break;
-    case SPACE_UPWIND:
-      break;
-    default:
-      SU2_MPI::Error("Invalid convective scheme for the turbulence equations.", CURRENT_FUNCTION);
-      break;
-  }
+  CheckConvectiveScheme(config, "turbulence");
 
   /*--- Definition of the source terms, with the constants of the model and the free stream values of the
    * turbulent kinetic energy and of the dissipation rate. ---*/
   const su2double kineInf = GetTkeInf(), omegaInf = GetOmegaInf();
 
-  if (config->GetKindRegime() == EnumRegime::INCOMPRESSIBLE) {
-    numericsContainer.Set(SOURCE_FIRST_TERM, [&]() {
-      return new CSourcePieceWiseTurbSST<CIncEulerVariable::CIndices<unsigned short>>(nDim, nVar, constants, kineInf,
-                                                                                      omegaInf, config);
+  numericsContainer.Set(SOURCE_FIRST_TERM, [&]() {
+    return FlowIndicesFactory(config, [&](auto tag) {
+      using Indices = typename decltype(tag)::Indices;
+      return new CSourcePieceWiseTurbSST<Indices>(nDim, nVar, constants, kineInf, omegaInf, config);
     });
-  } else {
-    numericsContainer.Set(SOURCE_FIRST_TERM, [&]() {
-      return new CSourcePieceWiseTurbSST<CEulerVariable::CIndices<unsigned short>>(nDim, nVar, constants, kineInf,
-                                                                                   omegaInf, config);
-    });
-  }
+  });
   numericsContainer.Set(SOURCE_SECOND_TERM, [&]() { return new CSourceNothing(nDim, nVar, config); });
 }

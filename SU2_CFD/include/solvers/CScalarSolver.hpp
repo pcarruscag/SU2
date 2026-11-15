@@ -386,6 +386,29 @@ class CScalarSolver : public CSolver {
     }
   }
 
+  /*!
+   * \brief Carries the indices of the flow variables to the factory of FlowIndicesFactory.
+   */
+  template <class T>
+  struct FlowIndicesTag {
+    using Indices = T;
+  };
+
+  /*!
+   * \brief Calls a factory of numerics templated on the indices of the flow variables, with the indices of the flow
+   *        solver of the problem (compressible or incompressible), as DispatchScheme does for the edge kernels.
+   * \param[in] config - Definition of the particular problem.
+   * \param[in] factory - Generic callable, called with a FlowIndicesTag whose member type Indices are the indices.
+   * \return The numerics object that the factory creates.
+   */
+  template <class Factory>
+  static CNumerics* FlowIndicesFactory(const CConfig* config, const Factory& factory) {
+    if (config->GetKindRegime() == EnumRegime::INCOMPRESSIBLE) {
+      return factory(FlowIndicesTag<CIncEulerVariable::CIndices<unsigned short>>());
+    }
+    return factory(FlowIndicesTag<CEulerVariable::CIndices<unsigned short>>());
+  }
+
  private:
   template <template <class, class, int, size_t> class Model, class Indices, size_t... nVarList, class F>
   void DispatchDim(F&& f) {

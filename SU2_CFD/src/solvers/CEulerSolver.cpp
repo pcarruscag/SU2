@@ -35,10 +35,7 @@
 #include "../../include/fluid/CDataDrivenFluid.hpp"
 #include "../../include/fluid/CCoolProp.hpp"
 #include "../../include/numerics_simd/CNumericsSIMD.hpp"
-#include "../../include/numerics/flow/convection/roe.hpp"
-#include "../../include/numerics/flow/convection/fvs.hpp"
-#include "../../include/numerics/flow/convection/hllc.hpp"
-#include "../../include/numerics/flow/convection/ausm_slau.hpp"
+#include "../../include/numerics/flow/convection/upwind_factory.hpp"
 #include "../../include/numerics/flow/flow_diffusion.hpp"
 #include "../../include/numerics/flow/flow_sources.hpp"
 #include "../../include/limiters/CLimiterDetails.hpp"
@@ -373,12 +370,6 @@ void CEulerSolver::InstantiateNumerics(const CGeometry*, CConfig* config, unsign
   const bool idealGas = (config->GetKindFluidModel() == STANDARD_AIR) || (config->GetKindFluidModel() == IDEAL_GAS);
   const bool roeLowDissipation = (config->GetKindRoeLowDiss() != NO_ROELOWDISS);
 
-  /*--- The same scheme for the edges and the boundaries. ---*/
-  auto setConvective = [&](const auto& factory) {
-    numericsContainer.Set(CONV_TERM, factory);
-    numericsContainer.Set(CONV_BOUND_TERM, factory);
-  };
-
   /*--- Definition of the convective scheme. ---*/
   switch (config->GetKindConvNumSchemeFlow()) {
     case NO_CONVECTIVE:
@@ -390,57 +381,19 @@ void CEulerSolver::InstantiateNumerics(const CGeometry*, CConfig* config, unsign
       numericsContainer.Set(CONV_BOUND_TERM, [&]() { return new CUpwRoeFlow(nDim, nVar, config, false); });
       break;
 
-    case SPACE_UPWIND:
-      switch (config->GetKindUpwindFlow()) {
-        case UPWIND::ROE:
-          if (idealGas) {
-            numericsContainer.Set(CONV_TERM, [&]() { return new CUpwRoeFlow(nDim, nVar, config, roeLowDissipation); });
-            numericsContainer.Set(CONV_BOUND_TERM, [&]() { return new CUpwRoeFlow(nDim, nVar, config, false); });
-          } else {
-            setConvective([&]() { return new CUpwGeneralRoeFlow(nDim, nVar, config); });
-          }
-          break;
-        case UPWIND::AUSM:
-          setConvective([&]() { return new CUpwAUSMFlow(nDim, nVar, config); });
-          break;
-        case UPWIND::AUSMPLUSUP:
-          setConvective([&]() { return new CUpwAUSMPLUSUPFlow(nDim, nVar, config); });
-          break;
-        case UPWIND::AUSMPLUSUP2:
-          setConvective([&]() { return new CUpwAUSMPLUSUP2Flow(nDim, nVar, config); });
-          break;
-        case UPWIND::TURKEL:
-          setConvective([&]() { return new CUpwTurkelFlow(nDim, nVar, config); });
-          break;
-        case UPWIND::L2ROE:
-          setConvective([&]() { return new CUpwL2RoeFlow(nDim, nVar, config); });
-          break;
-        case UPWIND::LMROE:
-          setConvective([&]() { return new CUpwLMRoeFlow(nDim, nVar, config); });
-          break;
-        case UPWIND::SLAU:
-          numericsContainer.Set(CONV_TERM, [&]() { return new CUpwSLAUFlow(nDim, nVar, config, roeLowDissipation); });
-          numericsContainer.Set(CONV_BOUND_TERM, [&]() { return new CUpwSLAUFlow(nDim, nVar, config, false); });
-          break;
-        case UPWIND::SLAU2:
-          numericsContainer.Set(CONV_TERM, [&]() { return new CUpwSLAU2Flow(nDim, nVar, config, roeLowDissipation); });
-          numericsContainer.Set(CONV_BOUND_TERM, [&]() { return new CUpwSLAU2Flow(nDim, nVar, config, false); });
-          break;
-        case UPWIND::HLLC:
-          if (idealGas) {
-            setConvective([&]() { return new CUpwHLLCFlow(nDim, nVar, config); });
-          } else {
-            setConvective([&]() { return new CUpwGeneralHLLCFlow(nDim, nVar, config); });
-          }
-          break;
-        case UPWIND::MSW:
-          setConvective([&]() { return new CUpwMSWFlow(nDim, nVar, config); });
-          break;
-        default:
-          SU2_MPI::Error("Invalid upwind scheme or not implemented.", CURRENT_FUNCTION);
-          break;
+    case SPACE_UPWIND: {
+      /*--- The boundaries use the same scheme without low dissipation. ---*/
+      const auto scheme = config->GetKindUpwindFlow();
+      numericsContainer.Set(CONV_TERM, [&]() {
+        return CreateUpwindFlowNumerics(scheme, nDim, nVar, idealGas, roeLowDissipation, config);
+      });
+      numericsContainer.Set(CONV_BOUND_TERM,
+                            [&]() { return CreateUpwindFlowNumerics(scheme, nDim, nVar, idealGas, false, config); });
+      if (numericsContainer.Get(CONV_TERM, 0) == nullptr) {
+        SU2_MPI::Error("Invalid upwind scheme or not implemented.", CURRENT_FUNCTION);
       }
       break;
+    }
 
     default:
       SU2_MPI::Error("Invalid convective scheme for the Euler / Navier-Stokes equations.", CURRENT_FUNCTION);

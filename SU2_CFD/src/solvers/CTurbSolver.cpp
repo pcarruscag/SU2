@@ -33,6 +33,19 @@
 /*--- Explicit instantiation of the parent class of CTurbSolver. ---*/
 template class CScalarSolver<CTurbVariable>;
 
+void CTurbSolver::CheckConvectiveScheme(const CConfig* config, const string& equations) {
+  switch (config->GetKindConvNumSchemeTurb()) {
+    case NO_CONVECTIVE:
+      SU2_MPI::Error("Config file is missing the CONV_NUM_METHOD_TURB option.", CURRENT_FUNCTION);
+      break;
+    case SPACE_UPWIND:
+      break;
+    default:
+      SU2_MPI::Error("Invalid convective scheme for the " + equations + " equations.", CURRENT_FUNCTION);
+      break;
+  }
+}
+
 CTurbSolver::CTurbSolver(CGeometry* geometry, CConfig* config, const CSolver* flowSolver, bool valConservative)
     : CScalarSolver<CTurbVariable>(geometry, config, flowSolver, valConservative, config->GetBoundedTurb()) {
   SU2_ZONE_SCOPED

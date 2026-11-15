@@ -306,8 +306,7 @@ void CIncEulerSolver::InstantiateNumerics(const CGeometry*, CConfig* config, uns
               "incompressible flows.",
               CURRENT_FUNCTION);
         }
-        numericsContainer.Set(CONV_TERM, [&]() { return new CUpwFDSIncFlow(nDim, nVar, config); });
-        numericsContainer.Set(CONV_BOUND_TERM, [&]() { return new CUpwFDSIncFlow(nDim, nVar, config); });
+        numericsContainer.Set({CONV_TERM, CONV_BOUND_TERM}, [&]() { return new CUpwFDSIncFlow(nDim, nVar, config); });
       } else {
         /*--- Use the pressure-based method. ---*/
         if (config->GetKindUpwindFlow() != UPWIND::UDS) {
@@ -316,8 +315,8 @@ void CIncEulerSolver::InstantiateNumerics(const CGeometry*, CConfig* config, uns
               "incompressible flows.",
               CURRENT_FUNCTION);
         }
-        numericsContainer.Set(CONV_TERM, [&]() { return new CPBConvectionUpwind(nDim, nVar, config); });
-        numericsContainer.Set(CONV_BOUND_TERM, [&]() { return new CPBConvectionUpwind(nDim, nVar, config); });
+        numericsContainer.Set({CONV_TERM, CONV_BOUND_TERM},
+                              [&]() { return new CPBConvectionUpwind(nDim, nVar, config); });
       }
       break;
 

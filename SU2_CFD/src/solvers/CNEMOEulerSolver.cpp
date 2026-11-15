@@ -240,12 +240,6 @@ CNEMOEulerSolver::~CNEMOEulerSolver() {
 }
 
 void CNEMOEulerSolver::InstantiateNumerics(const CGeometry*, CConfig* config, unsigned short iMesh) {
-  /*--- The same scheme for the edges and the boundaries. ---*/
-  auto setConvective = [&](const auto& factory) {
-    numericsContainer.Set(CONV_TERM, factory);
-    numericsContainer.Set(CONV_BOUND_TERM, factory);
-  };
-
   /*--- Definition of the convective scheme. ---*/
   switch (config->GetKindConvNumSchemeFlow()) {
     case NO_CONVECTIVE:
@@ -263,21 +257,27 @@ void CNEMOEulerSolver::InstantiateNumerics(const CGeometry*, CConfig* config, un
       break;
 
     case SPACE_UPWIND:
+      /*--- The same scheme for the edges and the boundaries. ---*/
       switch (config->GetKindUpwindFlow()) {
         case UPWIND::ROE:
-          setConvective([&]() { return new CUpwRoeNEMO(nDim, nVar, nPrimVar, nPrimVarGrad, config); });
+          numericsContainer.Set({CONV_TERM, CONV_BOUND_TERM},
+                                [&]() { return new CUpwRoeNEMO(nDim, nVar, nPrimVar, nPrimVarGrad, config); });
           break;
         case UPWIND::AUSM:
-          setConvective([&]() { return new CUpwAUSMNEMO(nDim, nVar, nPrimVar, nPrimVarGrad, config); });
+          numericsContainer.Set({CONV_TERM, CONV_BOUND_TERM},
+                                [&]() { return new CUpwAUSMNEMO(nDim, nVar, nPrimVar, nPrimVarGrad, config); });
           break;
         case UPWIND::AUSMPLUSUP2:
-          setConvective([&]() { return new CUpwAUSMPLUSUP2NEMO(nDim, nVar, nPrimVar, nPrimVarGrad, config); });
+          numericsContainer.Set({CONV_TERM, CONV_BOUND_TERM},
+                                [&]() { return new CUpwAUSMPLUSUP2NEMO(nDim, nVar, nPrimVar, nPrimVarGrad, config); });
           break;
         case UPWIND::AUSMPLUSM:
-          setConvective([&]() { return new CUpwAUSMPLUSMNEMO(nDim, nVar, nPrimVar, nPrimVarGrad, config); });
+          numericsContainer.Set({CONV_TERM, CONV_BOUND_TERM},
+                                [&]() { return new CUpwAUSMPLUSMNEMO(nDim, nVar, nPrimVar, nPrimVarGrad, config); });
           break;
         case UPWIND::MSW:
-          setConvective([&]() { return new CUpwMSWNEMO(nDim, nVar, nPrimVar, nPrimVarGrad, config); });
+          numericsContainer.Set({CONV_TERM, CONV_BOUND_TERM},
+                                [&]() { return new CUpwMSWNEMO(nDim, nVar, nPrimVar, nPrimVarGrad, config); });
           break;
         default:
           SU2_MPI::Error("Invalid upwind scheme or not implemented.", CURRENT_FUNCTION);

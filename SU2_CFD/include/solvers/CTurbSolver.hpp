@@ -41,6 +41,14 @@ class CTurbSolver : public CScalarSolver<CTurbVariable> {
  protected:
   vector<su2activematrix> inletTurbVars; /*!< \brief Turbulence variables at inlet profiles */
 
+  /*!
+   * \brief Checks the convective scheme of the turbulence (or transition) equations, the interior and the boundaries
+   *        use the edge kernel of the solver.
+   * \param[in] config - Definition of the particular problem.
+   * \param[in] equations - Name of the equations, for the error message.
+   */
+  static void CheckConvectiveScheme(const CConfig* config, const string& equations);
+
  public:
   /*!
    * \brief Constructor of the class.

@@ -742,7 +742,6 @@ void CSpeciesSolver::InstantiateNumerics(const CGeometry*, CConfig* config, unsi
   }
 
   /*--- Definition of the source terms. ---*/
-  const bool incompressible = (config->GetKindRegime() == EnumRegime::INCOMPRESSIBLE);
   if (config->GetNEMOProblem() || config->GetKindRegime() == EnumRegime::NO_FLOW) {
     SU2_MPI::Error("Species transport only available for standard compressible and incompressible flow.",
                    CURRENT_FUNCTION);
@@ -750,9 +749,9 @@ void CSpeciesSolver::InstantiateNumerics(const CGeometry*, CConfig* config, unsi
 
   numericsContainer.Set(SOURCE_FIRST_TERM, [&]() -> CNumerics* {
     if (config->GetAxisymmetric() != YES) return new CSourceNothing(nDim, nVar, config);
-    if (incompressible)
-      return new CSourceAxisymmetricSpecies<CIncEulerVariable::CIndices<unsigned short>>(nDim, nVar, config);
-    return new CSourceAxisymmetricSpecies<CEulerVariable::CIndices<unsigned short>>(nDim, nVar, config);
+    return FlowIndicesFactory(config, [&](auto tag) {
+      return new CSourceAxisymmetricSpecies<typename decltype(tag)::Indices>(nDim, nVar, config);
+    });
   });
   numericsContainer.Set(SOURCE_SECOND_TERM, [&]() -> CNumerics* {
     if (config->GetCanteraCombustion()) return new CSourceCombustionSpecies(nDim, nVar, config);

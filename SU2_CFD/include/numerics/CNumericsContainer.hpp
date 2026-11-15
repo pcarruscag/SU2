@@ -27,6 +27,7 @@
 #pragma once
 
 #include <cassert>
+#include <initializer_list>
 #include <memory>
 #include <vector>
 
@@ -56,6 +57,16 @@ class CNumericsContainer {
     for (int thread = 0; thread < omp_get_max_threads(); ++thread) {
       objects[term + thread * MAX_TERMS].reset(factory());
     }
+  }
+
+  /*!
+   * \brief Creates the objects of several terms with the same factory (separate objects for each term).
+   * \param[in] terms - Positions of the terms.
+   * \param[in] factory - Function returning a new object (it is called once per thread and term).
+   */
+  template <class Factory>
+  void Set(std::initializer_list<unsigned short> terms, const Factory& factory) {
+    for (const auto term : terms) Set(term, factory);
   }
 
   /*!
