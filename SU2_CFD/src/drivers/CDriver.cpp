@@ -52,23 +52,7 @@
 #include "../../include/variables/CEulerVariable.hpp"
 #include "../../include/variables/CIncEulerVariable.hpp"
 
-#include "../../include/numerics/template.hpp"
 #include "../../include/numerics/radiation.hpp"
-#include "../../include/numerics/flow/convection/roe.hpp"
-#include "../../include/numerics/flow/convection/fds.hpp"
-#include "../../include/numerics/flow/convection/fvs.hpp"
-#include "../../include/numerics/flow/convection/hllc.hpp"
-#include "../../include/numerics/flow/convection/ausm_slau.hpp"
-#include "../../include/numerics/flow/convection/centered.hpp"
-#include "../../include/numerics/flow/convection/pressure_based.hpp"
-#include "../../include/numerics/flow/flow_diffusion.hpp"
-#include "../../include/numerics/flow/flow_sources.hpp"
-#include "../../include/numerics/NEMO/convection/roe.hpp"
-#include "../../include/numerics/NEMO/convection/lax.hpp"
-#include "../../include/numerics/NEMO/convection/ausm_slau.hpp"
-#include "../../include/numerics/NEMO/convection/msw.hpp"
-#include "../../include/numerics/NEMO/NEMO_diffusion.hpp"
-#include "../../include/numerics/NEMO/NEMO_sources.hpp"
 #include "../../include/numerics/scalar/scalar_sources.hpp"
 #include "../../include/numerics/turbulent/turb_sources.hpp"
 #include "../../include/numerics/turbulent/transition/trans_sources.hpp"
@@ -1381,94 +1365,42 @@ void CDriver::InitializeNumerics(CConfig* config, CGeometry** geometry, CSolver*
          << "------------------- Numerics Preprocessing ( Zone " << config->GetiZone() << " ) -------------------"
          << endl;
 
-  unsigned short iMGlevel, iSol, nVarTemplate = 0, nVarFlow = 0, nVarNEMO = 0, nPrimVarNEMO = 0, nPrimVarGradNEMO = 0,
-                                 nVarTrans = 0, nVarTurb = 0, nVarSpecies = 0, nVarFEM = 0, nVarRad = 0;
+  unsigned short iMGlevel, iSol, nVarTrans = 0, nVarTurb = 0, nVarSpecies = 0, nVarFEM = 0, nVarRad = 0;
 
   numerics = new CNumerics***[config->GetnMGLevels() + 1]();
 
-  bool compressible = false;
-  bool incompressible = false;
-  bool idealGas = (config->GetKindFluidModel() == STANDARD_AIR) || (config->GetKindFluidModel() == IDEAL_GAS);
-  bool pressureBased = (config->GetKindIncompSystem() == IncompSystem::PRESSURE_BASED);
-  bool roeLowDissipation = (config->GetKindRoeLowDiss() != NO_ROELOWDISS);
-
-  /*--- Initialize some useful booleans ---*/
-  bool euler, ns, nemoEuler, nemoNs, turbulent, femEuler, femNs;
-  bool fem, heat, transition, templateSolver;
-
-  euler = ns = nemoEuler = nemoNs = turbulent = femEuler = femNs = false;
-  fem = heat = transition = templateSolver = false;
-  bool species = false;
+  /*--- Initialize some useful booleans (the flow solvers create their own numerics). ---*/
+  bool compressible = false, incompressible = false, turbulent = false, transition = false, species = false;
+  bool fem = false, heat = false;
 
   /*--- Assign booleans ---*/
   switch (config->GetKindSolver()) {
-    case MainSolver::TEMPLATE_SOLVER:
-      templateSolver = true;
-      break;
-
-    case MainSolver::EULER:
-    case MainSolver::DISC_ADJ_EULER:
-      euler = compressible = true;
-      break;
-
     case MainSolver::NAVIER_STOKES:
     case MainSolver::DISC_ADJ_NAVIER_STOKES:
-      ns = compressible = true;
+      compressible = true;
       species = (config->GetKindSpeciesModel() != SpeciesModel::NONE);
-      break;
-
-    case MainSolver::NEMO_EULER:
-      nemoEuler = compressible = true;
-      break;
-
-    case MainSolver::NEMO_NAVIER_STOKES:
-      nemoNs = compressible = true;
       break;
 
     case MainSolver::RANS:
     case MainSolver::DISC_ADJ_RANS:
-      ns = compressible = turbulent = true;
+      compressible = turbulent = true;
       transition = (config->GetKindTransModel() == TurbTransModel::LM);
       species = config->GetKindSpeciesModel() != SpeciesModel::NONE;
       break;
 
-    case MainSolver::INC_EULER:
-    case MainSolver::DISC_ADJ_INC_EULER:
-      euler = incompressible = true;
-      break;
-
     case MainSolver::INC_NAVIER_STOKES:
     case MainSolver::DISC_ADJ_INC_NAVIER_STOKES:
-      ns = incompressible = true;
+      incompressible = true;
       heat = config->GetWeaklyCoupledHeat();
       species = (config->GetKindSpeciesModel() != SpeciesModel::NONE);
       break;
 
     case MainSolver::INC_RANS:
     case MainSolver::DISC_ADJ_INC_RANS:
-      ns = incompressible = turbulent = true;
+      incompressible = turbulent = true;
       heat = config->GetWeaklyCoupledHeat();
       transition = (config->GetKindTransModel() == TurbTransModel::LM);
       species = (config->GetKindSpeciesModel() != SpeciesModel::NONE);
-      break;
-
-    case MainSolver::FEM_EULER:
-    case MainSolver::DISC_ADJ_FEM_EULER:
-      femEuler = compressible = true;
-      break;
-
-    case MainSolver::FEM_NAVIER_STOKES:
-    case MainSolver::DISC_ADJ_FEM_NS:
-      femNs = compressible = true;
-      break;
-
-    case MainSolver::FEM_RANS:
-    case MainSolver::DISC_ADJ_FEM_RANS:
-      femNs = compressible = true;
-      break;
-
-    case MainSolver::FEM_LES:
-      femNs = compressible = true;
       break;
 
     case MainSolver::HEAT_EQUATION:
@@ -1486,31 +1418,15 @@ void CDriver::InitializeNumerics(CConfig* config, CGeometry** geometry, CSolver*
       break;
   }
 
-  /*--- Number of variables for the template ---*/
+  /*--- Number of variables ---*/
 
-  if (templateSolver) nVarFlow = solver[MESH_0][FLOW_SOL]->GetnVar();
-
-  /*--- Number of variables for direct problem ---*/
-
-  if (euler) nVarFlow = solver[MESH_0][FLOW_SOL]->GetnVar();
-  if (ns) nVarFlow = solver[MESH_0][FLOW_SOL]->GetnVar();
-  if (nemoEuler) nVarNEMO = solver[MESH_0][FLOW_SOL]->GetnVar();
-  if (nemoNs) nVarNEMO = solver[MESH_0][FLOW_SOL]->GetnVar();
   if (turbulent) nVarTurb = solver[MESH_0][TURB_SOL]->GetnVar();
   if (transition) nVarTrans = solver[MESH_0][TRANS_SOL]->GetnVar();
   if (species) nVarSpecies = solver[MESH_0][SPECIES_SOL]->GetnVar();
 
-  if (femEuler) nVarFlow = solver[MESH_0][FLOW_SOL]->GetnVar();
-  if (femNs) nVarFlow = solver[MESH_0][FLOW_SOL]->GetnVar();
-
   if (fem) nVarFEM = solver[MESH_0][FEA_SOL]->GetnVar();
 
   if (config->AddRadiation()) nVarRad = solver[MESH_0][RAD_SOL]->GetnVar();
-
-  /*--- Additional Variables required for NEMO solver ---*/
-
-  if (nemoEuler || nemoNs) nPrimVarNEMO = solver[MESH_0][FLOW_SOL]->GetnPrimVar();
-  if (nemoEuler || nemoNs) nPrimVarGradNEMO = solver[MESH_0][FLOW_SOL]->GetnPrimVarGrad();
 
   /*--- Definition of the Class for the numerical method:
     numerics_container[INSTANCE_LEVEL][MESH_LEVEL][EQUATION][EQ_TERM] ---*/
@@ -1526,482 +1442,7 @@ void CDriver::InitializeNumerics(CConfig* config, CGeometry** geometry, CSolver*
   for (int thread = 0; thread < omp_get_max_threads(); ++thread) {
     const int offset = thread * MAX_TERMS;
 
-    const int convTerm = CONV_TERM + offset;
-    const int viscTerm = VISC_TERM + offset;
-
-    const int sourceFirstTerm = SOURCE_FIRST_TERM + offset;
-    const int sourceSecondTerm = SOURCE_SECOND_TERM + offset;
-
-    const int convBoundTerm = CONV_BOUND_TERM + offset;
-    const int viscBoundTerm = VISC_BOUND_TERM + offset;
-
     const int feaTerm = FEA_TERM + offset;
-
-    /*--- Solver definition for the template problem ---*/
-    if (templateSolver) {
-      /*--- Definition of the convective scheme for each equation and mesh level ---*/
-      switch (config->GetKindConvNumSchemeTemplate()) {
-        case SPACE_CENTERED:
-        case SPACE_UPWIND:
-          for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-            numerics[iMGlevel][TEMPLATE_SOL][convTerm] = new CConvectiveTemplate(nDim, nVarTemplate, config);
-          break;
-        default:
-          SU2_MPI::Error("Convective scheme not implemented (template_solver).", CURRENT_FUNCTION);
-          break;
-      }
-
-      /*--- Definition of the viscous scheme for each equation and mesh level ---*/
-      for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-        numerics[iMGlevel][TEMPLATE_SOL][viscTerm] = new CViscousTemplate(nDim, nVarTemplate, config);
-
-      /*--- Definition of the source term integration scheme for each equation and mesh level ---*/
-      for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-        numerics[iMGlevel][TEMPLATE_SOL][sourceFirstTerm] = new CSourceTemplate(nDim, nVarTemplate, config);
-
-      /*--- Definition of the boundary condition method ---*/
-      for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-        numerics[iMGlevel][TEMPLATE_SOL][convBoundTerm] = new CConvectiveTemplate(nDim, nVarTemplate, config);
-      }
-    }
-
-    /*--- Solver definition for the Potential, Euler, Navier-Stokes problems ---*/
-    if ((euler) || (ns)) {
-      /*--- Definition of the convective scheme for each equation and mesh level ---*/
-      switch (config->GetKindConvNumSchemeFlow()) {
-        case NO_CONVECTIVE:
-          SU2_MPI::Error("Config file is missing the CONV_NUM_METHOD_FLOW option.", CURRENT_FUNCTION);
-          break;
-
-        case SPACE_CENTERED:
-          if (compressible) {
-            /*--- "conv_term" is not instantiated as all compressible centered schemes are vectorized. ---*/
-
-            /*--- Definition of the boundary condition method ---*/
-            for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-              numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwRoeFlow(nDim, nVarFlow, config, false);
-          }
-          if (incompressible) {
-            if (!pressureBased) {
-              /*--- Incompressible flow, use preconditioning method ---*/
-              switch (config->GetKindCenteredFlow()) {
-                case CENTERED::LAX:
-                  numerics[MESH_0][FLOW_SOL][convTerm] = new CCentLaxIncFlow(nDim, nVarFlow, config);
-                  break;
-                case CENTERED::LD2:
-                case CENTERED::JST:
-                  numerics[MESH_0][FLOW_SOL][convTerm] = new CCentJSTIncFlow(nDim, nVarFlow, config);
-                  break;
-                default:
-                  SU2_MPI::Error(
-                      "Invalid centered scheme or not implemented.\n Currently, only JST and LAX-FRIEDRICH are "
-                      "available for density based incompressible flows.",
-                      CURRENT_FUNCTION);
-                  break;
-              }
-              for (iMGlevel = 1; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-                numerics[iMGlevel][FLOW_SOL][convTerm] = new CCentLaxIncFlow(nDim, nVarFlow, config);
-              /*--- Definition of the boundary condition method ---*/
-              for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-                numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwFDSIncFlow(nDim, nVarFlow, config);
-
-            } else {
-              /*--- Incompressible flow, use pressure-based method ---*/
-              switch (config->GetKindCenteredFlow()) {
-                case CENTERED::CDS:
-                  numerics[MESH_0][FLOW_SOL][convTerm] = new CPBConvectionCentral(nDim, nVarFlow, config);
-                  break;
-                default:
-                  SU2_MPI::Error(
-                      "Invalid centered scheme or not implemented.\n Currently, only CDS is available for pressure "
-                      "based incompressible flows.",
-                      CURRENT_FUNCTION);
-              }
-              for (iMGlevel = 1; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-                numerics[iMGlevel][FLOW_SOL][convTerm] = new CPBConvectionCentral(nDim, nVarFlow, config);
-              /*--- Definition of the boundary condition method ---*/
-              for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-                numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CPBConvectionUpwind(nDim, nVarFlow, config);
-            }
-          }
-          break;
-        case SPACE_UPWIND:
-          if (compressible) {
-            /*--- Compressible flow ---*/
-            switch (config->GetKindUpwindFlow()) {
-              case UPWIND::ROE:
-                if (idealGas) {
-                  for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                    numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwRoeFlow(nDim, nVarFlow, config, roeLowDissipation);
-                    numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwRoeFlow(nDim, nVarFlow, config, false);
-                  }
-                } else {
-                  for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                    numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwGeneralRoeFlow(nDim, nVarFlow, config);
-                    numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwGeneralRoeFlow(nDim, nVarFlow, config);
-                  }
-                }
-                break;
-
-              case UPWIND::AUSM:
-                for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                  numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwAUSMFlow(nDim, nVarFlow, config);
-                  numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwAUSMFlow(nDim, nVarFlow, config);
-                }
-                break;
-
-              case UPWIND::AUSMPLUSUP:
-                for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                  numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwAUSMPLUSUPFlow(nDim, nVarFlow, config);
-                  numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwAUSMPLUSUPFlow(nDim, nVarFlow, config);
-                }
-                break;
-
-              case UPWIND::AUSMPLUSUP2:
-                for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                  numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwAUSMPLUSUP2Flow(nDim, nVarFlow, config);
-                  numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwAUSMPLUSUP2Flow(nDim, nVarFlow, config);
-                }
-                break;
-
-              case UPWIND::TURKEL:
-                for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                  numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwTurkelFlow(nDim, nVarFlow, config);
-                  numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwTurkelFlow(nDim, nVarFlow, config);
-                }
-                break;
-
-              case UPWIND::L2ROE:
-                for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                  numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwL2RoeFlow(nDim, nVarFlow, config);
-                  numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwL2RoeFlow(nDim, nVarFlow, config);
-                }
-                break;
-              case UPWIND::LMROE:
-                for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                  numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwLMRoeFlow(nDim, nVarFlow, config);
-                  numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwLMRoeFlow(nDim, nVarFlow, config);
-                }
-                break;
-
-              case UPWIND::SLAU:
-                for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                  numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwSLAUFlow(nDim, nVarFlow, config, roeLowDissipation);
-                  numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwSLAUFlow(nDim, nVarFlow, config, false);
-                }
-                break;
-
-              case UPWIND::SLAU2:
-                for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                  numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwSLAU2Flow(nDim, nVarFlow, config, roeLowDissipation);
-                  numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwSLAU2Flow(nDim, nVarFlow, config, false);
-                }
-                break;
-
-              case UPWIND::HLLC:
-                if (idealGas) {
-                  for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                    numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwHLLCFlow(nDim, nVarFlow, config);
-                    numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwHLLCFlow(nDim, nVarFlow, config);
-                  }
-                } else {
-                  for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                    numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwGeneralHLLCFlow(nDim, nVarFlow, config);
-                    numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwGeneralHLLCFlow(nDim, nVarFlow, config);
-                  }
-                }
-                break;
-
-              case UPWIND::MSW:
-                for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                  numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwMSWFlow(nDim, nVarFlow, config);
-                  numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwMSWFlow(nDim, nVarFlow, config);
-                }
-                break;
-
-              default:
-                SU2_MPI::Error("Invalid upwind scheme or not implemented.", CURRENT_FUNCTION);
-                break;
-            }
-          }
-          if (incompressible) {
-            if (!pressureBased) {
-              /*--- Incompressible flow, use artificial compressibility method ---*/
-              switch (config->GetKindUpwindFlow()) {
-                case UPWIND::FDS:
-                  for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                    numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwFDSIncFlow(nDim, nVarFlow, config);
-                    numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwFDSIncFlow(nDim, nVarFlow, config);
-                  }
-                  break;
-                default:
-                  SU2_MPI::Error(
-                      "Invalid upwind scheme or not implemented.\n Currently, only FDS is available for density based "
-                      "incompressible flows.",
-                      CURRENT_FUNCTION);
-                  break;
-              }
-            } else {
-              /*--- Incompressible flow, use pressure based method ---*/
-              switch (config->GetKindUpwindFlow()) {
-                case UPWIND::UDS:
-                  for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                    numerics[iMGlevel][FLOW_SOL][convTerm] = new CPBConvectionUpwind(nDim, nVarFlow, config);
-                    numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CPBConvectionUpwind(nDim, nVarFlow, config);
-                  }
-                  break;
-                default:
-                  SU2_MPI::Error(
-                      "Invalid upwind scheme or not implemented.\n Currently, only UDS is available for pressure based "
-                      "incompressible flows.",
-                      CURRENT_FUNCTION);
-                  break;
-              }
-            }
-          }
-          break;
-
-        default:
-          SU2_MPI::Error("Invalid convective scheme for the Euler / Navier-Stokes equations.", CURRENT_FUNCTION);
-          break;
-      }
-
-      /*--- Definition of the viscous scheme for each equation and mesh level ---*/
-      if (compressible) {
-        if (idealGas) {
-          /*--- Compressible flow Ideal gas ---*/
-          numerics[MESH_0][FLOW_SOL][viscTerm] = new CAvgGradFlow(nDim, nVarFlow, true, config);
-          for (iMGlevel = 1; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-            numerics[iMGlevel][FLOW_SOL][viscTerm] = new CAvgGradFlow(nDim, nVarFlow, false, config);
-
-          /*--- Definition of the boundary condition method ---*/
-          for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-            numerics[iMGlevel][FLOW_SOL][viscBoundTerm] = new CAvgGradFlow(nDim, nVarFlow, false, config);
-
-        } else {
-          /*--- Compressible flow Real gas ---*/
-          numerics[MESH_0][FLOW_SOL][viscTerm] = new CGeneralAvgGradFlow(nDim, nVarFlow, true, config);
-          for (iMGlevel = 1; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-            numerics[iMGlevel][FLOW_SOL][viscTerm] = new CGeneralAvgGradFlow(nDim, nVarFlow, false, config);
-
-          /*--- Definition of the boundary condition method ---*/
-          for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-            numerics[iMGlevel][FLOW_SOL][viscBoundTerm] = new CGeneralAvgGradFlow(nDim, nVarFlow, false, config);
-        }
-      }
-      if (incompressible) {
-        /*--- Incompressible flow, use preconditioning method ---*/
-        numerics[MESH_0][FLOW_SOL][viscTerm] = new CAvgGradIncFlow(nDim, nVarFlow, true, config);
-        for (iMGlevel = 1; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-          numerics[iMGlevel][FLOW_SOL][viscTerm] = new CAvgGradIncFlow(nDim, nVarFlow, false, config);
-
-        /*--- Definition of the boundary condition method ---*/
-        for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-          numerics[iMGlevel][FLOW_SOL][viscBoundTerm] = new CAvgGradIncFlow(nDim, nVarFlow, false, config);
-      }
-
-      /*--- Definition of the source term integration scheme for each equation and mesh level ---*/
-      for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-        if (config->GetBodyForce() == YES) {
-          if (incompressible)
-            numerics[iMGlevel][FLOW_SOL][sourceFirstTerm] = new CSourceIncBodyForce(nDim, nVarFlow, config);
-          else
-            numerics[iMGlevel][FLOW_SOL][sourceFirstTerm] = new CSourceBodyForce(nDim, nVarFlow, config);
-        } else if (incompressible && (config->GetKindStreamwisePeriodic() != EnumStreamwisePeriodic::NONE)) {
-          numerics[iMGlevel][FLOW_SOL][sourceFirstTerm] = new CSourceIncStreamwisePeriodic(nDim, nVarFlow, config);
-        } else if (incompressible && (config->GetKindDensityModel() == IncDensitymodel::BOUSSINESQ)) {
-          numerics[iMGlevel][FLOW_SOL][sourceFirstTerm] = new CSourceBoussinesq(nDim, nVarFlow, config);
-        } else if (config->GetRotatingFrame() == YES) {
-          if (incompressible)
-            numerics[iMGlevel][FLOW_SOL][sourceFirstTerm] = new CSourceIncRotatingFrameFlow(nDim, nVarFlow, config);
-          else
-            numerics[iMGlevel][FLOW_SOL][sourceFirstTerm] = new CSourceRotatingFrameFlow(nDim, nVarFlow, config);
-        } else if (config->GetAxisymmetric() == YES) {
-          if (incompressible)
-            numerics[iMGlevel][FLOW_SOL][sourceFirstTerm] = new CSourceIncAxisymmetricFlow(nDim, nVarFlow, config);
-          else if (idealGas)
-            numerics[iMGlevel][FLOW_SOL][sourceFirstTerm] = new CSourceAxisymmetricFlow(nDim, nVarFlow, config);
-          else
-            numerics[iMGlevel][FLOW_SOL][sourceFirstTerm] = new CSourceGeneralAxisymmetricFlow(nDim, nVarFlow, config);
-        } else if (config->GetGravityForce() == YES) {
-          numerics[iMGlevel][FLOW_SOL][sourceFirstTerm] = new CSourceGravity(nDim, nVarFlow, config);
-        } else {
-          numerics[iMGlevel][FLOW_SOL][sourceFirstTerm] = new CSourceNothing(nDim, nVarFlow, config);
-        }
-
-        /*--- At the moment it is necessary to have the RHT equation in order to have a volumetric heat source. ---*/
-        if (config->AddRadiation())
-          numerics[iMGlevel][FLOW_SOL][sourceSecondTerm] = new CSourceRadiation(nDim, nVarFlow, config);
-        else if ((incompressible && (config->GetKindStreamwisePeriodic() != EnumStreamwisePeriodic::NONE)) &&
-                 (config->GetEnergyEquation() && !config->GetStreamwisePeriodicTemperature()))
-          numerics[iMGlevel][FLOW_SOL][sourceSecondTerm] =
-              new CSourceIncStreamwisePeriodicOutlet(nDim, nVarFlow, config);
-        else if (config->GetVorticityConfinement() == YES) {
-          /*--- Vorticity Confinement term as a second source term to allow the use of VC along with other source terms
-           * ---*/
-          numerics[iMGlevel][FLOW_SOL][sourceSecondTerm] = new CSourceVorticityConfinement(nDim, nVarFlow, config);
-        } else
-          numerics[iMGlevel][FLOW_SOL][sourceSecondTerm] = new CSourceNothing(nDim, nVarFlow, config);
-      }
-    }
-
-    /*--- Solver definition for the Potential, Euler, Navier-Stokes NEMO problems ---*/
-
-    if (nemoEuler || nemoNs) {
-      /*--- Definition of the convective scheme for each equation and mesh level ---*/
-      switch (config->GetKindConvNumSchemeFlow()) {
-        case NO_CONVECTIVE:
-          SU2_MPI::Error("Config file is missing the CONV_NUM_METHOD_FLOW option.", CURRENT_FUNCTION);
-          break;
-
-        case SPACE_CENTERED:
-          if (compressible) {
-            /*--- Compressible flow ---*/
-            switch (config->GetKindCenteredFlow()) {
-              case CENTERED::LAX:
-                numerics[MESH_0][FLOW_SOL][convTerm] =
-                    new CCentLaxNEMO(nDim, nVarNEMO, nPrimVarNEMO, nPrimVarGradNEMO, config);
-                break;
-              default:
-                SU2_MPI::Error("Invalid centered scheme or not implemented.", CURRENT_FUNCTION);
-                break;
-            }
-
-            for (iMGlevel = 1; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-              numerics[iMGlevel][FLOW_SOL][convTerm] =
-                  new CCentLaxNEMO(nDim, nVarNEMO, nPrimVarNEMO, nPrimVarGradNEMO, config);
-
-            /*--- Definition of the boundary condition method ---*/
-            for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-              numerics[iMGlevel][FLOW_SOL][convBoundTerm] =
-                  new CUpwRoeNEMO(nDim, nVarNEMO, nPrimVarNEMO, nPrimVarGradNEMO, config);
-          }
-          break;
-        case SPACE_UPWIND:
-          if (compressible) {
-            /*--- Compressible flow ---*/
-            switch (config->GetKindUpwindFlow()) {
-              case UPWIND::ROE:
-                for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                  numerics[iMGlevel][FLOW_SOL][convTerm] =
-                      new CUpwRoeNEMO(nDim, nVarNEMO, nPrimVarNEMO, nPrimVarGradNEMO, config);
-                  numerics[iMGlevel][FLOW_SOL][convBoundTerm] =
-                      new CUpwRoeNEMO(nDim, nVarNEMO, nPrimVarNEMO, nPrimVarGradNEMO, config);
-                }
-                break;
-
-              case UPWIND::AUSM:
-                for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                  numerics[iMGlevel][FLOW_SOL][convTerm] =
-                      new CUpwAUSMNEMO(nDim, nVarNEMO, nPrimVarNEMO, nPrimVarGradNEMO, config);
-                  numerics[iMGlevel][FLOW_SOL][convBoundTerm] =
-                      new CUpwAUSMNEMO(nDim, nVarNEMO, nPrimVarNEMO, nPrimVarGradNEMO, config);
-                }
-                break;
-
-              case UPWIND::AUSMPLUSUP2:
-                for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                  numerics[iMGlevel][FLOW_SOL][convTerm] =
-                      new CUpwAUSMPLUSUP2NEMO(nDim, nVarNEMO, nPrimVarNEMO, nPrimVarGradNEMO, config);
-                  numerics[iMGlevel][FLOW_SOL][convBoundTerm] =
-                      new CUpwAUSMPLUSUP2NEMO(nDim, nVarNEMO, nPrimVarNEMO, nPrimVarGradNEMO, config);
-                }
-                break;
-
-              case UPWIND::AUSMPLUSM:
-                for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                  numerics[iMGlevel][FLOW_SOL][convTerm] =
-                      new CUpwAUSMPLUSMNEMO(nDim, nVarNEMO, nPrimVarNEMO, nPrimVarGradNEMO, config);
-                  numerics[iMGlevel][FLOW_SOL][convBoundTerm] =
-                      new CUpwAUSMPLUSMNEMO(nDim, nVarNEMO, nPrimVarNEMO, nPrimVarGradNEMO, config);
-                }
-                break;
-
-              case UPWIND::MSW:
-                for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                  numerics[iMGlevel][FLOW_SOL][convTerm] =
-                      new CUpwMSWNEMO(nDim, nVarNEMO, nPrimVarNEMO, nPrimVarGradNEMO, config);
-                  numerics[iMGlevel][FLOW_SOL][convBoundTerm] =
-                      new CUpwMSWNEMO(nDim, nVarNEMO, nPrimVarNEMO, nPrimVarGradNEMO, config);
-                }
-                break;
-
-              default:
-                SU2_MPI::Error("Invalid upwind scheme or not implemented.", CURRENT_FUNCTION);
-                break;
-            }
-          }
-          break;
-
-        default:
-          SU2_MPI::Error("Invalid convective scheme for the NEMO Euler / Navier-Stokes equations.", CURRENT_FUNCTION);
-          break;
-      }
-
-      /*--- Definition of the viscous scheme for each equation and mesh level ---*/
-      if (compressible) {
-        numerics[MESH_0][FLOW_SOL][viscTerm] =
-            new CAvgGradCorrectedNEMO(nDim, nVarNEMO, nPrimVarNEMO, nPrimVarGradNEMO, config);
-        for (iMGlevel = 1; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-          numerics[iMGlevel][FLOW_SOL][viscTerm] =
-              new CAvgGradNEMO(nDim, nVarNEMO, nPrimVarNEMO, nPrimVarGradNEMO, config);
-
-        /*--- Definition of the boundary condition method ---*/
-        for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-          numerics[iMGlevel][FLOW_SOL][viscBoundTerm] =
-              new CAvgGradNEMO(nDim, nVarNEMO, nPrimVarNEMO, nPrimVarGradNEMO, config);
-      }
-
-      /*--- Definition of the source term integration scheme for each equation and mesh level ---*/
-      for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-        numerics[iMGlevel][FLOW_SOL][sourceFirstTerm] =
-            new CSourceNEMO(nDim, nVarNEMO, nPrimVarNEMO, nPrimVarGradNEMO, config);
-        numerics[iMGlevel][FLOW_SOL][sourceSecondTerm] = new CSourceNothing(nDim, nVarNEMO, config);
-      }
-    }
-
-    /*--- Riemann solver definition for the Euler, Navier-Stokes problems for the FEM discretization. ---*/
-    if ((femEuler) || (femNs)) {
-      switch (config->GetRiemannSolverFEM()) {
-        case UPWIND::ROE:
-        case UPWIND::LAX_FRIEDRICH:
-          /* Hard coded optimized implementation is used in the DG solver. No need to allocate the
-             corresponding entry in numerics. */
-          break;
-
-        case UPWIND::AUSM:
-          for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-            numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwAUSMFlow(nDim, nVarFlow, config);
-            numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwAUSMFlow(nDim, nVarFlow, config);
-          }
-          break;
-
-        case UPWIND::TURKEL:
-          for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-            numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwTurkelFlow(nDim, nVarFlow, config);
-            numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwTurkelFlow(nDim, nVarFlow, config);
-          }
-          break;
-
-        case UPWIND::HLLC:
-          for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-            numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwHLLCFlow(nDim, nVarFlow, config);
-            numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwHLLCFlow(nDim, nVarFlow, config);
-          }
-          break;
-
-        case UPWIND::MSW:
-          for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-            numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwMSWFlow(nDim, nVarFlow, config);
-            numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwMSWFlow(nDim, nVarFlow, config);
-          }
-          break;
-
-        default:
-          SU2_MPI::Error("Riemann solver not implemented.", CURRENT_FUNCTION);
-          break;
-      }
-    }
 
     /*--- Solver definition for the turbulent model problem ---*/
 
@@ -2143,14 +1584,35 @@ void CDriver::InitializeNumerics(CConfig* config, CGeometry** geometry, CSolver*
       numerics[MESH_0][MESH_SOL][feaTerm] = new CFEAMeshElasticity(nDim, nDim, geometry[MESH_0]->GetnElem(), config);
 
   }  // end "per-thread" allocation loop
+
+  /*--- The solvers that own their numerics create them, the container points to them. ---*/
+
+  for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
+    for (iSol = 0; iSol < MAX_SOLS; iSol++) {
+      auto* sol = solver[iMGlevel][iSol];
+      if (sol == nullptr) continue;
+      sol->InstantiateNumerics(geometry[iMGlevel], config, iMGlevel);
+      for (int thread = 0; thread < omp_get_max_threads(); ++thread) {
+        for (unsigned short iTerm = 0; iTerm < MAX_TERMS; iTerm++) {
+          if (auto* owned = sol->GetNumerics(iTerm, thread)) {
+            numerics[iMGlevel][iSol][iTerm + thread * MAX_TERMS] = owned;
+          }
+        }
+      }
+    }
+  }
 }
 
-void CDriver::FinalizeNumerics(CNumerics***** numerics, CSolver***, CGeometry**, CConfig* config,
+void CDriver::FinalizeNumerics(CNumerics***** numerics, CSolver*** solver, CGeometry**, CConfig* config,
                                unsigned short valIInst) {
   for (unsigned short iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
     for (unsigned int iSol = 0; iSol < MAX_SOLS; iSol++) {
+      const auto* sol = solver[iMGlevel][iSol];
       for (unsigned int iTerm = 0; iTerm < MAX_TERMS * omp_get_max_threads(); iTerm++) {
-        delete numerics[valIInst][iMGlevel][iSol][iTerm];
+        /*--- The objects of the solvers that own their numerics are deleted by the solvers. ---*/
+        auto* obj = numerics[valIInst][iMGlevel][iSol][iTerm];
+        if (sol != nullptr && obj == sol->GetNumerics(iTerm % MAX_TERMS, iTerm / MAX_TERMS)) continue;
+        delete obj;
       }
       delete[] numerics[valIInst][iMGlevel][iSol];
     }

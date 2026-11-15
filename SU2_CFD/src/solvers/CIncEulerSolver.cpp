@@ -36,6 +36,11 @@
 #include "../../include/fluid/CFluidCantera.hpp"
 #include "../../include/fluid/CFluidFlamelet.hpp"
 #include "../../include/fluid/CFluidModel.hpp"
+#include "../../include/numerics/flow/convection/centered.hpp"
+#include "../../include/numerics/flow/convection/fds.hpp"
+#include "../../include/numerics/flow/convection/pressure_based.hpp"
+#include "../../include/numerics/flow/flow_diffusion.hpp"
+#include "../../include/numerics/flow/flow_sources.hpp"
 
 CIncEulerSolver::CIncEulerSolver(CGeometry* geometry, CConfig* config, unsigned short iMesh, const bool navierStokes)
     : CFVMFlowSolverBase<CIncEulerVariable, EnumRegime::INCOMPRESSIBLE>(*geometry, *config),
@@ -249,6 +254,105 @@ CIncEulerSolver::~CIncEulerSolver() {
   SU2_ZONE_SCOPED
 
   for (auto& model : fluidModel) delete model;
+}
+
+void CIncEulerSolver::InstantiateNumerics(const CGeometry*, CConfig* config, unsigned short iMesh) {
+  const bool pressureBased = (config->GetKindIncompSystem() == IncompSystem::PRESSURE_BASED);
+
+  /*--- Definition of the convective scheme. ---*/
+  switch (config->GetKindConvNumSchemeFlow()) {
+    case NO_CONVECTIVE:
+      SU2_MPI::Error("Config file is missing the CONV_NUM_METHOD_FLOW option.", CURRENT_FUNCTION);
+      break;
+
+    case SPACE_CENTERED:
+      if (!pressureBased) {
+        /*--- Use the preconditioning method, with the Lax-Friedrichs scheme on the coarse meshes. ---*/
+        switch (iMesh == MESH_0 ? config->GetKindCenteredFlow() : CENTERED::LAX) {
+          case CENTERED::LAX:
+            numericsContainer.Set(CONV_TERM, [&]() { return new CCentLaxIncFlow(nDim, nVar, config); });
+            break;
+          case CENTERED::LD2:
+          case CENTERED::JST:
+            numericsContainer.Set(CONV_TERM, [&]() { return new CCentJSTIncFlow(nDim, nVar, config); });
+            break;
+          default:
+            SU2_MPI::Error(
+                "Invalid centered scheme or not implemented.\n Currently, only JST and LAX-FRIEDRICH are "
+                "available for density based incompressible flows.",
+                CURRENT_FUNCTION);
+            break;
+        }
+        numericsContainer.Set(CONV_BOUND_TERM, [&]() { return new CUpwFDSIncFlow(nDim, nVar, config); });
+      } else {
+        /*--- Use the pressure-based method. ---*/
+        if (config->GetKindCenteredFlow() != CENTERED::CDS) {
+          SU2_MPI::Error(
+              "Invalid centered scheme or not implemented.\n Currently, only CDS is available for pressure "
+              "based incompressible flows.",
+              CURRENT_FUNCTION);
+        }
+        numericsContainer.Set(CONV_TERM, [&]() { return new CPBConvectionCentral(nDim, nVar, config); });
+        numericsContainer.Set(CONV_BOUND_TERM, [&]() { return new CPBConvectionUpwind(nDim, nVar, config); });
+      }
+      break;
+
+    case SPACE_UPWIND:
+      if (!pressureBased) {
+        /*--- Use the artificial compressibility method. ---*/
+        if (config->GetKindUpwindFlow() != UPWIND::FDS) {
+          SU2_MPI::Error(
+              "Invalid upwind scheme or not implemented.\n Currently, only FDS is available for density based "
+              "incompressible flows.",
+              CURRENT_FUNCTION);
+        }
+        numericsContainer.Set(CONV_TERM, [&]() { return new CUpwFDSIncFlow(nDim, nVar, config); });
+        numericsContainer.Set(CONV_BOUND_TERM, [&]() { return new CUpwFDSIncFlow(nDim, nVar, config); });
+      } else {
+        /*--- Use the pressure-based method. ---*/
+        if (config->GetKindUpwindFlow() != UPWIND::UDS) {
+          SU2_MPI::Error(
+              "Invalid upwind scheme or not implemented.\n Currently, only UDS is available for pressure based "
+              "incompressible flows.",
+              CURRENT_FUNCTION);
+        }
+        numericsContainer.Set(CONV_TERM, [&]() { return new CPBConvectionUpwind(nDim, nVar, config); });
+        numericsContainer.Set(CONV_BOUND_TERM, [&]() { return new CPBConvectionUpwind(nDim, nVar, config); });
+      }
+      break;
+
+    default:
+      SU2_MPI::Error("Invalid convective scheme for the Euler / Navier-Stokes equations.", CURRENT_FUNCTION);
+      break;
+  }
+
+  /*--- Definition of the viscous scheme, with the gradient correction on the finest mesh. ---*/
+  const bool correct = (iMesh == MESH_0);
+  numericsContainer.Set(VISC_TERM, [&]() { return new CAvgGradIncFlow(nDim, nVar, correct, config); });
+  numericsContainer.Set(VISC_BOUND_TERM, [&]() { return new CAvgGradIncFlow(nDim, nVar, false, config); });
+
+  /*--- Definition of the source terms. ---*/
+  const bool streamwisePeriodic = (config->GetKindStreamwisePeriodic() != EnumStreamwisePeriodic::NONE);
+
+  numericsContainer.Set(SOURCE_FIRST_TERM, [&]() -> CNumerics* {
+    if (config->GetBodyForce() == YES) return new CSourceIncBodyForce(nDim, nVar, config);
+    if (streamwisePeriodic) return new CSourceIncStreamwisePeriodic(nDim, nVar, config);
+    if (config->GetKindDensityModel() == IncDensitymodel::BOUSSINESQ) return new CSourceBoussinesq(nDim, nVar, config);
+    if (config->GetRotatingFrame() == YES) return new CSourceIncRotatingFrameFlow(nDim, nVar, config);
+    if (config->GetAxisymmetric() == YES) return new CSourceIncAxisymmetricFlow(nDim, nVar, config);
+    if (config->GetGravityForce() == YES) return new CSourceGravity(nDim, nVar, config);
+    return new CSourceNothing(nDim, nVar, config);
+  });
+
+  /*--- At the moment it is necessary to have the RHT equation in order to have a volumetric heat source.
+   * The vorticity confinement is a second source term to allow its use along with the other source terms. ---*/
+  numericsContainer.Set(SOURCE_SECOND_TERM, [&]() -> CNumerics* {
+    if (config->AddRadiation()) return new CSourceRadiation(nDim, nVar, config);
+    if (streamwisePeriodic && config->GetEnergyEquation() && !config->GetStreamwisePeriodicTemperature())
+      return new CSourceIncStreamwisePeriodicOutlet(nDim, nVar, config);
+    if (config->GetVorticityConfinement() == YES) return new CSourceVorticityConfinement(nDim, nVar, config);
+    return new CSourceNothing(nDim, nVar, config);
+  });
 }
 
 void CIncEulerSolver::SetNondimensionalization(CConfig* config, unsigned short iMesh) {

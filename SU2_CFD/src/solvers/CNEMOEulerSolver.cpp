@@ -31,6 +31,12 @@
 #include "../../../Common/include/toolboxes/printing_toolbox.hpp"
 #include "../../include/fluid/CMutationTCLib.hpp"
 #include "../../include/fluid/CSU2TCLib.hpp"
+#include "../../include/numerics/NEMO/convection/roe.hpp"
+#include "../../include/numerics/NEMO/convection/lax.hpp"
+#include "../../include/numerics/NEMO/convection/ausm_slau.hpp"
+#include "../../include/numerics/NEMO/convection/msw.hpp"
+#include "../../include/numerics/NEMO/NEMO_diffusion.hpp"
+#include "../../include/numerics/NEMO/NEMO_sources.hpp"
 
 CNEMOEulerSolver::CNEMOEulerSolver(CGeometry* geometry, CConfig* config, unsigned short iMesh, const bool navierStokes)
     : CFVMFlowSolverBase<CNEMOEulerVariable, EnumRegime::COMPRESSIBLE>(*geometry, *config) {
@@ -231,6 +237,73 @@ CNEMOEulerSolver::~CNEMOEulerSolver() {
 
   delete nodeInfty;
   delete fluidModel;
+}
+
+void CNEMOEulerSolver::InstantiateNumerics(const CGeometry*, CConfig* config, unsigned short iMesh) {
+  /*--- The same scheme for the edges and the boundaries. ---*/
+  auto setConvective = [&](const auto& factory) {
+    numericsContainer.Set(CONV_TERM, factory);
+    numericsContainer.Set(CONV_BOUND_TERM, factory);
+  };
+
+  /*--- Definition of the convective scheme. ---*/
+  switch (config->GetKindConvNumSchemeFlow()) {
+    case NO_CONVECTIVE:
+      SU2_MPI::Error("Config file is missing the CONV_NUM_METHOD_FLOW option.", CURRENT_FUNCTION);
+      break;
+
+    case SPACE_CENTERED:
+      /*--- Lax-Friedrichs, the only centered scheme (also on the coarse meshes). ---*/
+      if (iMesh == MESH_0 && config->GetKindCenteredFlow() != CENTERED::LAX) {
+        SU2_MPI::Error("Invalid centered scheme or not implemented.", CURRENT_FUNCTION);
+      }
+      numericsContainer.Set(CONV_TERM, [&]() { return new CCentLaxNEMO(nDim, nVar, nPrimVar, nPrimVarGrad, config); });
+      numericsContainer.Set(CONV_BOUND_TERM,
+                            [&]() { return new CUpwRoeNEMO(nDim, nVar, nPrimVar, nPrimVarGrad, config); });
+      break;
+
+    case SPACE_UPWIND:
+      switch (config->GetKindUpwindFlow()) {
+        case UPWIND::ROE:
+          setConvective([&]() { return new CUpwRoeNEMO(nDim, nVar, nPrimVar, nPrimVarGrad, config); });
+          break;
+        case UPWIND::AUSM:
+          setConvective([&]() { return new CUpwAUSMNEMO(nDim, nVar, nPrimVar, nPrimVarGrad, config); });
+          break;
+        case UPWIND::AUSMPLUSUP2:
+          setConvective([&]() { return new CUpwAUSMPLUSUP2NEMO(nDim, nVar, nPrimVar, nPrimVarGrad, config); });
+          break;
+        case UPWIND::AUSMPLUSM:
+          setConvective([&]() { return new CUpwAUSMPLUSMNEMO(nDim, nVar, nPrimVar, nPrimVarGrad, config); });
+          break;
+        case UPWIND::MSW:
+          setConvective([&]() { return new CUpwMSWNEMO(nDim, nVar, nPrimVar, nPrimVarGrad, config); });
+          break;
+        default:
+          SU2_MPI::Error("Invalid upwind scheme or not implemented.", CURRENT_FUNCTION);
+          break;
+      }
+      break;
+
+    default:
+      SU2_MPI::Error("Invalid convective scheme for the NEMO Euler / Navier-Stokes equations.", CURRENT_FUNCTION);
+      break;
+  }
+
+  /*--- Definition of the viscous scheme, with the gradient correction on the finest mesh. ---*/
+  if (iMesh == MESH_0) {
+    numericsContainer.Set(VISC_TERM,
+                          [&]() { return new CAvgGradCorrectedNEMO(nDim, nVar, nPrimVar, nPrimVarGrad, config); });
+  } else {
+    numericsContainer.Set(VISC_TERM, [&]() { return new CAvgGradNEMO(nDim, nVar, nPrimVar, nPrimVarGrad, config); });
+  }
+  numericsContainer.Set(VISC_BOUND_TERM,
+                        [&]() { return new CAvgGradNEMO(nDim, nVar, nPrimVar, nPrimVarGrad, config); });
+
+  /*--- Definition of the source terms. ---*/
+  numericsContainer.Set(SOURCE_FIRST_TERM,
+                        [&]() { return new CSourceNEMO(nDim, nVar, nPrimVar, nPrimVarGrad, config); });
+  numericsContainer.Set(SOURCE_SECOND_TERM, [&]() { return new CSourceNothing(nDim, nVar, config); });
 }
 
 void CNEMOEulerSolver::CommonPreprocessing(CGeometry* geometry, CSolver** solverContainer, CConfig* config,

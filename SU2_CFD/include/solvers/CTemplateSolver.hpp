@@ -27,6 +27,7 @@
 
 #pragma once
 
+#include "../numerics/CNumericsContainer.hpp"
 #include "CSolver.hpp"
 
 /*!
@@ -38,6 +39,8 @@
 class CTemplateSolver final : public CSolver {
  private:
   CVariable* nodes = nullptr; /*!< \brief The highest level in the variable hierarchy this solver can safely use. */
+
+  CNumericsContainer<CNumerics> numericsContainer; /*!< \brief Numerics objects of the solver. */
 
   /*!
    * \brief Return nodes to allow CSolver::base_nodes to be set.
@@ -61,6 +64,24 @@ class CTemplateSolver final : public CSolver {
    * \brief Destructor of the class.
    */
   ~CTemplateSolver(void) override;
+
+  /*!
+   * \brief Creates the numerics objects of the solver, one per term and per thread.
+   * \param[in] geometry - Geometrical definition of the problem.
+   * \param[in] config - Definition of the particular problem.
+   * \param[in] iMesh - Index of the mesh in multigrid computations.
+   */
+  void InstantiateNumerics(const CGeometry* geometry, CConfig* config, unsigned short iMesh) override;
+
+  /*!
+   * \brief Numerics object of the solver for a term and a thread.
+   * \param[in] term - Position of the term (CONV_TERM, VISC_TERM, ...).
+   * \param[in] thread - Thread.
+   * \return The object, or nullptr if the solver has none for the term.
+   */
+  inline CNumerics* GetNumerics(unsigned short term, int thread) const override {
+    return numericsContainer.Get(term, thread);
+  }
 
   /*!
    * \brief Compute the velocity^2, SoundSpeed, Pressure.

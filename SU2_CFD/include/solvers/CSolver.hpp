@@ -647,6 +647,23 @@ class CSolver {
                                                bool& syncTimeReached) {}
 
   /*!
+   * \brief Creates the numerics objects of the solver, one per term and per thread. The driver calls it once all the
+   *        solvers of the zone exist.
+   * \param[in] geometry - Geometrical definition of the problem.
+   * \param[in] config - Definition of the particular problem.
+   * \param[in] iMesh - Index of the mesh in multigrid computations.
+   */
+  inline virtual void InstantiateNumerics(const CGeometry* geometry, CConfig* config, unsigned short iMesh) {}
+
+  /*!
+   * \brief Numerics object of the solver for a term and a thread.
+   * \param[in] term - Position of the term (CONV_TERM, VISC_TERM, ...).
+   * \param[in] thread - Thread.
+   * \return The object, or nullptr if the solver has none for the term.
+   */
+  inline virtual CNumerics* GetNumerics(unsigned short term, int thread) const { return nullptr; }
+
+  /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.

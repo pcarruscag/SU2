@@ -27,6 +27,7 @@
 
 #pragma once
 
+#include "../numerics/CNumericsContainer.hpp"
 #include "CSolver.hpp"
 
 /*!
@@ -266,6 +267,8 @@ class CFEMDGEulerSolver : public CSolver {
 
   CVariable* GetBaseClassPointerToNodes() final { return nullptr; }
 
+  CNumericsContainer<CNumerics> numericsContainer; /*!< \brief Numerics objects of the solver. */
+
  public:
   /*!
    * \brief Constructor of the class.
@@ -292,6 +295,24 @@ class CFEMDGEulerSolver : public CSolver {
    * \brief Destructor of the class.
    */
   ~CFEMDGEulerSolver(void) override;
+
+  /*!
+   * \brief Creates the numerics objects of the solver, one per term and per thread.
+   * \param[in] geometry - Geometrical definition of the problem.
+   * \param[in] config - Definition of the particular problem.
+   * \param[in] iMesh - Index of the mesh in multigrid computations.
+   */
+  void InstantiateNumerics(const CGeometry* geometry, CConfig* config, unsigned short iMesh) final;
+
+  /*!
+   * \brief Numerics object of the solver for a term and a thread.
+   * \param[in] term - Position of the term (CONV_TERM, VISC_TERM, ...).
+   * \param[in] thread - Thread.
+   * \return The object, or nullptr if the solver has none for the term.
+   */
+  inline CNumerics* GetNumerics(unsigned short term, int thread) const final {
+    return numericsContainer.Get(term, thread);
+  }
 
   /*!
    * \brief Set the fluid solver nondimensionalization.

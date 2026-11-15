@@ -28,6 +28,7 @@
 
 #include "../../../Common/include/parallelization/omp_structure.hpp"
 #include "../../../Common/include/toolboxes/geometry_toolbox.hpp"
+#include "../numerics/CNumericsContainer.hpp"
 #include "CSolver.hpp"
 
 class CNumericsSIMD;
@@ -226,6 +227,8 @@ class CFVMFlowSolverBase : public CSolver {
   CSysVector<su2double> edgeFluxes; /*!< \brief Flux across each edge. */
 
   CNumericsSIMD* edgeNumerics = nullptr; /*!< \brief Object for edge flux computation. */
+
+  CNumericsContainer<CNumerics> numericsContainer; /*!< \brief Numerics objects of the solver. */
 
   /*!
    * \brief The highest level in the variable hierarchy the DERIVED solver can safely use.
@@ -997,6 +1000,16 @@ class CFVMFlowSolverBase : public CSolver {
   ~CFVMFlowSolverBase() override;
 
  public:
+  /*!
+   * \brief Numerics object of the solver for a term and a thread.
+   * \param[in] term - Position of the term (CONV_TERM, VISC_TERM, ...).
+   * \param[in] thread - Thread.
+   * \return The object, or nullptr if the solver has none for the term.
+   */
+  inline CNumerics* GetNumerics(unsigned short term, int thread) const final {
+    return numericsContainer.Get(term, thread);
+  }
+
   /*!
    * \brief Set the new solution variables to the current solution value for classical RK.
    */

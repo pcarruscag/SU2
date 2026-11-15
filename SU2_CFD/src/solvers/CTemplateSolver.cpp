@@ -26,12 +26,32 @@
  */
 
 #include "../../include/solvers/CTemplateSolver.hpp"
+#include "../../include/numerics/template.hpp"
 
 CTemplateSolver::CTemplateSolver() : CSolver() {}
 
-CTemplateSolver::CTemplateSolver(CGeometry* geometry, CConfig* config) : CSolver() {}
+CTemplateSolver::CTemplateSolver(CGeometry* geometry, CConfig* config) : CSolver() {
+  /*--- The template has no variables. ---*/
+  nDim = geometry->GetnDim();
+  nVar = 0;
+}
 
 CTemplateSolver::~CTemplateSolver() = default;
+
+void CTemplateSolver::InstantiateNumerics(const CGeometry*, CConfig* config, unsigned short) {
+  switch (config->GetKindConvNumSchemeTemplate()) {
+    case SPACE_CENTERED:
+    case SPACE_UPWIND:
+      numericsContainer.Set(CONV_TERM, [&]() { return new CConvectiveTemplate(nDim, nVar, config); });
+      break;
+    default:
+      SU2_MPI::Error("Convective scheme not implemented (template_solver).", CURRENT_FUNCTION);
+      break;
+  }
+  numericsContainer.Set(VISC_TERM, [&]() { return new CViscousTemplate(nDim, nVar, config); });
+  numericsContainer.Set(SOURCE_FIRST_TERM, [&]() { return new CSourceTemplate(nDim, nVar, config); });
+  numericsContainer.Set(CONV_BOUND_TERM, [&]() { return new CConvectiveTemplate(nDim, nVar, config); });
+}
 
 void CTemplateSolver::Preprocessing(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
                                     unsigned short iMesh, unsigned short iRKStep, unsigned short runTimeEqSystem,

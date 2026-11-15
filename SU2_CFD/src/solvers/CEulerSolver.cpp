@@ -35,6 +35,12 @@
 #include "../../include/fluid/CDataDrivenFluid.hpp"
 #include "../../include/fluid/CCoolProp.hpp"
 #include "../../include/numerics_simd/CNumericsSIMD.hpp"
+#include "../../include/numerics/flow/convection/roe.hpp"
+#include "../../include/numerics/flow/convection/fvs.hpp"
+#include "../../include/numerics/flow/convection/hllc.hpp"
+#include "../../include/numerics/flow/convection/ausm_slau.hpp"
+#include "../../include/numerics/flow/flow_diffusion.hpp"
+#include "../../include/numerics/flow/flow_sources.hpp"
 #include "../../include/limiters/CLimiterDetails.hpp"
 #include "../../include/output/COutput.hpp"
 #include "../../include/output/CTurboOutput.hpp"
@@ -361,6 +367,115 @@ CEulerSolver::CEulerSolver(CGeometry* geometry, CConfig* config, unsigned short 
 
 CEulerSolver::~CEulerSolver() {
   for (auto& model : fluidModel) delete model;
+}
+
+void CEulerSolver::InstantiateNumerics(const CGeometry*, CConfig* config, unsigned short iMesh) {
+  const bool idealGas = (config->GetKindFluidModel() == STANDARD_AIR) || (config->GetKindFluidModel() == IDEAL_GAS);
+  const bool roeLowDissipation = (config->GetKindRoeLowDiss() != NO_ROELOWDISS);
+
+  /*--- The same scheme for the edges and the boundaries. ---*/
+  auto setConvective = [&](const auto& factory) {
+    numericsContainer.Set(CONV_TERM, factory);
+    numericsContainer.Set(CONV_BOUND_TERM, factory);
+  };
+
+  /*--- Definition of the convective scheme. ---*/
+  switch (config->GetKindConvNumSchemeFlow()) {
+    case NO_CONVECTIVE:
+      SU2_MPI::Error("Config file is missing the CONV_NUM_METHOD_FLOW option.", CURRENT_FUNCTION);
+      break;
+
+    case SPACE_CENTERED:
+      /*--- CONV_TERM is not instantiated as all compressible centered schemes are vectorized. ---*/
+      numericsContainer.Set(CONV_BOUND_TERM, [&]() { return new CUpwRoeFlow(nDim, nVar, config, false); });
+      break;
+
+    case SPACE_UPWIND:
+      switch (config->GetKindUpwindFlow()) {
+        case UPWIND::ROE:
+          if (idealGas) {
+            numericsContainer.Set(CONV_TERM, [&]() { return new CUpwRoeFlow(nDim, nVar, config, roeLowDissipation); });
+            numericsContainer.Set(CONV_BOUND_TERM, [&]() { return new CUpwRoeFlow(nDim, nVar, config, false); });
+          } else {
+            setConvective([&]() { return new CUpwGeneralRoeFlow(nDim, nVar, config); });
+          }
+          break;
+        case UPWIND::AUSM:
+          setConvective([&]() { return new CUpwAUSMFlow(nDim, nVar, config); });
+          break;
+        case UPWIND::AUSMPLUSUP:
+          setConvective([&]() { return new CUpwAUSMPLUSUPFlow(nDim, nVar, config); });
+          break;
+        case UPWIND::AUSMPLUSUP2:
+          setConvective([&]() { return new CUpwAUSMPLUSUP2Flow(nDim, nVar, config); });
+          break;
+        case UPWIND::TURKEL:
+          setConvective([&]() { return new CUpwTurkelFlow(nDim, nVar, config); });
+          break;
+        case UPWIND::L2ROE:
+          setConvective([&]() { return new CUpwL2RoeFlow(nDim, nVar, config); });
+          break;
+        case UPWIND::LMROE:
+          setConvective([&]() { return new CUpwLMRoeFlow(nDim, nVar, config); });
+          break;
+        case UPWIND::SLAU:
+          numericsContainer.Set(CONV_TERM, [&]() { return new CUpwSLAUFlow(nDim, nVar, config, roeLowDissipation); });
+          numericsContainer.Set(CONV_BOUND_TERM, [&]() { return new CUpwSLAUFlow(nDim, nVar, config, false); });
+          break;
+        case UPWIND::SLAU2:
+          numericsContainer.Set(CONV_TERM, [&]() { return new CUpwSLAU2Flow(nDim, nVar, config, roeLowDissipation); });
+          numericsContainer.Set(CONV_BOUND_TERM, [&]() { return new CUpwSLAU2Flow(nDim, nVar, config, false); });
+          break;
+        case UPWIND::HLLC:
+          if (idealGas) {
+            setConvective([&]() { return new CUpwHLLCFlow(nDim, nVar, config); });
+          } else {
+            setConvective([&]() { return new CUpwGeneralHLLCFlow(nDim, nVar, config); });
+          }
+          break;
+        case UPWIND::MSW:
+          setConvective([&]() { return new CUpwMSWFlow(nDim, nVar, config); });
+          break;
+        default:
+          SU2_MPI::Error("Invalid upwind scheme or not implemented.", CURRENT_FUNCTION);
+          break;
+      }
+      break;
+
+    default:
+      SU2_MPI::Error("Invalid convective scheme for the Euler / Navier-Stokes equations.", CURRENT_FUNCTION);
+      break;
+  }
+
+  /*--- Definition of the viscous scheme, with the gradient correction on the finest mesh. ---*/
+  const bool correct = (iMesh == MESH_0);
+  if (idealGas) {
+    numericsContainer.Set(VISC_TERM, [&]() { return new CAvgGradFlow(nDim, nVar, correct, config); });
+    numericsContainer.Set(VISC_BOUND_TERM, [&]() { return new CAvgGradFlow(nDim, nVar, false, config); });
+  } else {
+    numericsContainer.Set(VISC_TERM, [&]() { return new CGeneralAvgGradFlow(nDim, nVar, correct, config); });
+    numericsContainer.Set(VISC_BOUND_TERM, [&]() { return new CGeneralAvgGradFlow(nDim, nVar, false, config); });
+  }
+
+  /*--- Definition of the source terms. ---*/
+  numericsContainer.Set(SOURCE_FIRST_TERM, [&]() -> CNumerics* {
+    if (config->GetBodyForce() == YES) return new CSourceBodyForce(nDim, nVar, config);
+    if (config->GetRotatingFrame() == YES) return new CSourceRotatingFrameFlow(nDim, nVar, config);
+    if (config->GetAxisymmetric() == YES) {
+      if (idealGas) return new CSourceAxisymmetricFlow(nDim, nVar, config);
+      return new CSourceGeneralAxisymmetricFlow(nDim, nVar, config);
+    }
+    if (config->GetGravityForce() == YES) return new CSourceGravity(nDim, nVar, config);
+    return new CSourceNothing(nDim, nVar, config);
+  });
+
+  /*--- At the moment it is necessary to have the RHT equation in order to have a volumetric heat source.
+   * The vorticity confinement is a second source term to allow its use along with the other source terms. ---*/
+  numericsContainer.Set(SOURCE_SECOND_TERM, [&]() -> CNumerics* {
+    if (config->AddRadiation()) return new CSourceRadiation(nDim, nVar, config);
+    if (config->GetVorticityConfinement() == YES) return new CSourceVorticityConfinement(nDim, nVar, config);
+    return new CSourceNothing(nDim, nVar, config);
+  });
 }
 
 void CEulerSolver::InstantiateEdgeNumerics(const CSolver* const* solverContainer, const CConfig* config) {

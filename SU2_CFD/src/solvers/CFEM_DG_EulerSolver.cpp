@@ -32,6 +32,10 @@
 #include "../../include/fluid/CPengRobinson.hpp"
 #include "../../include/fluid/CCoolProp.hpp"
 #include "../../include/fluid/CDataDrivenFluid.hpp"
+#include "../../include/numerics/flow/convection/roe.hpp"
+#include "../../include/numerics/flow/convection/fvs.hpp"
+#include "../../include/numerics/flow/convection/hllc.hpp"
+#include "../../include/numerics/flow/convection/ausm_slau.hpp"
 
 enum { SIZE_ARR_NORM = 8 };
 
@@ -762,6 +766,36 @@ CFEMDGEulerSolver::CFEMDGEulerSolver(CGeometry* geometry, CConfig* config, unsig
 
   /*--- Add the solver name. ---*/
   solverName = "DG.FLOW";
+}
+
+void CFEMDGEulerSolver::InstantiateNumerics(const CGeometry*, CConfig* config, unsigned short) {
+  /*--- Riemann solver, the same for the faces and the boundaries. ---*/
+  auto setRiemann = [&](const auto& factory) {
+    numericsContainer.Set(CONV_TERM, factory);
+    numericsContainer.Set(CONV_BOUND_TERM, factory);
+  };
+
+  switch (config->GetRiemannSolverFEM()) {
+    case UPWIND::ROE:
+    case UPWIND::LAX_FRIEDRICH:
+      /*--- Hard coded optimized implementation is used in the DG solver, no numerics objects are needed. ---*/
+      break;
+    case UPWIND::AUSM:
+      setRiemann([&]() { return new CUpwAUSMFlow(nDim, nVar, config); });
+      break;
+    case UPWIND::TURKEL:
+      setRiemann([&]() { return new CUpwTurkelFlow(nDim, nVar, config); });
+      break;
+    case UPWIND::HLLC:
+      setRiemann([&]() { return new CUpwHLLCFlow(nDim, nVar, config); });
+      break;
+    case UPWIND::MSW:
+      setRiemann([&]() { return new CUpwMSWFlow(nDim, nVar, config); });
+      break;
+    default:
+      SU2_MPI::Error("Riemann solver not implemented.", CURRENT_FUNCTION);
+      break;
+  }
 }
 
 CFEMDGEulerSolver::~CFEMDGEulerSolver() {
