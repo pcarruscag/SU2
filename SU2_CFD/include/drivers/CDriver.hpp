@@ -216,26 +216,6 @@ class CDriver : public CDriverBase {
   void InitializeNumerics(CConfig* config, CGeometry** geometry, CSolver*** solver, CNumerics****& numerics) const;
 
   /*!
-   * \brief Helper to instantiate turbulence numerics specialized for different flow solvers.
-   */
-  template <class FlowIndices>
-  void InstantiateTurbulentNumerics(unsigned short nVarTurb, int offset, const CConfig* config,
-                                    const CSolver* turbSolver, CNumerics****& numerics) const;
-
-  /*!
-   * \brief Helper to instantiate transition numerics specialized for different flow solvers.
-   */
-  template <class FlowIndices>
-  void InstantiateTransitionNumerics(unsigned short nVarTrans, int offset, const CConfig* config,
-                                     const CSolver* transSolver, CNumerics****& numerics) const;
-  /*!
-   * \brief Helper to instantiate species transport numerics specialized for different flow solvers.
-   */
-  template <class FlowIndices>
-  void InstantiateSpeciesNumerics(unsigned short nVarSpecies, int offset, const CConfig* config,
-                                  const CSolver* speciesSolver, CNumerics****& numerics) const;
-
-  /*!
    * \brief Definition and allocation of all solver classes.
    * \param[in] numerics - Description of the numerical method (the way in which the equations are solved).
    * \param[in] solver - Container vector with all the solutions.

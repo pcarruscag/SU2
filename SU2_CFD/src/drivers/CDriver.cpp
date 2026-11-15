@@ -54,9 +54,6 @@
 
 #include "../../include/numerics/radiation.hpp"
 #include "../../include/numerics/scalar/scalar_sources.hpp"
-#include "../../include/numerics/turbulent/turb_sources.hpp"
-#include "../../include/numerics/turbulent/transition/trans_sources.hpp"
-#include "../../include/numerics/species/species_sources.hpp"
 #include "../../include/numerics/elasticity/CFEAElasticity.hpp"
 #include "../../include/numerics/elasticity/CFEALinearElasticity.hpp"
 #include "../../include/numerics/elasticity/CFEANonlinearElasticity.hpp"
@@ -1182,180 +1179,6 @@ void CDriver::FinalizeIntegration(CIntegration*** integration, CGeometry** geome
   delete[] integration[valIInst];
 }
 
-template <class Indices>
-void CDriver::InstantiateTurbulentNumerics(unsigned short nVarTurb, int offset, const CConfig* config,
-                                           const CSolver* turbSolver, CNumerics****& numerics) const {
-  const int sourceFirstTerm = SOURCE_FIRST_TERM + offset;
-  const int sourceSecondTerm = SOURCE_SECOND_TERM + offset;
-
-  /*--- Assign turbulence model booleans ---*/
-
-  bool spalartAllmaras = false, menterSst = false;
-
-  switch (config->GetKindTurbModel()) {
-    case TurbModel::NONE:
-      SU2_MPI::Error("No turbulence model selected.", CURRENT_FUNCTION);
-      break;
-    case TurbModel::SA:
-      spalartAllmaras = true;
-      break;
-    case TurbModel::SST:
-      menterSst = true;
-      break;
-  }
-
-  /*--- If the Menter SST model is used, store the constants of the model and determine the
-        free stream values of the turbulent kinetic energy and dissipation rate. ---*/
-
-  const su2double* constants = nullptr;
-  su2double kineInf = 0.0, omegaInf = 0.0;
-
-  if (menterSst) {
-    constants = turbSolver->GetConstants();
-    kineInf = turbSolver->GetTkeInf();
-    omegaInf = turbSolver->GetOmegaInf();
-  }
-
-  /*--- Both SA and SST drive their interior loop through their own CScalarFlux_* edge kernel
-   * (see CTurbSASolver, CTurbSSTSolver), so conv_term is never set here; this switch only checks
-   * the config value. ---*/
-
-  switch (config->GetKindConvNumSchemeTurb()) {
-    case NO_CONVECTIVE:
-      SU2_MPI::Error("Config file is missing the CONV_NUM_METHOD_TURB option.", CURRENT_FUNCTION);
-      break;
-    case SPACE_UPWIND:
-      break;
-    default:
-      SU2_MPI::Error("Invalid convective scheme for the turbulence equations.", CURRENT_FUNCTION);
-      break;
-  }
-
-  /*--- Definition of the source term integration scheme for each equation and mesh level ---*/
-
-  for (auto iMGlevel = 0u; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-    auto& turbSourceFirstTerm = numerics[iMGlevel][TURB_SOL][sourceFirstTerm];
-
-    if (spalartAllmaras)
-      turbSourceFirstTerm = SAFactory<Indices>(nDim, config);
-    else if (menterSst)
-      turbSourceFirstTerm = new CSourcePieceWiseTurbSST<Indices>(nDim, nVarTurb, constants, kineInf, omegaInf, config);
-
-    numerics[iMGlevel][TURB_SOL][sourceSecondTerm] = new CSourceNothing(nDim, nVarTurb, config);
-  }
-
-  /*--- Both SA and SST drive their boundaries through their own CScalarFlux_* edge kernel, so
-   * neither needs conv_bound_term/visc_bound_term here. ---*/
-}
-/*--- Explicit instantiation of the template above, needed because it is defined in a cpp file, instead of hpp.
- * NEMO has no explicit instantiation: NEMO with a turbulence model is rejected at configuration. ---*/
-template void CDriver::InstantiateTurbulentNumerics<CEulerVariable::CIndices<unsigned short>>(unsigned short, int,
-                                                                                              const CConfig*,
-                                                                                              const CSolver*,
-                                                                                              CNumerics****&) const;
-
-template void CDriver::InstantiateTurbulentNumerics<CIncEulerVariable::CIndices<unsigned short>>(unsigned short, int,
-                                                                                                 const CConfig*,
-                                                                                                 const CSolver*,
-                                                                                                 CNumerics****&) const;
-
-template <class Indices>
-void CDriver::InstantiateTransitionNumerics(unsigned short nVarTrans, int offset, const CConfig* config,
-                                            const CSolver* transSolver, CNumerics****& numerics) const {
-  const int sourceFirstTerm = SOURCE_FIRST_TERM + offset;
-  const int sourceSecondTerm = SOURCE_SECOND_TERM + offset;
-
-  const bool lm = config->GetKindTransModel() == TurbTransModel::LM;
-
-  /*--- lm drives its interior loop and boundaries through its own CScalarFlux_TransLM edge kernel
-   * (see CTransLMSolver), so conv_term/visc_term/conv_bound_term/visc_bound_term are never set
-   * here; this switch only checks the config value. ---*/
-
-  switch (config->GetKindConvNumSchemeTurb()) {
-    case NONE:
-      SU2_MPI::Error("Config file is missing the CONV_NUM_METHOD_TURB option.", CURRENT_FUNCTION);
-      break;
-    case SPACE_UPWIND:
-      break;
-    default:
-      SU2_MPI::Error("Invalid convective scheme for the transition equations.", CURRENT_FUNCTION);
-      break;
-  }
-
-  /*--- Definition of the source term integration scheme for each equation and mesh level ---*/
-
-  for (auto iMGlevel = 0u; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-    auto& transSourceFirstTerm = numerics[iMGlevel][TRANS_SOL][sourceFirstTerm];
-
-    if (lm) transSourceFirstTerm = new CSourcePieceWiseTransLM<Indices>(nDim, nVarTrans, config);
-
-    numerics[iMGlevel][TRANS_SOL][sourceSecondTerm] = new CSourceNothing(nDim, nVarTrans, config);
-  }
-}
-/*--- Explicit instantiation of the template above, needed because it is defined in a cpp file, instead of hpp.
- * NEMO has no explicit instantiation: transition requires a turbulence model, which is rejected
- * for NEMO at configuration. ---*/
-template void CDriver::InstantiateTransitionNumerics<CEulerVariable::CIndices<unsigned short>>(unsigned short, int,
-                                                                                               const CConfig*,
-                                                                                               const CSolver*,
-                                                                                               CNumerics****&) const;
-
-template void CDriver::InstantiateTransitionNumerics<CIncEulerVariable::CIndices<unsigned short>>(unsigned short, int,
-                                                                                                  const CConfig*,
-                                                                                                  const CSolver*,
-                                                                                                  CNumerics****&) const;
-
-template <class Indices>
-void CDriver::InstantiateSpeciesNumerics(unsigned short nVarSpecies, int offset, const CConfig* config,
-                                         const CSolver* speciesSolver, CNumerics****& numerics) const {
-  const int sourceFirstTerm = SOURCE_FIRST_TERM + offset;
-  const int sourceSecondTerm = SOURCE_SECOND_TERM + offset;
-
-  /*--- Species transport drives its interior loop and boundaries through its own
-   * CScalarFlux_Species edge kernel (see CSpeciesSolver), so conv_term/visc_term/
-   * conv_bound_term/visc_bound_term are never set here; this switch only checks the config
-   * value. ---*/
-
-  switch (config->GetKindConvNumSchemeSpecies()) {
-    case NONE:
-      break;
-    case SPACE_UPWIND:
-      break;
-    default:
-      SU2_MPI::Error("Invalid convective scheme for the species transport equations. Use SCALAR_UPWIND.",
-                     CURRENT_FUNCTION);
-      break;
-  }
-
-  /*--- Definition of the source term integration scheme for each equation and mesh level ---*/
-
-  for (auto iMGlevel = 0u; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-    if (config->GetAxisymmetric() == YES) {
-      numerics[iMGlevel][SPECIES_SOL][sourceFirstTerm] =
-          new CSourceAxisymmetricSpecies<Indices>(nDim, nVarSpecies, config);
-    } else {
-      numerics[iMGlevel][SPECIES_SOL][sourceFirstTerm] = new CSourceNothing(nDim, nVarSpecies, config);
-    }
-    if (config->GetCanteraCombustion()) {
-      numerics[iMGlevel][SPECIES_SOL][sourceSecondTerm] = new CSourceCombustionSpecies(nDim, nVarSpecies, config);
-    } else {
-      numerics[iMGlevel][SPECIES_SOL][sourceSecondTerm] = new CSourceNothing(nDim, nVarSpecies, config);
-    }
-  }
-}
-
-/*--- Explicit instantiation of the template above, needed because it is defined in a cpp file, instead of hpp.
- * NEMO has no explicit instantiation: the call site below errors before reaching NEMO indices. ---*/
-template void CDriver::InstantiateSpeciesNumerics<CEulerVariable::CIndices<unsigned short>>(unsigned short, int,
-                                                                                            const CConfig*,
-                                                                                            const CSolver*,
-                                                                                            CNumerics****&) const;
-
-template void CDriver::InstantiateSpeciesNumerics<CIncEulerVariable::CIndices<unsigned short>>(unsigned short, int,
-                                                                                               const CConfig*,
-                                                                                               const CSolver*,
-                                                                                               CNumerics****&) const;
-
 void CDriver::InitializeNumerics(CConfig* config, CGeometry** geometry, CSolver*** solver,
                                  CNumerics****& numerics) const {
   SU2_ZONE_SCOPED
@@ -1365,42 +1188,20 @@ void CDriver::InitializeNumerics(CConfig* config, CGeometry** geometry, CSolver*
          << "------------------- Numerics Preprocessing ( Zone " << config->GetiZone() << " ) -------------------"
          << endl;
 
-  unsigned short iMGlevel, iSol, nVarTrans = 0, nVarTurb = 0, nVarSpecies = 0, nVarFEM = 0, nVarRad = 0;
+  unsigned short iMGlevel, iSol, nVarFEM = 0, nVarRad = 0;
 
   numerics = new CNumerics***[config->GetnMGLevels() + 1]();
 
-  /*--- Initialize some useful booleans (the flow solvers create their own numerics). ---*/
-  bool compressible = false, incompressible = false, turbulent = false, transition = false, species = false;
+  /*--- Initialize some useful booleans (the flow and scalar solvers create their own numerics). ---*/
   bool fem = false, heat = false;
 
   /*--- Assign booleans ---*/
   switch (config->GetKindSolver()) {
-    case MainSolver::NAVIER_STOKES:
-    case MainSolver::DISC_ADJ_NAVIER_STOKES:
-      compressible = true;
-      species = (config->GetKindSpeciesModel() != SpeciesModel::NONE);
-      break;
-
-    case MainSolver::RANS:
-    case MainSolver::DISC_ADJ_RANS:
-      compressible = turbulent = true;
-      transition = (config->GetKindTransModel() == TurbTransModel::LM);
-      species = config->GetKindSpeciesModel() != SpeciesModel::NONE;
-      break;
-
     case MainSolver::INC_NAVIER_STOKES:
     case MainSolver::DISC_ADJ_INC_NAVIER_STOKES:
-      incompressible = true;
-      heat = config->GetWeaklyCoupledHeat();
-      species = (config->GetKindSpeciesModel() != SpeciesModel::NONE);
-      break;
-
     case MainSolver::INC_RANS:
     case MainSolver::DISC_ADJ_INC_RANS:
-      incompressible = turbulent = true;
       heat = config->GetWeaklyCoupledHeat();
-      transition = (config->GetKindTransModel() == TurbTransModel::LM);
-      species = (config->GetKindSpeciesModel() != SpeciesModel::NONE);
       break;
 
     case MainSolver::HEAT_EQUATION:
@@ -1419,10 +1220,6 @@ void CDriver::InitializeNumerics(CConfig* config, CGeometry** geometry, CSolver*
   }
 
   /*--- Number of variables ---*/
-
-  if (turbulent) nVarTurb = solver[MESH_0][TURB_SOL]->GetnVar();
-  if (transition) nVarTrans = solver[MESH_0][TRANS_SOL]->GetnVar();
-  if (species) nVarSpecies = solver[MESH_0][SPECIES_SOL]->GetnVar();
 
   if (fem) nVarFEM = solver[MESH_0][FEA_SOL]->GetnVar();
 
@@ -1443,41 +1240,6 @@ void CDriver::InitializeNumerics(CConfig* config, CGeometry** geometry, CSolver*
     const int offset = thread * MAX_TERMS;
 
     const int feaTerm = FEA_TERM + offset;
-
-    /*--- Solver definition for the turbulent model problem ---*/
-
-    if (turbulent) {
-      if (incompressible)
-        InstantiateTurbulentNumerics<CIncEulerVariable::CIndices<unsigned short>>(nVarTurb, offset, config,
-                                                                                  solver[MESH_0][TURB_SOL], numerics);
-      else
-        InstantiateTurbulentNumerics<CEulerVariable::CIndices<unsigned short>>(nVarTurb, offset, config,
-                                                                               solver[MESH_0][TURB_SOL], numerics);
-    }
-
-    /*--- Solver definition for the transition model problem ---*/
-    if (transition) {
-      if (incompressible)
-        InstantiateTransitionNumerics<CIncEulerVariable::CIndices<unsigned short>>(nVarTrans, offset, config,
-                                                                                   solver[MESH_0][TRANS_SOL], numerics);
-      else
-        InstantiateTransitionNumerics<CEulerVariable::CIndices<unsigned short>>(nVarTrans, offset, config,
-                                                                                solver[MESH_0][TRANS_SOL], numerics);
-    }
-
-    /*--- Solver definition for the species transport problem ---*/
-
-    if (species) {
-      if (incompressible)
-        InstantiateSpeciesNumerics<CIncEulerVariable::CIndices<unsigned short>>(nVarSpecies, offset, config,
-                                                                                solver[MESH_0][SPECIES_SOL], numerics);
-      else if (compressible)
-        InstantiateSpeciesNumerics<CEulerVariable::CIndices<unsigned short>>(nVarSpecies, offset, config,
-                                                                             solver[MESH_0][SPECIES_SOL], numerics);
-      else
-        SU2_MPI::Error("Species transport only available for standard compressible and incompressible flow.",
-                       CURRENT_FUNCTION);
-    }
 
     /*--- Solver definition of the finite volume heat solver  ---*/
     if (heat) {

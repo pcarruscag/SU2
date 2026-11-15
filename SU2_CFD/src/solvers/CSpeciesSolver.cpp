@@ -31,6 +31,7 @@
 #include "../../../Common/include/parallelization/omp_structure.hpp"
 #include "../../../Common/include/toolboxes/geometry_toolbox.hpp"
 #include "../../include/solvers/CScalarSolver.inl"
+#include "../../include/numerics/species/species_sources.hpp"
 #include "../../include/numerics/species/species_edge_flux.hpp"
 
 /*--- Explicit instantiation of the parent class of CSpeciesSolver. ---*/
@@ -728,4 +729,36 @@ void CSpeciesSolver::SetInitialCondition(CGeometry** geometry, CSolver*** solver
   const bool restart = config->GetRestart() || config->GetRestartFlow();
 
   PushSolutionBackInTime(timeIter, restart, solverContainer, geometry, config);
+}
+
+void CSpeciesSolver::InstantiateNumerics(const CGeometry*, CConfig* config, unsigned short) {
+  /*--- The interior and the boundaries use the edge kernel of the solver, only the scheme is checked. ---*/
+  switch (config->GetKindConvNumSchemeSpecies()) {
+    case NONE:
+      break;
+    case SPACE_UPWIND:
+      break;
+    default:
+      SU2_MPI::Error("Invalid convective scheme for the species transport equations. Use SCALAR_UPWIND.",
+                     CURRENT_FUNCTION);
+      break;
+  }
+
+  /*--- Definition of the source terms. ---*/
+  const bool incompressible = (config->GetKindRegime() == EnumRegime::INCOMPRESSIBLE);
+  if (config->GetNEMOProblem() || config->GetKindRegime() == EnumRegime::NO_FLOW) {
+    SU2_MPI::Error("Species transport only available for standard compressible and incompressible flow.",
+                   CURRENT_FUNCTION);
+  }
+
+  numericsContainer.Set(SOURCE_FIRST_TERM, [&]() -> CNumerics* {
+    if (config->GetAxisymmetric() != YES) return new CSourceNothing(nDim, nVar, config);
+    if (incompressible)
+      return new CSourceAxisymmetricSpecies<CIncEulerVariable::CIndices<unsigned short>>(nDim, nVar, config);
+    return new CSourceAxisymmetricSpecies<CEulerVariable::CIndices<unsigned short>>(nDim, nVar, config);
+  });
+  numericsContainer.Set(SOURCE_SECOND_TERM, [&]() -> CNumerics* {
+    if (config->GetCanteraCombustion()) return new CSourceCombustionSpecies(nDim, nVar, config);
+    return new CSourceNothing(nDim, nVar, config);
+  });
 }

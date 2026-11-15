@@ -27,6 +27,7 @@
 
 #include "../../include/solvers/CTransLMSolver.hpp"
 #include "../../include/solvers/CScalarSolver.inl"
+#include "../../include/numerics/turbulent/transition/trans_sources.hpp"
 #include "../../include/variables/CTransLMVariable.hpp"
 #include "../../include/variables/CFlowVariable.hpp"
 #include "../../include/variables/CTurbSAVariable.hpp"
@@ -571,4 +572,30 @@ void CTransLMSolver::LoadRestart(CGeometry** geometry, CSolver*** solver, CConfi
     restartData.clear();
   }
   END_SU2_OMP_SAFE_GLOBAL_ACCESS
+}
+
+void CTransLMSolver::InstantiateNumerics(const CGeometry*, CConfig* config, unsigned short) {
+  /*--- The interior and the boundaries use the edge kernel of the solver, only the scheme is checked. ---*/
+  switch (config->GetKindConvNumSchemeTurb()) {
+    case NONE:
+      SU2_MPI::Error("Config file is missing the CONV_NUM_METHOD_TURB option.", CURRENT_FUNCTION);
+      break;
+    case SPACE_UPWIND:
+      break;
+    default:
+      SU2_MPI::Error("Invalid convective scheme for the transition equations.", CURRENT_FUNCTION);
+      break;
+  }
+
+  /*--- Definition of the source terms. ---*/
+  if (config->GetKindRegime() == EnumRegime::INCOMPRESSIBLE) {
+    numericsContainer.Set(SOURCE_FIRST_TERM, [&]() {
+      return new CSourcePieceWiseTransLM<CIncEulerVariable::CIndices<unsigned short>>(nDim, nVar, config);
+    });
+  } else {
+    numericsContainer.Set(SOURCE_FIRST_TERM, [&]() {
+      return new CSourcePieceWiseTransLM<CEulerVariable::CIndices<unsigned short>>(nDim, nVar, config);
+    });
+  }
+  numericsContainer.Set(SOURCE_SECOND_TERM, [&]() { return new CSourceNothing(nDim, nVar, config); });
 }

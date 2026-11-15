@@ -27,6 +27,7 @@
 
 #include "../../include/solvers/CTurbSASolver.hpp"
 #include "../../include/solvers/CScalarSolver.inl"
+#include "../../include/numerics/turbulent/turb_sources.hpp"
 #include "../../include/variables/CTurbSAVariable.hpp"
 #include "../../include/variables/CFlowVariable.hpp"
 #include "../../include/numerics/turbulent/turb_sa_edge_flux.hpp"
@@ -1527,4 +1528,28 @@ void CTurbSASolver::ComputeUnderRelaxationFactor(CSolver** solverContainer, cons
   const su2double allowableRatio = config->GetMaxUpdateFractionSA();
 
   ComputeUnderRelaxationFactorHelper(solverContainer, allowableRatio);
+}
+
+void CTurbSASolver::InstantiateNumerics(const CGeometry*, CConfig* config, unsigned short) {
+  /*--- The interior and the boundaries use the edge kernel of the solver, only the scheme is checked. ---*/
+  switch (config->GetKindConvNumSchemeTurb()) {
+    case NO_CONVECTIVE:
+      SU2_MPI::Error("Config file is missing the CONV_NUM_METHOD_TURB option.", CURRENT_FUNCTION);
+      break;
+    case SPACE_UPWIND:
+      break;
+    default:
+      SU2_MPI::Error("Invalid convective scheme for the turbulence equations.", CURRENT_FUNCTION);
+      break;
+  }
+
+  /*--- Definition of the source terms. ---*/
+  if (config->GetKindRegime() == EnumRegime::INCOMPRESSIBLE) {
+    numericsContainer.Set(SOURCE_FIRST_TERM,
+                          [&]() { return SAFactory<CIncEulerVariable::CIndices<unsigned short>>(nDim, config); });
+  } else {
+    numericsContainer.Set(SOURCE_FIRST_TERM,
+                          [&]() { return SAFactory<CEulerVariable::CIndices<unsigned short>>(nDim, config); });
+  }
+  numericsContainer.Set(SOURCE_SECOND_TERM, [&]() { return new CSourceNothing(nDim, nVar, config); });
 }

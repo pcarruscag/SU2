@@ -66,6 +66,14 @@ class CSpeciesSolver : public CScalarSolver<CSpeciesVariable> {
   CSpeciesSolver(CGeometry* geometry, CConfig* config, const CSolver* flowSolver, unsigned short iMesh);
 
   /*!
+   * \brief Creates the numerics objects of the solver, one per term and per thread.
+   * \param[in] geometry - Geometrical definition of the problem.
+   * \param[in] config - Definition of the particular problem.
+   * \param[in] iMesh - Index of the mesh in multigrid computations.
+   */
+  void InstantiateNumerics(const CGeometry* geometry, CConfig* config, unsigned short iMesh) override;
+
+  /*!
    * \brief Load a solution from a restart file.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solver - Container vector with all of the solvers.
