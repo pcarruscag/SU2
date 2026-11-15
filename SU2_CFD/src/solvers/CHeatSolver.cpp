@@ -1000,3 +1000,10 @@ void CHeatSolver::SetResidualDualTime(CGeometry* geometry, CSolver** solverConta
 
   AD::EndNoSharedReading();
 }
+
+void CHeatSolver::InstantiateNumerics(const CGeometry*, CConfig* config, unsigned short) {
+  /*--- The interior and the boundaries use the CScalarFlux_Heat edge kernel, only the scheme is checked. ---*/
+  if (config->GetKindConvNumSchemeHeat() != SPACE_UPWIND) {
+    SU2_MPI::Error("Invalid convective scheme for the heat transfer equations.", CURRENT_FUNCTION);
+  }
+}

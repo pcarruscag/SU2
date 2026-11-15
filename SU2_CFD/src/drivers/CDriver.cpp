@@ -52,7 +52,6 @@
 #include "../../include/variables/CEulerVariable.hpp"
 #include "../../include/variables/CIncEulerVariable.hpp"
 
-#include "../../include/numerics/radiation.hpp"
 #include "../../include/numerics/scalar/scalar_sources.hpp"
 #include "../../include/numerics/elasticity/CFEAElasticity.hpp"
 #include "../../include/numerics/elasticity/CFEALinearElasticity.hpp"
@@ -1188,42 +1187,15 @@ void CDriver::InitializeNumerics(CConfig* config, CGeometry** geometry, CSolver*
          << "------------------- Numerics Preprocessing ( Zone " << config->GetiZone() << " ) -------------------"
          << endl;
 
-  unsigned short iMGlevel, iSol, nVarFEM = 0, nVarRad = 0;
+  unsigned short iMGlevel, iSol, nVarFEM = 0;
 
   numerics = new CNumerics***[config->GetnMGLevels() + 1]();
 
-  /*--- Initialize some useful booleans (the flow and scalar solvers create their own numerics). ---*/
-  bool fem = false, heat = false;
-
-  /*--- Assign booleans ---*/
-  switch (config->GetKindSolver()) {
-    case MainSolver::INC_NAVIER_STOKES:
-    case MainSolver::DISC_ADJ_INC_NAVIER_STOKES:
-    case MainSolver::INC_RANS:
-    case MainSolver::DISC_ADJ_INC_RANS:
-      heat = config->GetWeaklyCoupledHeat();
-      break;
-
-    case MainSolver::HEAT_EQUATION:
-    case MainSolver::DISC_ADJ_HEAT:
-      heat = true;
-      break;
-
-    case MainSolver::FEM_ELASTICITY:
-    case MainSolver::DISC_ADJ_FEM:
-      fem = true;
-      heat = config->GetWeaklyCoupledHeat();
-      break;
-
-    default:
-      break;
-  }
-
-  /*--- Number of variables ---*/
+  /*--- Only the structural solver does not create its own numerics. ---*/
+  const bool fem =
+      (config->GetKindSolver() == MainSolver::FEM_ELASTICITY) || (config->GetKindSolver() == MainSolver::DISC_ADJ_FEM);
 
   if (fem) nVarFEM = solver[MESH_0][FEA_SOL]->GetnVar();
-
-  if (config->AddRadiation()) nVarRad = solver[MESH_0][RAD_SOL]->GetnVar();
 
   /*--- Definition of the Class for the numerical method:
     numerics_container[INSTANCE_LEVEL][MESH_LEVEL][EQUATION][EQ_TERM] ---*/
@@ -1240,38 +1212,6 @@ void CDriver::InitializeNumerics(CConfig* config, CGeometry** geometry, CSolver*
     const int offset = thread * MAX_TERMS;
 
     const int feaTerm = FEA_TERM + offset;
-
-    /*--- Solver definition of the finite volume heat solver  ---*/
-    if (heat) {
-      /*--- Heat drives its interior loop and boundaries through its own CScalarFlux_Heat edge
-       * kernel (see CHeatSolver), so convTerm/viscTerm/convBoundTerm/viscBoundTerm are never
-       * set here; this switch only checks the config value. ---*/
-
-      switch (config->GetKindConvNumSchemeHeat()) {
-        case SPACE_UPWIND:
-          break;
-        default:
-          SU2_MPI::Error("Invalid convective scheme for the heat transfer equations.", CURRENT_FUNCTION);
-          break;
-      }
-    }
-
-    /*--- The pressure correction (Poisson) equation drives its own CScalarFlux_Poisson edge
-     * kernel (see CPoissonSolver) and imposes its boundaries strongly, so no numerics are set
-     * here for POISSON_SOL. ---*/
-
-    /*--- Solver definition for the radiation model problem ---*/
-
-    if (config->AddRadiation()) {
-      /*--- Definition of the viscous scheme for each equation and mesh level ---*/
-      numerics[MESH_0][RAD_SOL][VISC_TERM] = new CAvgGradCorrectedP1(nDim, nVarRad, config);
-
-      /*--- Definition of the source term integration scheme for each equation and mesh level ---*/
-      numerics[MESH_0][RAD_SOL][SOURCE_FIRST_TERM] = new CSourceP1(nDim, nVarRad, config);
-
-      /*--- Definition of the boundary condition method ---*/
-      numerics[MESH_0][RAD_SOL][VISC_BOUND_TERM] = new CAvgGradCorrectedP1(nDim, nVarRad, config);
-    }
 
     /*--- Numerics definition for FEM-like problems. ---*/
 

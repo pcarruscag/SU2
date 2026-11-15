@@ -99,6 +99,14 @@ class CHeatSolver final : public CScalarSolver<CHeatVariable> {
   CHeatSolver(CGeometry* geometry, CConfig* config, const CSolver* flowSolver, unsigned short iMesh);
 
   /*!
+   * \brief Checks the numerical scheme of the solver, which uses its own edge kernel and no numerics objects.
+   * \param[in] geometry - Geometrical definition of the problem.
+   * \param[in] config - Definition of the particular problem.
+   * \param[in] iMesh - Index of the mesh in multigrid computations.
+   */
+  void InstantiateNumerics(const CGeometry* geometry, CConfig* config, unsigned short iMesh) final;
+
+  /*!
    * \brief Restart residual and compute gradients.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.

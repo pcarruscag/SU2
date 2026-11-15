@@ -28,6 +28,8 @@
 #pragma once
 
 #include "CSolver.hpp"
+#include "../numerics/CNumericsContainer.hpp"
+#include "../numerics/radiation.hpp"
 #include "../variables/CRadVariable.hpp"
 
 class CRadSolver : public CSolver {
@@ -36,6 +38,8 @@ class CRadSolver : public CSolver {
   su2double scatteringCoeff; /*!< \brief Scattering coefficient. */
 
   CRadVariable* nodes = nullptr; /*!< \brief The highest level in the variable hierarchy this solver can safely use. */
+
+  CNumericsContainer<CNumericsRadiation> numericsContainer; /*!< \brief Numerics objects of the solver. */
 
   /*!
    * \brief Return nodes to allow CSolver::base_nodes to be set.
@@ -52,6 +56,16 @@ class CRadSolver : public CSolver {
    * \brief Destructor of the class.
    */
   ~CRadSolver(void) override = default;
+
+  /*!
+   * \brief Numerics object of the solver for a term and a thread.
+   * \param[in] term - Position of the term (CONV_TERM, VISC_TERM, ...).
+   * \param[in] thread - Thread.
+   * \return The object, or nullptr if the solver has none for the term.
+   */
+  inline CNumerics* GetNumerics(unsigned short term, int thread) const final {
+    return numericsContainer.Get(term, thread);
+  }
 
   /*!
    * \brief Constructor of the class.

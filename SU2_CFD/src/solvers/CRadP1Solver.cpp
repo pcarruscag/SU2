@@ -142,6 +142,15 @@ CRadP1Solver::CRadP1Solver()
   solverName = "RAD";
 }
 
+void CRadP1Solver::InstantiateNumerics(const CGeometry*, CConfig* config, unsigned short iMesh) {
+  /*--- The radiation equation is only solved on the finest mesh. ---*/
+  if (iMesh != MESH_0) return;
+
+  numericsContainer.Set(VISC_TERM, [&]() { return new CAvgGradCorrectedP1(nDim, nVar, config); });
+  numericsContainer.Set(SOURCE_FIRST_TERM, [&]() { return new CSourceP1(nDim, nVar, config); });
+  numericsContainer.Set(VISC_BOUND_TERM, [&]() { return new CAvgGradCorrectedP1(nDim, nVar, config); });
+}
+
 CRadP1Solver::~CRadP1Solver() {
   SU2_ZONE_SCOPED
 
