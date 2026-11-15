@@ -71,14 +71,7 @@ CGradientSmoothingSolver::CGradientSmoothingSolver(CGeometry* geometry, CConfig*
   nPointDomain = geometry->GetnPointDomain();
   nElement = geometry->GetnElem();
 
-  /*--- Initialize the element container and assign the kind of each element ---*/
-
-  elementContainer = new CElement**[MAX_TERMS]();
-  for (unsigned int iTerm = 0; iTerm < MAX_TERMS; iTerm++) elementContainer[iTerm] = new CElement*[MAX_FE_KINDS]();
-
-  for (unsigned int iKind = 0; iKind < MAX_FE_KINDS; iKind++) {
-    elementContainer[GRAD_TERM][iKind] = nullptr;
-  }
+  /*--- Assign the kind of each element (the container is allocated, empty, by CFEASolverBase) ---*/
 
   if (nDim == 2) {
     elementContainer[GRAD_TERM][EL_TRIA] = new CTRIA1();
@@ -93,14 +86,19 @@ CGradientSmoothingSolver::CGradientSmoothingSolver(CGeometry* geometry, CConfig*
     elementContainer[GRAD_TERM][EL_PYRAM2] = new CPYRAM6();
   }
 
-  /*--- For operations on surfaces we initialize the structures for nDim-1 ---*/
+  /*--- For operations on surfaces we initialize the structures for nDim-1. In 3D the surface elements use the
+   indices of volume elements, which they replace. ---*/
   if (config->GetSmoothOnSurface()) {
+    auto setElement = [&](int kind, CElement* element) {
+      delete elementContainer[GRAD_TERM][kind];
+      elementContainer[GRAD_TERM][kind] = element;
+    };
     if (nDim == 2) {
-      elementContainer[GRAD_TERM][EL_LINE] = new CLINE();
+      setElement(EL_LINE, new CLINE());
     } else if (nDim == 3) {
-      elementContainer[GRAD_TERM][EL_TRIA] = new CTRIA1();
-      elementContainer[GRAD_TERM][EL_QUAD] = new CQUAD4();
-      elementContainer[GRAD_TERM][EL_TRIA2] = new CTRIA3();
+      setElement(EL_TRIA, new CTRIA1());
+      setElement(EL_QUAD, new CQUAD4());
+      setElement(EL_TRIA2, new CTRIA3());
     }
   }
 

@@ -218,16 +218,16 @@ def main():
             test.tol = 1.0e-4
     #end
 
-    pass_list = [ test.run_test(args.tsan) for test in test_list ]
+    pass_list = [ test.run_test(args.tsan, args.asan, args.tapetests) for test in test_list ]
 
     ##########################################
-    ### Thread sanitizer only              ###
+    ### Sanitizers only                    ###
     ##########################################
 
     # Sanitizer coverage for the nested parallel logic in adjoint Krylov mode.
     # The case is not run to convergence here because the hybrid binary uses
     # mixed precision which does not work very well with the adjoint Krylov mode.
-    if args.tsan:
+    if args.tsan or args.asan:
         shutil.copy("vandv/rans/30p30n/solution.dat", "vandv/rans/30p30n/solution_0.dat")
 
     discadj_30p30n_krylov = TestCase('discadj_30p30n_krylov')
@@ -241,7 +241,7 @@ def main():
     discadj_30p30n_krylov.timeout = 1600
     discadj_30p30n_krylov.enabled_with_regular = False
     test_list.append(discadj_30p30n_krylov)
-    pass_list.append(discadj_30p30n_krylov.run_test(args.tsan))
+    pass_list.append(discadj_30p30n_krylov.run_test(args.tsan, args.asan, args.tapetests))
 
     ###################################
     ### Python Wrapper              ###
@@ -259,8 +259,9 @@ def main():
     pywrapper_FEA_AD_FlowLoad.tol           = 1e-2
     pywrapper_FEA_AD_FlowLoad.new_output    = False
     pywrapper_FEA_AD_FlowLoad.enabled_with_tsan = False
+    pywrapper_FEA_AD_FlowLoad.enabled_with_asan = False  # the asan builds have no Python wrapper
     test_list.append(pywrapper_FEA_AD_FlowLoad)
-    pass_list.append(pywrapper_FEA_AD_FlowLoad.run_test(args.tsan))
+    pass_list.append(pywrapper_FEA_AD_FlowLoad.run_test(args.tsan, args.asan, args.tapetests))
 
     # Flow AD Mesh Displacement Sensitivity
     pywrapper_CFD_AD_MeshDisp               = TestCase('pywrapper_CFD_AD_MeshDisp')
@@ -274,8 +275,9 @@ def main():
     pywrapper_CFD_AD_MeshDisp.tol           = 1e-2
     pywrapper_CFD_AD_MeshDisp.new_output    = False
     pywrapper_CFD_AD_MeshDisp.enabled_with_tsan = False
+    pywrapper_CFD_AD_MeshDisp.enabled_with_asan = False  # the asan builds have no Python wrapper
     test_list.append(pywrapper_CFD_AD_MeshDisp)
-    pass_list.append(pywrapper_CFD_AD_MeshDisp.run_test(args.tsan))
+    pass_list.append(pywrapper_CFD_AD_MeshDisp.run_test(args.tsan, args.asan, args.tapetests))
 
 
     # Tests summary

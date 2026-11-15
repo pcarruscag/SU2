@@ -52,8 +52,10 @@ CSpeciesFlameletSolver::CSpeciesFlameletSolver(CGeometry* geometry, CConfig* con
 
   Initialize(geometry, config, iMesh, nVar);
 
-  /*--- Initialize the solution to the far-field state everywhere. ---*/
+  /*--- Initialize the solution to the far-field state everywhere. The constructor of CSpeciesSolver
+   already allocated species variables, these are replaced by the flamelet ones. ---*/
 
+  delete nodes;
   nodes = new CSpeciesFlameletVariable(solutionInf, nPoint, nDim, nVar, config);
   SetBaseClassPointerToNodes();
 

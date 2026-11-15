@@ -40,13 +40,6 @@ CTurbSolver::CTurbSolver(CGeometry* geometry, CConfig* config, const CSolver* fl
   SetImplicitPeriodic(config->GetKindTimeIntSchemeTurb() == EULER_IMPLICIT);
 }
 
-CTurbSolver::~CTurbSolver() {
-  SU2_ZONE_SCOPED
-  for (auto& mat : slidingState) {
-    for (auto ptr : mat) delete[] ptr;
-  }
-}
-
 void CTurbSolver::BCTurboRiemann(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
                                  CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED

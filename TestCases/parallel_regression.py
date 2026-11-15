@@ -28,13 +28,18 @@
 # make print(*args) function available in PY2.6+, doesn't work on PY < 2.6
 from __future__ import print_function
 
+import os
+import subprocess
 import sys
 from TestCase import TestCase
+from TestCase import parse_args
 
 def main():
     '''This program runs SU2 and ensures that the output matches specified values.
        This will be used to do checks when code is pushed to github
        to make sure nothing is broken. '''
+
+    args = parse_args('Parallel Regression Tests')
 
     test_list = []
 
@@ -49,6 +54,7 @@ def main():
     cfd_cantera_dc_ch4.test_iter = 10
     cfd_cantera_dc_ch4.test_vals = [-12.897453, -15.198159, -12.810575, 10.000000, -1.881353, 1000.000000]
     cfd_cantera_dc_ch4.new_output = True
+    cfd_cantera_dc_ch4.enabled_with_asan = False  # the asan builds have no Cantera
     test_list.append(cfd_cantera_dc_ch4)
 
     # 2D planar laminar premixed hydrogen flame on isothermal burner (restart)
@@ -58,6 +64,7 @@ def main():
     cfd_cantera_dc_h2.test_iter = 10
     cfd_cantera_dc_h2.test_vals = [-15.993819, -17.134091, -32.000000, 5.000000, -2.029177, 100.000000]
     cfd_cantera_dc_h2.new_output = True
+    cfd_cantera_dc_h2.enabled_with_asan = False  # the asan builds have no Cantera
     test_list.append(cfd_cantera_dc_h2)
 
     #######################
@@ -106,6 +113,7 @@ def main():
     flame_init_methods.command = TestCase.Command("mpirun -np 2", "python", "flamelet_initialization.py")
     flame_init_methods.test_vals=[1600, 1600]
     flame_init_methods.new_output = True
+    flame_init_methods.enabled_with_asan = False  # the asan builds have no Python wrapper
     test_list.append(flame_init_methods)
 
     # 2D laminar premixed ch4-air flame, transient flame propagation
@@ -255,6 +263,13 @@ def main():
     ### Compressible Euler ###
     ##########################
 
+    # Dry run test Euler
+    channel_d            = TestCase('dry run Euler')
+    channel_d.cfg_dir    = "euler/channel"
+    channel_d.cfg_file   = "inv_channel_RK.cfg"
+    channel_d.command    = TestCase.Command("mpirun -n 2", "SU2_CFD", "-d")
+    test_list.append(channel_d)
+
     # Channel
     channel           = TestCase('channel')
     channel.cfg_dir   = "euler/channel"
@@ -373,6 +388,13 @@ def main():
     ###  Compressible N-S  ###
     ##########################
 
+    # Dry run NS
+    flatplate_d            = TestCase('dry run NS')
+    flatplate_d.cfg_dir    = "navierstokes/flatplate"
+    flatplate_d.cfg_file   = "lam_flatplate.cfg"
+    flatplate_d.command    = TestCase.Command("mpirun -n 2", "SU2_CFD", "-d")
+    test_list.append(flatplate_d)
+
     # Laminar flat plate
     flatplate           = TestCase('flatplate')
     flatplate.cfg_dir   = "navierstokes/flatplate"
@@ -478,6 +500,13 @@ def main():
     ##########################
     ### Compressible RANS  ###
     ##########################
+
+    # Dry run RANS
+    rae2822_d            = TestCase('dry run RANS')
+    rae2822_d.cfg_dir    = "rans/rae2822"
+    rae2822_d.cfg_file   = "turb_SA_RAE2822.cfg"
+    rae2822_d.command    = TestCase.Command("mpirun -n 2", "SU2_CFD", "-d")
+    test_list.append(rae2822_d)
 
     # RAE2822 SA
     rae2822_sa           = TestCase('rae2822_sa')
@@ -690,6 +719,15 @@ def main():
     ## Compressible RANS Restart  ###
     #################################
 
+    # Axisymmetric air nozzle species
+    axi_rans_air_nozzle_species            = TestCase('axi_rans_air_nozzle_species')
+    axi_rans_air_nozzle_species.cfg_dir    = "axisymmetric_rans/air_nozzle"
+    axi_rans_air_nozzle_species.cfg_file   = "air_nozzle_species.cfg"
+    axi_rans_air_nozzle_species.test_iter  = 10
+    axi_rans_air_nozzle_species.test_vals  = [-2.177265, 3.367037, -2.183583, 5.882938, -2.745986, 0.000000]
+    axi_rans_air_nozzle_species.tol        = 0.0001
+    test_list.append(axi_rans_air_nozzle_species)
+
     # NACA0012 SST Multigrid restart
     turb_naca0012_sst_restart_mg           = TestCase('turb_naca0012_sst_restart_mg')
     turb_naca0012_sst_restart_mg.cfg_dir   = "rans/naca0012"
@@ -704,6 +742,13 @@ def main():
     #############################
     ### Incompressible Euler  ###
     #############################
+
+    # Dry run Inc Euler
+    inc_euler_naca0012_d            = TestCase('dry run Inc Euler')
+    inc_euler_naca0012_d.cfg_dir    = "incomp_euler/naca0012"
+    inc_euler_naca0012_d.cfg_file   = "incomp_NACA0012.cfg"
+    inc_euler_naca0012_d.command    = TestCase.Command("mpirun -n 2", "SU2_CFD", "-d")
+    test_list.append(inc_euler_naca0012_d)
 
     # NACA0012 Hydrofoil
     inc_euler_naca0012           = TestCase('inc_euler_naca0012')
@@ -748,6 +793,13 @@ def main():
     #############################
     ### Incompressible N-S    ###
     #############################
+
+    # Dry run Inc. NS
+    inc_lam_cylinder_d            = TestCase('dry run Inc. NS')
+    inc_lam_cylinder_d.cfg_dir    = "incomp_navierstokes/cylinder"
+    inc_lam_cylinder_d.cfg_file   = "incomp_cylinder.cfg"
+    inc_lam_cylinder_d.command    = TestCase.Command("mpirun -n 2", "SU2_CFD", "-d")
+    test_list.append(inc_lam_cylinder_d)
 
     # Laminar cylinder
     inc_lam_cylinder          = TestCase('inc_lam_cylinder')
@@ -871,6 +923,13 @@ def main():
     ### Incompressible RANS  ###
     ############################
 
+    # Dry run Inc. RANS
+    inc_turb_naca0012_d            = TestCase('dry run Inc. RANS')
+    inc_turb_naca0012_d.cfg_dir    = "incomp_rans/naca0012"
+    inc_turb_naca0012_d.cfg_file   = "naca0012.cfg"
+    inc_turb_naca0012_d.command    = TestCase.Command("mpirun -n 2", "SU2_CFD", "-d")
+    test_list.append(inc_turb_naca0012_d)
+
     # NACA0012
     inc_turb_naca0012           = TestCase('inc_turb_naca0012')
     inc_turb_naca0012.cfg_dir   = "incomp_rans/naca0012"
@@ -895,9 +954,32 @@ def main():
     inc_flatplate_pb.test_vals = [-4.063342, -9.884401, 0.000010, 0.228472]
     test_list.append(inc_flatplate_pb)
 
+    # FLAT PLATE, WALL FUNCTIONS, INCOMPRESSIBLE SST
+    inc_turb_wallfunction_flatplate_sst            = TestCase('inc_turb_sst_wallfunction_flatplate')
+    inc_turb_wallfunction_flatplate_sst.cfg_dir    = "wallfunctions/flatplate/incompressible_SST"
+    inc_turb_wallfunction_flatplate_sst.cfg_file   = "turb_SST_flatplate.cfg"
+    inc_turb_wallfunction_flatplate_sst.test_iter  = 10
+    inc_turb_wallfunction_flatplate_sst.test_vals  = [-6.869161, -5.731383, -6.742531, -4.240637, -7.189710, -2.050886, 10.000000, -3.828805, 0.001164, 0.003172, 0.000000]
+    test_list.append(inc_turb_wallfunction_flatplate_sst)
+
+    # FLAT PLATE, WALL FUNCTIONS, INCOMPRESSIBLE SA
+    inc_turb_wallfunction_flatplate_sa            = TestCase('inc_turb_sa_wallfunction_flatplate')
+    inc_turb_wallfunction_flatplate_sa.cfg_dir    = "wallfunctions/flatplate/incompressible_SA"
+    inc_turb_wallfunction_flatplate_sa.cfg_file   = "turb_SA_flatplate.cfg"
+    inc_turb_wallfunction_flatplate_sa.test_iter  = 10
+    inc_turb_wallfunction_flatplate_sa.test_vals  = [-6.881878, -5.715528, -6.760896, -4.240547, -9.549826, 10.000000, -3.841286, 0.001034, 0.003759]
+    test_list.append(inc_turb_wallfunction_flatplate_sa)
+
     ####################
     ### DG-FEM Euler ###
     ####################
+
+    # Dry run DG Euler
+    fem_euler_naca0012_d            = TestCase('dry run DG Euler')
+    fem_euler_naca0012_d.cfg_dir    = "hom_euler/NACA0012_5thOrder"
+    fem_euler_naca0012_d.cfg_file   = "fem_NACA0012_reg.cfg"
+    fem_euler_naca0012_d.command    = TestCase.Command("mpirun -n 2", "SU2_CFD", "-d")
+    test_list.append(fem_euler_naca0012_d)
 
     # NACA0012
     fem_euler_naca0012           = TestCase('fem_euler_naca0012')
@@ -910,6 +992,13 @@ def main():
     ############################
     ### DG-FEM Navier-Stokes ###
     ############################
+
+    # Dry run DG NS
+    fem_ns_flatplate_d            = TestCase('dry run DG NS')
+    fem_ns_flatplate_d.cfg_dir    = "hom_navierstokes/FlatPlate/nPoly4"
+    fem_ns_flatplate_d.cfg_file   = "lam_flatplate_reg.cfg"
+    fem_ns_flatplate_d.command    = TestCase.Command("mpirun -n 2", "SU2_CFD", "-d")
+    test_list.append(fem_ns_flatplate_d)
 
     # Flat plate
     fem_ns_flatplate           = TestCase('fem_ns_flatplate')
@@ -1025,6 +1114,19 @@ def main():
     schubauer_klebanoff_transition.test_iter    = 10
     schubauer_klebanoff_transition.test_vals    = [-8.215651, -13.239431, 0.000048, 0.007983]
     test_list.append(schubauer_klebanoff_transition)
+
+    # E387 transitional SST+LM tutorial config, re-run here as a sanitizer-only probe.
+    # Covers the density gradient not being available for MUSCL_TURB=YES with a flow scheme
+    # that does not store that gradient.
+    tutorial_trans_e387_sst_asan            = TestCase('tutorial_trans_e387_sst_asan')
+    tutorial_trans_e387_sst_asan.cfg_dir    = "../Tutorials/compressible_flow/Transitional_Airfoil/Langtry_and_Menter/E387"
+    tutorial_trans_e387_sst_asan.cfg_file   = "transitional_SST_LM_model_ConfigFile.cfg"
+    tutorial_trans_e387_sst_asan.test_iter  = 2
+    tutorial_trans_e387_sst_asan.test_vals  = [-6.418119, -4.827573, -2.220229, 3.029787, 3.123846, 5.000000, -5.604338]  # serial values, only the iterations are taken from them
+    tutorial_trans_e387_sst_asan.timeout    = 1600
+    tutorial_trans_e387_sst_asan.no_restart = True
+    tutorial_trans_e387_sst_asan.enabled_with_regular = False
+    test_list.append(tutorial_trans_e387_sst_asan)
 
     #############################
     ### Compressibele RANS UQ ###
@@ -1195,6 +1297,15 @@ def main():
     flatplate_unsteady.unsteady  = True
     test_list.append(flatplate_unsteady)
 
+    # unsteady pitching NACA64A010, RANS, SA
+    unst_pitching_naca64a010_rans            = TestCase('unst_pitching_naca64a010_rans')
+    unst_pitching_naca64a010_rans.cfg_dir    = "unsteady/pitching_naca64a010_rans"
+    unst_pitching_naca64a010_rans.cfg_file   = "turb_NACA64A010.cfg"
+    unst_pitching_naca64a010_rans.test_iter  = 2
+    unst_pitching_naca64a010_rans.test_vals  = [-1.299045, -3.951350, 0.010979, 0.008271]
+    unst_pitching_naca64a010_rans.unsteady   = True
+    test_list.append(unst_pitching_naca64a010_rans)
+
     ######################################
     ### NICFD                          ###
     ######################################
@@ -1222,6 +1333,7 @@ def main():
     coolprop_fluidModel.test_iter = 5
     coolprop_fluidModel.test_vals = [-4.666146, -0.172864, 4.492817, 0.000000, 0.000000]
     coolprop_fluidModel.enabled_on_cpu_arch = ["x86_64"]
+    coolprop_fluidModel.enabled_with_asan = False  # the asan builds have no CoolProp
     test_list.append(coolprop_fluidModel)
 
     # Rarefaction Q1D nozzle, include CoolProp transport model
@@ -1231,6 +1343,7 @@ def main():
     coolprop_transportModel.test_iter = 5
     coolprop_transportModel.test_vals = [-4.667122, -0.172865, 4.687652, 0.000000, 0.000000]
     coolprop_transportModel.enabled_on_cpu_arch = ["x86_64"]
+    coolprop_transportModel.enabled_with_asan = False  # the asan builds have no CoolProp
     test_list.append(coolprop_transportModel)
 
     # Rarefaction Q1D nozzle, include data-driven fluid model
@@ -1240,6 +1353,14 @@ def main():
     datadriven_fluidModel.test_iter = 50
     datadriven_fluidModel.test_vals = [-6.283594, -3.253961, -4.172935, -0.949415, -2.046039, 1.546933]
     test_list.append(datadriven_fluidModel)
+
+    # ls89_sa
+    ls89_sa            = TestCase('ls89_sa')
+    ls89_sa.cfg_dir    = "nicf/LS89"
+    ls89_sa.cfg_file   = "turb_SA_PR.cfg"
+    ls89_sa.test_iter  = 20
+    ls89_sa.test_vals  = [-5.047048, -13.393040, 0.178463, 0.422417]
+    test_list.append(ls89_sa)
 
     ######################################
     ### Turbomachinery                 ###
@@ -1291,6 +1412,13 @@ def main():
     ######################################
     ### Sliding Mesh                   ###
     ######################################
+
+    # Dry run Multizone
+    uniform_flow_d            = TestCase('dry run Multizone')
+    uniform_flow_d.cfg_dir    = "sliding_interface/uniform_flow"
+    uniform_flow_d.cfg_file   = "uniform_NN.cfg"
+    uniform_flow_d.command    = TestCase.Command("mpirun -n 2", "SU2_CFD", "-d")
+    test_list.append(uniform_flow_d)
 
     # Uniform flow
     uniform_flow         = TestCase('uniform_flow')
@@ -1397,6 +1525,13 @@ def main():
     ### FEA - FSI          ###
     ##########################
 
+    # Dry run FEA
+    statbeam3d_d            = TestCase('dry run FEA')
+    statbeam3d_d.cfg_dir    = "fea_fsi/StatBeam_3d"
+    statbeam3d_d.cfg_file   = "configBeam_3d.cfg"
+    statbeam3d_d.command    = TestCase.Command("mpirun -n 2", "SU2_CFD", "-d")
+    test_list.append(statbeam3d_d)
+
     # Static beam, 3d
     statbeam3d           = TestCase('statbeam3d')
     statbeam3d.cfg_dir   = "fea_fsi/StatBeam_3d"
@@ -1405,6 +1540,18 @@ def main():
     statbeam3d.test_vals = [-6.020105, -5.749794, -5.931330, 110190.000000]
     statbeam3d.test_vals_aarch64 = [-6.062693, -5.769132, -5.891190, 110190]
     test_list.append(statbeam3d)
+
+    # Mix elem, 3d beam, Knowles
+    # Runs on one rank: the x86_64 and aarch64 reference values are for a serial run.
+    knowlesbeam            = TestCase('mixelemknowles')
+    knowlesbeam.cfg_dir    = "fea_fsi/MixElemsKnowles"
+    knowlesbeam.cfg_file   = "config.cfg"
+    knowlesbeam.test_iter  = 0
+    knowlesbeam.test_vals  = [-14.472698, -13.540078, -28.049079, 0.445030, 9.730600]
+    knowlesbeam.test_vals_aarch64 = [-14.475326, -13.54641, -28.057487, 0.44503, 9.7306] #last 5 columns
+    knowlesbeam.command    = TestCase.Command(exec = "SU2_CFD")
+    knowlesbeam.tol        = 0.0001
+    test_list.append(knowlesbeam)
 
     # Static beam, 3d with coupled temperature
     thermal_beam_3d = TestCase('thermal_beam_3d')
@@ -1471,6 +1618,25 @@ def main():
     fsi2d.unsteady = True
     test_list.append(fsi2d)
 
+    # FSI+CHT, Static, 2D, new mesh solver
+    fsi_cht            = TestCase('fsi_cht')
+    fsi_cht.cfg_dir    = "fea_fsi/stat_fsi"
+    fsi_cht.cfg_file   = "config.cfg"
+    fsi_cht.test_iter  = 20
+    fsi_cht.test_vals  = [5.000000, -5.062795, -5.390381, -9.250729, -9.335942, -9.184263, 608.350000, -0.012973, 0.000000, 32.000000]
+    fsi_cht.multizone  = True
+    test_list.append(fsi_cht)
+
+    # FSI, 2D airfoil with RBF interpolation
+    airfoilRBF            = TestCase('airfoil_fsi_rbf')
+    airfoilRBF.cfg_dir    = "fea_fsi/Airfoil_RBF"
+    airfoilRBF.cfg_file   = "config.cfg"
+    airfoilRBF.test_iter  = 1
+    airfoilRBF.test_vals  = [1.000000, 0.029920, -3.529669]
+    airfoilRBF.tol        = 0.0001
+    airfoilRBF.multizone  = True
+    test_list.append(airfoilRBF)
+
     # FSI, Dynamic, 2D, new mesh solver
     dyn_fsi           = TestCase('dyn_fsi')
     dyn_fsi.cfg_dir   = "fea_fsi/dyn_fsi"
@@ -1510,6 +1676,14 @@ def main():
     # ###############################
     # ### Conjugate heat transfer ###
     # ###############################
+
+    # Dry run CHT
+    cht_incompressible_d            = TestCase('dry run CHT')
+    cht_incompressible_d.cfg_dir    = "coupled_cht/incomp_2d"
+    cht_incompressible_d.cfg_file   = "cht_2d_3cylinders.cfg"
+    cht_incompressible_d.command    = TestCase.Command("mpirun -n 2", "SU2_CFD", "-d")
+    cht_incompressible_d.multizone  = True
+    test_list.append(cht_incompressible_d)
 
     # CHT incompressible
     cht_incompressible           = TestCase('cht_incompressible')
@@ -1559,6 +1733,7 @@ def main():
     pywrapper_naca0012.test_iter = 80
     pywrapper_naca0012.test_vals = [-5.701280, -5.186480, 0.334856, 0.023342]
     pywrapper_naca0012.command   = TestCase.Command("mpirun -np 2", "SU2_CFD.py", "--parallel -f")
+    pywrapper_naca0012.enabled_with_asan = False  # the asan builds have no Python wrapper
     test_list.append(pywrapper_naca0012)
 
     # NACA0012 (SST, FUN3D results for finest grid: CL=1.0840, CD=0.01253)
@@ -1570,6 +1745,7 @@ def main():
     pywrapper_turb_naca0012_sst.test_vals_aarch64 = [-12.075620, -15.246688, -5.861276, 1.070036, 0.015841, -1.991001, 0.000000]
     pywrapper_turb_naca0012_sst.command   = TestCase.Command("mpirun -np 2", "SU2_CFD.py", "--parallel -f")
     pywrapper_turb_naca0012_sst.timeout   = 3200
+    pywrapper_turb_naca0012_sst.enabled_with_asan = False  # the asan builds have no Python wrapper
     test_list.append(pywrapper_turb_naca0012_sst)
 
     # Square cylinder
@@ -1580,6 +1756,7 @@ def main():
     pywrapper_square_cylinder.test_vals = [-1.178521, -0.349772, 1.401402, 2.359105, 1.401729, 2.300974, 0.000000]
     pywrapper_square_cylinder.command   = TestCase.Command("mpirun -np 2", "SU2_CFD.py", "--parallel -f")
     pywrapper_square_cylinder.unsteady  = True
+    pywrapper_square_cylinder.enabled_with_asan = False  # the asan builds have no Python wrapper
     test_list.append(pywrapper_square_cylinder)
 
     # Aeroelastic
@@ -1590,6 +1767,7 @@ def main():
     pywrapper_aeroelastic.test_vals = [-1.876636, 4.021064, 0.080986, 0.027812, -0.001643, -0.000126, -0.965663]
     pywrapper_aeroelastic.command   = TestCase.Command("mpirun -np 2", "SU2_CFD.py", "--parallel -f")
     pywrapper_aeroelastic.unsteady  = True
+    pywrapper_aeroelastic.enabled_with_asan = False  # the asan builds have no Python wrapper
     test_list.append(pywrapper_aeroelastic)
 
     # Custom FEA load
@@ -1599,6 +1777,7 @@ def main():
     pywrapper_custom_fea_load.test_iter = 13
     pywrapper_custom_fea_load.test_vals = [-7.262040, -4.945686, -14.163208, 27.000000, -6.285429, 362.230000]
     pywrapper_custom_fea_load.command = TestCase.Command("mpirun -np 2", "python", "run.py")
+    pywrapper_custom_fea_load.enabled_with_asan = False  # the asan builds have no Python wrapper
     test_list.append(pywrapper_custom_fea_load)
 
     # FSI, 2d
@@ -1610,6 +1789,7 @@ def main():
     pywrapper_fsi2d.command   = TestCase.Command("mpirun -np 2", "SU2_CFD.py", "--nZone 2 --fsi True --parallel -f")
     pywrapper_fsi2d.unsteady  = True
     pywrapper_fsi2d.multizone = True
+    pywrapper_fsi2d.enabled_with_asan = False  # the asan builds have no Python wrapper
     test_list.append(pywrapper_fsi2d)
 
     # Unsteady FSI with custom load
@@ -1621,6 +1801,7 @@ def main():
     pywrapper_unsteadyFSI.command = TestCase.Command("mpirun -np 2", "python", "run.py")
     pywrapper_unsteadyFSI.unsteady = True
     pywrapper_unsteadyFSI.multizone = True
+    pywrapper_unsteadyFSI.enabled_with_asan = False  # the asan builds have no Python wrapper
     test_list.append(pywrapper_unsteadyFSI)
 
     # Unsteady CHT
@@ -1631,6 +1812,7 @@ def main():
     pywrapper_unsteadyCHT.test_vals = [-1.614168, 2.260203, -0.008065, 0.201068]
     pywrapper_unsteadyCHT.command = TestCase.Command("mpirun -np 2", "python", "launch_unsteady_CHT_FlatPlate.py --parallel -f")
     pywrapper_unsteadyCHT.unsteady = True
+    pywrapper_unsteadyCHT.enabled_with_asan = False  # the asan builds have no Python wrapper
     test_list.append(pywrapper_unsteadyCHT)
 
     # Rigid motion
@@ -1641,6 +1823,7 @@ def main():
     pywrapper_rigidMotion.test_vals = [-1.607009, 2.260791, 0.350196, 0.089496]
     pywrapper_rigidMotion.command = TestCase.Command("mpirun -np 2", "python", "launch_flatPlate_rigidMotion.py --parallel -f")
     pywrapper_rigidMotion.unsteady = True
+    pywrapper_rigidMotion.enabled_with_asan = False  # the asan builds have no Python wrapper
     test_list.append(pywrapper_rigidMotion)
 
     # Deforming Bump in Channel
@@ -1651,6 +1834,7 @@ def main():
     pywrapper_deformingBump.test_vals = [0.500000, 0.000000, -2.556310, -1.270841, -2.350592, 2.606850, 8.015020, -0.301652]
     pywrapper_deformingBump.command = TestCase.Command("mpirun -np 2", "python", "run.py")
     pywrapper_deformingBump.unsteady = True
+    pywrapper_deformingBump.enabled_with_asan = False  # the asan builds have no Python wrapper
     test_list.append(pywrapper_deformingBump)
 
     # custom source: buoyancy term
@@ -1661,6 +1845,7 @@ def main():
     pywrapper_buoyancy.test_vals = [-13.227985, -13.678479, -13.050758, -7.777151]
     pywrapper_buoyancy.test_vals_aarch64 = [-13.227985, -13.678478, -13.050758, -7.777151]
     pywrapper_buoyancy.command = TestCase.Command("mpirun -np 2", "python", "run.py")
+    pywrapper_buoyancy.enabled_with_asan = False  # the asan builds have no Python wrapper
     test_list.append(pywrapper_buoyancy)
 
     # custom source: turbulent flamespeed closure (Zimont model) for PSI testcase
@@ -1670,6 +1855,7 @@ def main():
     pywrapper_zimont.test_iter = 0
     pywrapper_zimont.test_vals = [-3.415653, -2.221781, -3.107330, -2.569248, 0.531838, -3.796447]
     pywrapper_zimont.command = TestCase.Command("mpirun -np 2", "python", "run.py")
+    pywrapper_zimont.enabled_with_asan = False  # the asan builds have no Python wrapper
     test_list.append(pywrapper_zimont)
 
 
@@ -1681,6 +1867,7 @@ def main():
     pywrapper_Unst_Heat_Source.unsteady = True
     pywrapper_Unst_Heat_Source.test_vals = [-5.235402, 300.010000, 300.000000]
     pywrapper_Unst_Heat_Source.command = TestCase.Command("mpirun -n 2", "python", "run.py")
+    pywrapper_Unst_Heat_Source.enabled_with_asan = False  # the asan builds have no Python wrapper
     test_list.append(pywrapper_Unst_Heat_Source)
 
     ##############################################
@@ -1961,7 +2148,7 @@ def main():
         if test.tol == 0.0:
             test.tol = 0.00001
 
-    pass_list = [ test.run_test() for test in test_list ]
+    pass_list = [ test.run_test(args.tsan, args.asan, args.tapetests) for test in test_list ]
 
     ######################################
     ### RUN SU2_SOL TESTS              ###
@@ -1976,7 +2163,7 @@ def main():
     stl_writer_test.timeout        = 1600
     stl_writer_test.reference_file = "surface_flow.stl.ref"
     stl_writer_test.test_file      = "surface_flow.stl"
-    pass_list.append(stl_writer_test.run_filediff())
+    pass_list.append(stl_writer_test.run_filediff(args.tsan, args.asan, args.tapetests))
     test_list.append(stl_writer_test)
 
     # The ASCII writers write in parallel, compare their files with those of the previous writers.
@@ -1989,7 +2176,7 @@ def main():
     ascii_restart_writer.timeout = 1600
     ascii_restart_writer.reference_file = "restart_flow.csv.ref"
     ascii_restart_writer.test_file = "restart_flow.csv"
-    pass_list.append(ascii_restart_writer.run_filediff())
+    pass_list.append(ascii_restart_writer.run_filediff(args.tsan, args.asan, args.tapetests))
     test_list.append(ascii_restart_writer)
 
     for tag, test_file in [("ascii_paraview_writer", "flow.vtk"), ("ascii_tecplot_writer", "flow.dat"),
@@ -2003,7 +2190,7 @@ def main():
         ascii_writer.timeout = 1600
         ascii_writer.reference_file = test_file + ".ref"
         ascii_writer.test_file = test_file
-        pass_list.append(ascii_writer.run_filediff())
+        pass_list.append(ascii_writer.run_filediff(args.tsan, args.asan, args.tapetests))
         test_list.append(ascii_writer)
 
     # SU2 mesh file written by SU2_DEF without deformation
@@ -2015,8 +2202,23 @@ def main():
     ascii_mesh_writer.timeout = 1600
     ascii_mesh_writer.reference_file = "mesh_out.su2.ref"
     ascii_mesh_writer.test_file = "mesh_out.su2"
-    pass_list.append(ascii_mesh_writer.run_filediff())
+    pass_list.append(ascii_mesh_writer.run_filediff(args.tsan, args.asan, args.tapetests))
     test_list.append(ascii_mesh_writer)
+
+    ######################################
+    ### RUN SU2_GEO TESTS              ###
+    ######################################
+
+    # NACA0012
+    naca0012_geo            = TestCase('naca0012_geo')
+    naca0012_geo.cfg_dir    = "optimization_euler/steady_naca0012"
+    naca0012_geo.cfg_file   = "inv_NACA0012_adv.cfg"
+    naca0012_geo.test_vals  = [1.000000, 62.045500, 0.120011, 0.000000]
+    naca0012_geo.command    = TestCase.Command("mpirun -n 2", "SU2_GEO")
+    naca0012_geo.timeout    = 1600
+    naca0012_geo.tol        = 0.00001
+    pass_list.append(naca0012_geo.run_geo(args.tsan, args.asan, args.tapetests))
+    test_list.append(naca0012_geo)
 
     ######################################
     ### RUN SU2_DEF TESTS              ###
@@ -2032,7 +2234,7 @@ def main():
     naca0012_def.timeout   = 1600
     naca0012_def.tol       = 1e-8
 
-    pass_list.append(naca0012_def.run_def())
+    pass_list.append(naca0012_def.run_def(args.tsan, args.asan, args.tapetests))
     test_list.append(naca0012_def)
 
     # Inviscid NACA0012 based on Camberline deformation (triangles)
@@ -2045,7 +2247,7 @@ def main():
     naca0012_def_file_camber.timeout   = 1600
     naca0012_def_file_camber.tol       = 1e-8
 
-    pass_list.append(naca0012_def_file_camber.run_def())
+    pass_list.append(naca0012_def_file_camber.run_def(args.tsan, args.asan, args.tapetests))
     test_list.append(naca0012_def_file_camber)
 
     # Inviscid NACA0012 (triangles) RBF
@@ -2058,7 +2260,7 @@ def main():
     naca0012_rbf_def.timeout   = 1600
     naca0012_rbf_def.tol       = 1e-8
 
-    pass_list.append(naca0012_def.run_def())
+    pass_list.append(naca0012_def.run_def(args.tsan, args.asan, args.tapetests))
     test_list.append(naca0012_def)
 
     # Inviscid NACA0012 based on SURFACE_FILE input (surface_bump.dat)
@@ -2071,7 +2273,7 @@ def main():
     naca0012_def_file.timeout   = 1600
     naca0012_def_file.tol       = 1e-8
 
-    pass_list.append(naca0012_def_file.run_def())
+    pass_list.append(naca0012_def_file.run_def(args.tsan, args.asan, args.tapetests))
     test_list.append(naca0012_def_file)
 
     # RAE2822 (mixed tris + quads)
@@ -2084,7 +2286,7 @@ def main():
     rae2822_def.timeout   = 1600
     rae2822_def.tol       = 1e-13
 
-    pass_list.append(rae2822_def.run_def())
+    pass_list.append(rae2822_def.run_def(args.tsan, args.asan, args.tapetests))
     test_list.append(rae2822_def)
 
     # Turb NACA4412 (quads, wall distance)
@@ -2097,7 +2299,7 @@ def main():
     naca4412_def.timeout   = 1600
     naca4412_def.tol       = 1e-12
 
-    pass_list.append(naca4412_def.run_def())
+    pass_list.append(naca4412_def.run_def(args.tsan, args.asan, args.tapetests))
     test_list.append(naca4412_def)
 
     # Brick of tets (inverse volume)
@@ -2110,7 +2312,7 @@ def main():
     brick_tets_def.timeout   = 1600
     brick_tets_def.tol       = 1e-9
 
-    pass_list.append(brick_tets_def.run_def())
+    pass_list.append(brick_tets_def.run_def(args.tsan, args.asan, args.tapetests))
     test_list.append(brick_tets_def)
 
     # Brick of isotropic hexas (inverse volume)
@@ -2123,7 +2325,7 @@ def main():
     brick_hex_def.timeout   = 1600
     brick_hex_def.tol       = 1e-9
 
-    pass_list.append(brick_hex_def.run_def())
+    pass_list.append(brick_hex_def.run_def(args.tsan, args.asan, args.tapetests))
     test_list.append(brick_hex_def)
 
     # Brick with a pyramid layer (inverse volume)
@@ -2136,7 +2338,7 @@ def main():
     brick_pyra_def.timeout   = 1600
     brick_pyra_def.tol       = 1e-8
 
-    pass_list.append(brick_pyra_def.run_def())
+    pass_list.append(brick_pyra_def.run_def(args.tsan, args.asan, args.tapetests))
     test_list.append(brick_pyra_def)
 
     # Brick of isotropic prisms (inverse volume)
@@ -2149,7 +2351,7 @@ def main():
     brick_prism_def.timeout   = 1600
     brick_prism_def.tol       = 1e-8
 
-    pass_list.append(brick_prism_def.run_def())
+    pass_list.append(brick_prism_def.run_def(args.tsan, args.asan, args.tapetests))
     test_list.append(brick_prism_def)
 
     # Brick of prisms with high aspect ratio cells near the wall (wall distance)
@@ -2162,7 +2364,7 @@ def main():
     brick_prism_rans_def.timeout   = 1600
     brick_prism_rans_def.tol       = 1e-12
 
-    pass_list.append(brick_prism_rans_def.run_def())
+    pass_list.append(brick_prism_rans_def.run_def(args.tsan, args.asan, args.tapetests))
     test_list.append(brick_prism_rans_def)
 
     # Brick of hexas with high aspect ratio cells near the wall (inverse volume)
@@ -2175,7 +2377,7 @@ def main():
     brick_hex_rans_def.timeout   = 1600
     brick_hex_rans_def.tol       = 1e-11
 
-    pass_list.append(brick_hex_rans_def.run_def())
+    pass_list.append(brick_hex_rans_def.run_def(args.tsan, args.asan, args.tapetests))
     test_list.append(brick_hex_rans_def)
 
     # Cylindrical FFD test
@@ -2188,7 +2390,7 @@ def main():
     cylinder_ffd_def.timeout   = 1600
     cylinder_ffd_def.tol       = 1e-9
 
-    pass_list.append(cylinder_ffd_def.run_def())
+    pass_list.append(cylinder_ffd_def.run_def(args.tsan, args.asan, args.tapetests))
     test_list.append(cylinder_ffd_def)
 
     # Spherical FFD test
@@ -2201,7 +2403,7 @@ def main():
     sphere_ffd_def.timeout   = 1600
     sphere_ffd_def.tol       = 1e-8
 
-    pass_list.append(sphere_ffd_def.run_def())
+    pass_list.append(sphere_ffd_def.run_def(args.tsan, args.asan, args.tapetests))
     test_list.append(sphere_ffd_def)
 
     # Spherical FFD test using BSplines
@@ -2214,7 +2416,7 @@ def main():
     sphere_ffd_def_bspline.timeout   = 1600
     sphere_ffd_def_bspline.tol       = 1e-8
 
-    pass_list.append(sphere_ffd_def_bspline.run_def())
+    pass_list.append(sphere_ffd_def_bspline.run_def(args.tsan, args.asan, args.tapetests))
     test_list.append(sphere_ffd_def_bspline)
 
     # Inviscid NACA0012 (triangles)
@@ -2227,8 +2429,21 @@ def main():
     naca0012_cst.timeout = 1600
     naca0012_cst.tol = 1e-8
 
-    pass_list.append(naca0012_cst.run_def())
+    pass_list.append(naca0012_cst.run_def(args.tsan, args.asan, args.tapetests))
     test_list.append(naca0012_cst)
+
+    # intersection prevention
+    intersect_def            = TestCase('intersectionprevention')
+    intersect_def.cfg_dir    = "deformation/intersection_prevention"
+    intersect_def.cfg_file   = "def_intersect.cfg"
+    intersect_def.test_iter  = 10
+    intersect_def.test_vals  = [0.000178]
+    intersect_def.command    = TestCase.Command("mpirun -n 2", "SU2_DEF")
+    intersect_def.timeout    = 1600
+    intersect_def.tol        = 1e-04
+    
+    pass_list.append(intersect_def.run_def(args.tsan, args.asan, args.tapetests))
+    test_list.append(intersect_def)
 
     # 2D FD streamwise periodic cht, avg temp obj func
     fd_sp_pinArray_cht_2d_dp_hf = TestCase('fd_sp_pinArray_cht_2d_dp_hf')
@@ -2244,9 +2459,32 @@ def main():
     fd_sp_pinArray_cht_2d_dp_hf.test_file = "of_grad_findiff.csv"
     fd_sp_pinArray_cht_2d_dp_hf.multizone = True
 
-    pass_list.append(fd_sp_pinArray_cht_2d_dp_hf.run_filediff())
+    pass_list.append(fd_sp_pinArray_cht_2d_dp_hf.run_filediff(args.tsan, args.asan, args.tapetests))
     test_list.append(fd_sp_pinArray_cht_2d_dp_hf)
 
+    ######################################
+    ### NASTRAN BULK DATA PARSER       ###
+    ######################################
+
+    # Nastran bulk data parser unit tests
+    nastran_parser = TestCase('pysu2_nastran')
+    # The CI container runs this script from a copied tests/TestCases tree, so
+    # the repo-relative path does not exist there; use the installed copy that
+    # SU2_RUN points to and fall back to the source tree for local runs.
+    nastran_test = os.path.join(
+        os.environ.get('SU2_RUN', ''),
+        'SU2_Nastran',
+        'test_pysu2_nastran.py',
+    )
+    if not os.path.isfile(nastran_test):
+        nastran_test = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            'SU2_PY',
+            'SU2_Nastran',
+            'test_pysu2_nastran.py',
+        )
+    pass_list.append(subprocess.call([sys.executable, nastran_test]) == 0)
+    test_list.append(nastran_parser)
 
     # Tests summary
     print('==================================================================')

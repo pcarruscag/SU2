@@ -415,9 +415,7 @@ int main(int argc, char* argv[]) {
       su2double physicalDt, physicalT;
       unsigned long timeIter = 0;
       bool stopCalc = false;
-      bool* solutionInstantiated = new bool[nZone];
-
-      for (iZone = 0; iZone < nZone; iZone++) solutionInstantiated[iZone] = false;
+      std::vector<bool> solutionInstantiated(nZone, false);
 
       /*--- Check for an unsteady restart. Update ExtIter if necessary. ---*/
       if (configContainer[ZONE_0]->GetTimeDomain() && configContainer[ZONE_0]->GetRestart())
@@ -500,9 +498,7 @@ int main(int argc, char* argv[]) {
       su2double physicalDt, physicalT;
       unsigned long timeIter = 0;
       bool stopCalc = false;
-      bool* solutionInstantiated = new bool[nZone];
-
-      for (iZone = 0; iZone < nZone; iZone++) solutionInstantiated[iZone] = false;
+      std::vector<bool> solutionInstantiated(nZone, false);
 
       /*--- Check for an unsteady restart. Update ExtIter if necessary. ---*/
       if (configContainer[ZONE_0]->GetTimeDomain() && configContainer[ZONE_0]->GetRestart())
@@ -676,6 +672,7 @@ int main(int argc, char* argv[]) {
 
   delete config;
   config = nullptr;
+  delete driverConfig;
 
   if (rank == MASTER_NODE)
     cout << endl << "------------------------- Finalize Solver -------------------------" << endl;
@@ -725,6 +722,8 @@ int main(int argc, char* argv[]) {
     delete[] output;
   }
   if (rank == MASTER_NODE) cout << "Deleted COutput class." << endl;
+
+  delete[] nInst;
 
   /*--- Synchronization point after a single solver iteration. Compute the
    wall clock time required. ---*/

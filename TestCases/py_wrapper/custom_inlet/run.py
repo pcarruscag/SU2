@@ -33,8 +33,12 @@ def main():
   """
   Run the flow solver with a custom inlet (function of time and space).
   """
-  # comm = MPI.COMM_WORLD
-  comm = 0
+  # With --parallel, for the builds with MPI (their driver needs an MPI communicator).
+  if "--parallel" in sys.argv:
+    from mpi4py import MPI
+    comm = MPI.COMM_WORLD
+  else:
+    comm = 0
 
   # Initialize the primal driver of SU2, this includes solver preprocessing.
   try:

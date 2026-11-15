@@ -43,11 +43,6 @@ class CTurbSolver : public CScalarSolver<CTurbVariable> {
 
  public:
   /*!
-   * \brief Destructor of the class.
-   */
-  ~CTurbSolver() override;
-
-  /*!
    * \brief Constructor of the class.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.

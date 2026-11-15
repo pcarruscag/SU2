@@ -82,6 +82,13 @@ class TestCase:
             assert self.exec != ""
             return " ".join([part for part in [self.launch, self.exec, self.param] if part != ""])
 
+        def drop_mpi(self):
+            """ Runs the command on a single process, for the builds without MPI (asan, tape tests): drops an mpirun
+            launch, the process count of the workflow scripts (NP=n) and the --parallel option of the Python scripts. """
+            if self.launch.startswith('mpirun') or self.launch.startswith('NP='):
+                self.launch = ""
+            self.param = " ".join([part for part in self.param.split() if part != "--parallel"])
+
         def allow_mpi_as_root(self):
             if os.geteuid() == 0:
                 if self.launch.startswith('mpirun'):
@@ -154,6 +161,9 @@ class TestCase:
         tapetest_out = True
 
         # if root, add flag to mpirun
+        # The asan and tape test builds have no MPI
+        if with_asan or with_tapetests:
+            self.command.drop_mpi()
         self.command.allow_mpi_as_root()
 
         # Adjust the number of iterations in the config file
@@ -351,6 +361,9 @@ class TestCase:
         self.adjust_test_data()
 
         # if root, add flag to mpirun
+        # The asan and tape test builds have no MPI
+        if with_asan or with_tapetests:
+            self.command.drop_mpi()
         self.command.allow_mpi_as_root()
 
         # Assemble the shell command to run
@@ -387,6 +400,10 @@ class TestCase:
 
         if not with_tsan and not with_asan: # sanitizer tests only check the return code, no need to compare outputs
             diff_time_start = datetime.datetime.now()
+            # Also reported when the run failed before the comparison
+            compare_counter = 0
+            ignore_counter = 0
+            max_delta = 0.0
             if not timed_out and passed:
                 # Compare files
                 fromfile = self.reference_file
@@ -527,7 +544,7 @@ class TestCase:
                 print('Ignored entries:     ' + str(ignore_counter))
                 print('Maximum difference:  ' + str(max_delta) + '%')
 
-            if not passed:
+            if not passed and os.path.isfile(self.test_file):
                 print(open(self.test_file).readlines())
 
         print('==================== End Test: %s ====================\n'%self.tag)
@@ -547,6 +564,10 @@ class TestCase:
         timed_out    = False
         iter_missing = True
         start_solver = True
+
+        # The asan and tape test builds have no MPI
+        if with_asan or with_tapetests:
+            self.command.drop_mpi()
 
         # Adjust the number of iterations in the config file
         self.adjust_opt_iter()
@@ -681,6 +702,9 @@ class TestCase:
         self.adjust_test_data()
 
         # if root, add flag to mpirun
+        # The asan and tape test builds have no MPI
+        if with_asan or with_tapetests:
+            self.command.drop_mpi()
         self.command.allow_mpi_as_root()
 
         # Assemble the shell command to run SU2
@@ -816,6 +840,9 @@ class TestCase:
         self.adjust_test_data()
 
         # if root, add flag to mpirun
+        # The asan and tape test builds have no MPI
+        if with_asan or with_tapetests:
+            self.command.drop_mpi()
         self.command.allow_mpi_as_root()
 
         # Assemble the shell command to run SU2

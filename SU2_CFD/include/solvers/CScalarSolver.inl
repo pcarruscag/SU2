@@ -109,6 +109,9 @@ CScalarSolver<VariableType>::CScalarSolver(CGeometry* geometry, CConfig* config,
 template <class VariableType>
 CScalarSolver<VariableType>::~CScalarSolver() {
   delete nodes;
+  for (auto& mat : slidingState) {
+    for (auto ptr : mat) delete[] ptr;
+  }
 }
 
 template <class VariableType>

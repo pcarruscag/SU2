@@ -343,10 +343,11 @@ inline auto QueryTrapezoidalMap(const TrapezoidalMap& map, const Matrix2i& edgeP
 }
 
 /*!
- * \brief Returns the IDs of the triangles adjacent to two query edges (up to 3 triangles).
+ * \brief Returns the IDs of the triangles adjacent to two query edges (up to 4 triangles, when the edges do not
+ *        share a triangle), unused entries are -1.
  */
 inline auto AdjacentTriangles(const IntT edge0, const IntT edge1, const Matrix2i& edgeFaces) {
-  std::array<IntT, 3> tris = {-1, -1, -1};
+  std::array<IntT, 4> tris = {-1, -1, -1, -1};
   IntT pos = 0;
 
   auto insert = [&tris, &pos](const IntT t) {

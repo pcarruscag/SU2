@@ -3076,7 +3076,8 @@ void CSolver::ReadSU2RestartBinary(CGeometry* geometry, const CConfig* config, s
   /*--- Read the variable names from the file. Note that we are adopting a
    fixed length of 33 for the string length to match with CGNS. This is
    needed for when we read the strings later. We pad the beginning of the
-   variable string vector with the Point_ID tag that wasn't written. ---*/
+   variable string vector with the Point_ID tag that wasn't written. The names
+   are quoted, as in the parallel version (SU2_SOL expects them that way). ---*/
 
   fields.push_back("Point_ID");
   for (auto iVar = 0u; iVar < nFields; iVar++) {
@@ -3084,7 +3085,7 @@ void CSolver::ReadSU2RestartBinary(CGeometry* geometry, const CConfig* config, s
     if (ret != (unsigned long)CGNS_STRING_SIZE) {
       SU2_MPI::Error("Error reading restart file.", CURRENT_FUNCTION);
     }
-    fields.push_back(strBuf);
+    fields.push_back("\"" + string(strBuf) + "\"");
   }
 
   /*--- For now, create a temp 1D buffer to read the data from file. ---*/

@@ -30,11 +30,14 @@ from __future__ import print_function
 
 import sys
 from TestCase import TestCase
+from TestCase import parse_args
 
 def main():
     '''This program runs SU2 and ensures that the output matches specified values.
        This will be used to do checks when code is pushed to github
        to make sure nothing is broken. '''
+
+    args = parse_args('Parallel Regression AD Tests')
 
     test_list = []
 
@@ -49,6 +52,16 @@ def main():
     discadj_naca0012.test_iter = 100
     discadj_naca0012.test_vals = [-3.562562, -8.932563, -0.000000, 0.005608]
     test_list.append(discadj_naca0012)
+
+    # Inviscid NACA0012 (via discadj multizone driver)
+    discadj_naca0012_via_mz            = TestCase('discadj_naca0012_via_mz')
+    discadj_naca0012_via_mz.cfg_dir    = "cont_adj_euler/naca0012"
+    discadj_naca0012_via_mz.cfg_file   = "inv_NACA0012_discadj_multizone.cfg"
+    discadj_naca0012_via_mz.test_iter  = 100
+    discadj_naca0012_via_mz.test_vals  = [-3.563728, -5.975629, -6.326255, -8.929488]
+    discadj_naca0012_via_mz.enabled_with_tapetests = True
+    discadj_naca0012_via_mz.tapetest_vals = [0]
+    test_list.append(discadj_naca0012_via_mz)
 
     # Inviscid Cylinder 3D (multiple markers)
     discadj_cylinder3D           = TestCase('discadj_cylinder3D')
@@ -193,6 +206,7 @@ def main():
     discadj_cylinder.tol       = 0.0001
     discadj_cylinder.command   = TestCase.Command("mpirun -n 2", "SU2_CFD_DIRECTDIFF")
     discadj_cylinder.unsteady  = True
+    discadj_cylinder.enabled_with_asan = False  # the asan builds have no SU2_CFD_DIRECTDIFF
     test_list.append(discadj_cylinder)
 
     ##########################################################################
@@ -221,6 +235,15 @@ def main():
     discadj_pitchingNACA0012.tol = 0.01
     discadj_pitchingNACA0012.unsteady  = True
     test_list.append(discadj_pitchingNACA0012)
+
+    # deforming pitching NACA0012
+    unst_deforming_naca0012            = TestCase('unst_deforming_naca0012')
+    unst_deforming_naca0012.cfg_dir    = "disc_adj_euler/naca0012_pitching_def"
+    unst_deforming_naca0012.cfg_file   = "inv_NACA0012_pitching_deform_ad.cfg"
+    unst_deforming_naca0012.test_iter  = 4
+    unst_deforming_naca0012.test_vals  = [-1.865956, -1.762258, 4402.500000, 0.000004]
+    unst_deforming_naca0012.unsteady   = True
+    test_list.append(unst_deforming_naca0012)
 
     #######################################################
     ### Disc. adj. multizone interfaces                 ###
@@ -401,7 +424,7 @@ def main():
         if test.tol == 0.0:
             test.tol = 0.00001
 
-    pass_list = [ test.run_test() for test in test_list ]
+    pass_list = [ test.run_test(args.tsan, args.asan, args.tapetests) for test in test_list ]
 
     ################################################
     ### Gradient check (dot) for flamelet solver ###
@@ -420,7 +443,7 @@ def main():
     dot_flamelet_ch4_hx.test_file        = "of_grad.csv"
     dot_flamelet_ch4_hx.comp_threshold   = 1e-6
     dot_flamelet_ch4_hx.tol_file_percent = 0.1
-    pass_list.append(dot_flamelet_ch4_hx.run_filediff())
+    pass_list.append(dot_flamelet_ch4_hx.run_filediff(args.tsan, args.asan, args.tapetests))
     test_list.append(dot_flamelet_ch4_hx)
 
     # 2D planar laminar premixed flame on isothermal burner with conjugate heat transfer (restart)
@@ -437,7 +460,7 @@ def main():
     dot_flamelet_ch4_cht.test_file        = "of_grad.csv"
     dot_flamelet_ch4_cht.comp_threshold   = 1e-6
     dot_flamelet_ch4_cht.tol_file_percent = 0.1
-    pass_list.append(dot_flamelet_ch4_cht.run_filediff())
+    pass_list.append(dot_flamelet_ch4_cht.run_filediff(args.tsan, args.asan, args.tapetests))
     test_list.append(dot_flamelet_ch4_cht)
 
     ##################################################
@@ -454,7 +477,7 @@ def main():
     discadj_topol_optim.reference_file         = "grad_ref_node.dat.ref"
     discadj_topol_optim.reference_file_aarch64 = "grad_ref_node_aarch64.dat.ref"
     discadj_topol_optim.test_file = "grad_ref_node.dat"
-    pass_list.append(discadj_topol_optim.run_filediff())
+    pass_list.append(discadj_topol_optim.run_filediff(args.tsan, args.asan, args.tapetests))
     test_list.append(discadj_topol_optim)
 
     ####################################################################################
@@ -471,7 +494,8 @@ def main():
     unsteady_naca0012.reference_file = "of_grad_cd.csv.ref"
     unsteady_naca0012.test_file = "of_grad_cd.csv"
     unsteady_naca0012.unsteady  = True
-    pass_list.append(unsteady_naca0012.run_filediff())
+    unsteady_naca0012.enabled_with_asan = False  # needs the restart of the primal at its full number of time steps, which asan mode shortens
+    pass_list.append(unsteady_naca0012.run_filediff(args.tsan, args.asan, args.tapetests))
     test_list.append(unsteady_naca0012)
 
     ####################################################################################
@@ -488,8 +512,88 @@ def main():
     unsteady_naca0012.reference_file = "of_grad_cd.csv.ref"
     unsteady_naca0012.test_file = "of_grad_cd.csv"
     unsteady_naca0012.unsteady  = True
-    pass_list.append(unsteady_naca0012.run_filediff())
+    unsteady_naca0012.enabled_with_asan = False  # needs the restart of the primal at its full number of time steps, which asan mode shortens
+    pass_list.append(unsteady_naca0012.run_filediff(args.tsan, args.asan, args.tapetests))
     test_list.append(unsteady_naca0012)
+
+    ####################################################################
+    ###  Gradients with the workflow scripts                         ###
+    ####################################################################
+
+    # Coupled discrete adjoint for radiative heat transfer in heated cylinder
+    # Runs on one rank: the x86_64 and aarch64 reference values are for a serial run.
+    discadj_rht            = TestCase('discadj_rht')
+    discadj_rht.cfg_dir    = "radiation/p1adjoint"
+    discadj_rht.cfg_file   = "configp1adjoint.cfg"
+    discadj_rht.test_iter  = 10
+    discadj_rht.command    = TestCase.Command(exec = "adjoint_gradient.sh")
+    discadj_rht.timeout    = 1600
+    discadj_rht.reference_file = "of_grad_cd.csv.ref"
+    discadj_rht.reference_file_aarch64 = "of_grad_cd_aarch64.csv.ref"
+    discadj_rht.test_file  = "of_grad_cd.csv"
+    discadj_rht.enabled_with_asan = False
+    pass_list.append(discadj_rht.run_filediff(args.tsan, args.asan, args.tapetests))
+    test_list.append(discadj_rht)
+
+    # discrete adjoint gradient
+    # Runs on one rank: the x86_64 and aarch64 reference values are for a serial run.
+    discadj_euler_py            = TestCase('discadj_euler_py')
+    discadj_euler_py.cfg_dir    = "cont_adj_euler/naca0012"
+    discadj_euler_py.cfg_file   = "inv_NACA0012.cfg"
+    discadj_euler_py.test_iter  = 10
+    discadj_euler_py.command    = TestCase.Command(exec = "adjoint_gradient.sh")
+    discadj_euler_py.timeout    = 1600
+    discadj_euler_py.reference_file = "of_grad_cd_disc.dat.ref"
+    discadj_euler_py.reference_file_aarch64 = "of_grad_cd_disc_aarch64.dat.ref"
+    discadj_euler_py.test_file  = "of_grad_cd.dat"
+    discadj_euler_py.enabled_with_asan = False
+    pass_list.append(discadj_euler_py.run_filediff(args.tsan, args.asan, args.tapetests))
+    test_list.append(discadj_euler_py)
+
+    # test discrete_adjoint with multiple ffd boxes
+    # Runs on one rank: the x86_64 and aarch64 reference values are for a serial run.
+    discadj_multiple_ffd_py            = TestCase('discadj_multiple_ffd_py')
+    discadj_multiple_ffd_py.cfg_dir    = "multiple_ffd/naca0012"
+    discadj_multiple_ffd_py.cfg_file   = "inv_NACA0012_ffd.cfg"
+    discadj_multiple_ffd_py.test_iter  = 9
+    discadj_multiple_ffd_py.command    = TestCase.Command(exec = "adjoint_gradient.sh")
+    discadj_multiple_ffd_py.timeout    = 1600
+    discadj_multiple_ffd_py.reference_file = "of_grad_cd.dat.ref"
+    discadj_multiple_ffd_py.reference_file_aarch64 = "of_grad_cd_aarch64.dat.ref"
+    discadj_multiple_ffd_py.test_file  = "of_grad_cd.dat"
+    discadj_multiple_ffd_py.enabled_with_asan = False
+    pass_list.append(discadj_multiple_ffd_py.run_filediff(args.tsan, args.asan, args.tapetests))
+    test_list.append(discadj_multiple_ffd_py)
+
+    # gradient by direct differentiation
+    # Runs on one rank: the x86_64 and aarch64 reference values are for a serial run.
+    directdiff_euler_py            = TestCase('directdiff_euler_py')
+    directdiff_euler_py.cfg_dir    = "cont_adj_euler/naca0012"
+    directdiff_euler_py.cfg_file   = "inv_NACA0012_FD.cfg"
+    directdiff_euler_py.test_iter  = 10
+    directdiff_euler_py.command    = TestCase.Command(exec = "direct_diff.sh")
+    directdiff_euler_py.timeout    = 1600
+    directdiff_euler_py.reference_file = "of_grad_directdiff.dat.ref"
+    directdiff_euler_py.reference_file_aarch64 = "of_grad_directdiff_aarch64.dat.ref"
+    directdiff_euler_py.test_file  = "of_grad_directdiff.dat"
+    directdiff_euler_py.enabled_with_asan = False
+    pass_list.append(directdiff_euler_py.run_filediff(args.tsan, args.asan, args.tapetests))
+    test_list.append(directdiff_euler_py)
+
+    # gradient by direct differentiation with multiple ffd boxes
+    # Runs on one rank: the x86_64 and aarch64 reference values are for a serial run.
+    directdiff_multiple_ffd_py            = TestCase('directdiff_multiple_ffd_py')
+    directdiff_multiple_ffd_py.cfg_dir    = "multiple_ffd/naca0012"
+    directdiff_multiple_ffd_py.cfg_file   = "inv_NACA0012_ffd.cfg"
+    directdiff_multiple_ffd_py.test_iter  = 9
+    directdiff_multiple_ffd_py.command    = TestCase.Command(exec = "direct_diff.sh")
+    directdiff_multiple_ffd_py.timeout    = 1600
+    directdiff_multiple_ffd_py.reference_file = "of_grad_directdiff.dat.ref"
+    directdiff_multiple_ffd_py.reference_file_aarch64 = "of_grad_directdiff_aarch64.dat.ref"
+    directdiff_multiple_ffd_py.test_file  = "of_grad_directdiff.dat"
+    directdiff_multiple_ffd_py.enabled_with_asan = False
+    pass_list.append(directdiff_multiple_ffd_py.run_filediff(args.tsan, args.asan, args.tapetests))
+    test_list.append(directdiff_multiple_ffd_py)
 
     ####################################################################
     ###  Python Wrapper                                              ###
@@ -505,8 +609,9 @@ def main():
     pywrapper_FEA_AD_FlowLoad.timeout       = 1600
     pywrapper_FEA_AD_FlowLoad.tol           = 0.000001
     pywrapper_FEA_AD_FlowLoad.new_output    = False
+    pywrapper_FEA_AD_FlowLoad.enabled_with_asan = False  # the asan builds have no Python wrapper
     test_list.append(pywrapper_FEA_AD_FlowLoad)
-    pass_list.append(pywrapper_FEA_AD_FlowLoad.run_test())
+    pass_list.append(pywrapper_FEA_AD_FlowLoad.run_test(args.tsan, args.asan, args.tapetests))
 
     # FEA unsteady AD Load Sensitivity
     pywrapper_Unst_FEA_AD = TestCase('pywrapper_Unst_FEA_AD')
@@ -518,8 +623,9 @@ def main():
     pywrapper_Unst_FEA_AD.timeout = 1600
     pywrapper_Unst_FEA_AD.tol = 0.00001
     pywrapper_Unst_FEA_AD.new_output = False
+    pywrapper_Unst_FEA_AD.enabled_with_asan = False  # the asan builds have no Python wrapper
     test_list.append(pywrapper_Unst_FEA_AD)
-    pass_list.append(pywrapper_Unst_FEA_AD.run_test())
+    pass_list.append(pywrapper_Unst_FEA_AD.run_test(args.tsan, args.asan, args.tapetests))
 
     # Heat solver unsteady AD
     pywrapper_Unst_Heat_AD = TestCase('pywrapper_Unst_Heat_AD')
@@ -531,8 +637,9 @@ def main():
     pywrapper_Unst_Heat_AD.timeout = 1600
     pywrapper_Unst_Heat_AD.tol = 0.00001
     pywrapper_Unst_Heat_AD.new_output = False
+    pywrapper_Unst_Heat_AD.enabled_with_asan = False  # the asan builds have no Python wrapper
     test_list.append(pywrapper_Unst_Heat_AD)
-    pass_list.append(pywrapper_Unst_Heat_AD.run_test())
+    pass_list.append(pywrapper_Unst_Heat_AD.run_test(args.tsan, args.asan, args.tapetests))
 
     # Flow AD Mesh Displacement Sensitivity
     pywrapper_CFD_AD_MeshDisp               = TestCase('pywrapper_CFD_AD_MeshDisp')
@@ -544,8 +651,9 @@ def main():
     pywrapper_CFD_AD_MeshDisp.timeout       = 1600
     pywrapper_CFD_AD_MeshDisp.tol           = 0.000001
     pywrapper_CFD_AD_MeshDisp.new_output    = False
+    pywrapper_CFD_AD_MeshDisp.enabled_with_asan = False  # the asan builds have no Python wrapper
     test_list.append(pywrapper_CFD_AD_MeshDisp)
-    pass_list.append(pywrapper_CFD_AD_MeshDisp.run_test())
+    pass_list.append(pywrapper_CFD_AD_MeshDisp.run_test(args.tsan, args.asan, args.tapetests))
 
     # Flow AD Mesh Displacement and Initial Coordinates Sensitivity
     pywrapper_wavy_wall_steady = TestCase('pywrapper_wavy_wall_steady')
@@ -557,8 +665,9 @@ def main():
     pywrapper_wavy_wall_steady.timeout = 1600
     pywrapper_wavy_wall_steady.tol = 0.00001
     pywrapper_wavy_wall_steady.new_output = False
+    pywrapper_wavy_wall_steady.enabled_with_asan = False  # the asan builds have no Python wrapper
     test_list.append(pywrapper_wavy_wall_steady)
-    pass_list.append(pywrapper_wavy_wall_steady.run_test())
+    pass_list.append(pywrapper_wavy_wall_steady.run_test(args.tsan, args.asan, args.tapetests))
 
     ####################################################################
     ###  Unsteady Disc. adj. compressible RANS restart optimization  ###
@@ -573,7 +682,7 @@ def main():
     naca_restart_shape_opt.command    = TestCase.Command(exec = "python", param = "optimization.py")
     naca_restart_shape_opt.timeout    = 1600
     naca_restart_shape_opt.tol       = 0.00001
-    pass_list.append(naca_restart_shape_opt.run_opt())
+    pass_list.append(naca_restart_shape_opt.run_opt(args.tsan, args.asan, args.tapetests))
     test_list.append(naca_restart_shape_opt)
 
     ####################################################################
@@ -593,12 +702,27 @@ def main():
     dyn_discadj_fsi.comp_threshold = 1e-6
     dyn_discadj_fsi.tol_file_percent = 0.1
     dyn_discadj_fsi.unsteady  = True
-    pass_list.append(dyn_discadj_fsi.run_filediff())
+    pass_list.append(dyn_discadj_fsi.run_filediff(args.tsan, args.asan, args.tapetests))
     test_list.append(dyn_discadj_fsi)
 
     ####################################################################
     ###  Sobolev Gradient Smoothing                                  ###
     ####################################################################
+
+    # Gradient smoothing, NACA0012
+    # Runs on one rank: the x86_64 and aarch64 reference values are for a serial run.
+    grad_smooth_naca0012            = TestCase('grad_smooth_naca0012')
+    grad_smooth_naca0012.cfg_dir    = "grad_smooth/naca0012"
+    grad_smooth_naca0012.cfg_file   = "inv_NACA0012_gradsmooth.cfg"
+    grad_smooth_naca0012.test_iter  = 1
+    grad_smooth_naca0012.command    = TestCase.Command(exec = "SU2_DOT_AD")
+    grad_smooth_naca0012.timeout    = 1600
+    grad_smooth_naca0012.reference_file = "of_hess.dat.ref"
+    grad_smooth_naca0012.reference_file_aarch64 = "of_hess_aarch64.dat.ref"
+    grad_smooth_naca0012.test_file  = "of_hess.dat"
+    grad_smooth_naca0012.enabled_with_asan = False
+    pass_list.append(grad_smooth_naca0012.run_filediff(args.tsan, args.asan, args.tapetests))
+    test_list.append(grad_smooth_naca0012)
 
     # Sobolev gradient smoothing solver
     grad_smooth_oneram6           = TestCase('grad_smooth_sob')
@@ -610,7 +734,7 @@ def main():
     grad_smooth_oneram6.reference_file = "of_hess.dat.ref"
     grad_smooth_oneram6.reference_file_aarch64 = "of_hess_aarch64.dat.ref"
     grad_smooth_oneram6.test_file = "of_hess.dat"
-    pass_list.append(grad_smooth_oneram6.run_filediff())
+    pass_list.append(grad_smooth_oneram6.run_filediff(args.tsan, args.asan, args.tapetests))
     test_list.append(grad_smooth_oneram6)
 
 

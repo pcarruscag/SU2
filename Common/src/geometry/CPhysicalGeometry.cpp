@@ -4756,6 +4756,18 @@ void CPhysicalGeometry::SetVertex(const CConfig* config) {
   unsigned long iPoint, iVertex, iElem;
   unsigned short iMarker, iNode;
 
+  /*--- Free the vertices of a previous call (the drivers of SU2_DOT call this twice). ---*/
+
+  if (vertex != nullptr) {
+    for (iMarker = 0; iMarker < nMarker; iMarker++) {
+      for (iVertex = 0; iVertex < nVertex[iMarker]; iVertex++) delete vertex[iMarker][iVertex];
+      delete[] vertex[iMarker];
+    }
+    delete[] vertex;
+    vertex = nullptr;
+  }
+  delete[] nVertex;
+
   /*--- Initialize the Vertex vector for each node of the grid ---*/
 
   for (iPoint = 0; iPoint < nPoint; iPoint++)
@@ -7983,6 +7995,9 @@ void CPhysicalGeometry::SetSensitivity(CConfig* config) {
     /*--- Lastly, load the AoA sensitivity from the binary metadata. ---*/
 
     config->SetAoASens(restartMeta[4]);
+
+    delete[] restartVars;
+    delete[] restartData;
 
   } else {
     filename = config->GetFilename(filename, ".csv", nTimeIter - 1);

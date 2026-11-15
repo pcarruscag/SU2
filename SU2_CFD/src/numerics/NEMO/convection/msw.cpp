@@ -59,7 +59,6 @@ CUpwMSWNEMO::CUpwMSWNEMO(unsigned short valNDim, unsigned short valNVar, unsigne
   }
 
   flux = new su2double[nVar];
-  flux = new su2double[nVar];
   jacobianI = new su2double*[nVar];
   jacobianJ = new su2double*[nVar];
   for (auto iVar = 0ul; iVar < nVar; iVar++) {

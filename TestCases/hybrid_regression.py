@@ -75,6 +75,14 @@ def main():
     naca0012.test_vals = [-4.029205, -3.521852, 0.272095, 0.009425]
     test_list.append(naca0012)
 
+    # NACA0012 - FMG test
+    naca0012_FMG            = TestCase('naca0012_FMG')
+    naca0012_FMG.cfg_dir    = "euler/naca0012"
+    naca0012_FMG.cfg_file   = "inv_NACA0012.cfg"
+    naca0012_FMG.test_iter  = 20
+    naca0012_FMG.test_vals  = [-4.139491, -3.535793, 0.274193, 0.014828]
+    test_list.append(naca0012_FMG)
+
     # Supersonic wedge
     wedge           = TestCase('wedge')
     wedge.cfg_dir   = "euler/wedge"
@@ -197,6 +205,30 @@ def main():
     turb_flatplate.test_vals = [-0.187373, 0.003723, 10.000000, -1.443902]
     test_list.append(turb_flatplate)
 
+    # FLAT PLATE, ROUGHNESS BC WILCOX2006 SST
+    turb_flatplate_sst_roughBCWilcox2006            = TestCase('turb_sst_flatplate_roughBCWilcox2006')
+    turb_flatplate_sst_roughBCWilcox2006.cfg_dir    = "rans/flatplate/roughness/bc_wilcox2006"
+    turb_flatplate_sst_roughBCWilcox2006.cfg_file   = "turb_SST_flatplate_roughBCWilcox2006.cfg"
+    turb_flatplate_sst_roughBCWilcox2006.test_iter  = 10
+    turb_flatplate_sst_roughBCWilcox2006.test_vals  = [-5.324354, -2.665427, -3.027365, 0.182211, -3.089773, 1.224143, -0.188706, 0.004028]
+    test_list.append(turb_flatplate_sst_roughBCWilcox2006)
+
+    # FLAT PLATE, WALL FUNCTIONS, COMPRESSIBLE SST
+    turb_wallfunction_flatplate_sst            = TestCase('turb_sst_wallfunction_flatplate')
+    turb_wallfunction_flatplate_sst.cfg_dir    = "wallfunctions/flatplate/compressible_SST"
+    turb_wallfunction_flatplate_sst.cfg_file   = "turb_SST_flatplate.cfg"
+    turb_wallfunction_flatplate_sst.test_iter  = 10
+    turb_wallfunction_flatplate_sst.test_vals  = [-4.035980, -1.910288, -1.821667, 1.444316, -1.579350, 1.523418, 10.000000, -2.011945, 0.029857, 0.002408]
+    test_list.append(turb_wallfunction_flatplate_sst)
+
+    # FLAT PLATE, WALL FUNCTIONS, COMPRESSIBLE SA
+    turb_wallfunction_flatplate_sa            = TestCase('turb_sa_wallfunction_flatplate')
+    turb_wallfunction_flatplate_sa.cfg_dir    = "wallfunctions/flatplate/compressible_SA"
+    turb_wallfunction_flatplate_sa.cfg_file   = "turb_SA_flatplate.cfg"
+    turb_wallfunction_flatplate_sa.test_iter  = 10
+    turb_wallfunction_flatplate_sa.test_vals  = [-3.572346, -1.866624, -1.512593, 1.905965, -5.262048, 10.000000, -2.205051, -0.295160, 0.002538]
+    test_list.append(turb_wallfunction_flatplate_sa)
+
     # ONERA M6 Wing
     turb_oneram6           = TestCase('turb_oneram6')
     turb_oneram6.cfg_dir   = "rans/oneram6"
@@ -231,6 +263,15 @@ def main():
     turb_naca0012_sst_sust.test_vals = [-12.080919, -14.837175, -5.732906, 1.000893, 0.019109, -2.119961]
     turb_naca0012_sst_sust.test_vals_aarch64 = [-12.073210, -14.836724, -5.732627, 1.000050, 0.019144, -2.629689]
     test_list.append(turb_naca0012_sst_sust)
+
+    # NACA0012 (SST V2003m, FUN3D results for finest grid: CL=1.0840, CD=0.01253)
+    turb_naca0012_sst_2003m            = TestCase('turb_naca0012_sst_2003m')
+    turb_naca0012_sst_2003m.cfg_dir    = "rans/naca0012"
+    turb_naca0012_sst_2003m.cfg_file   = "turb_NACA0012_sst_2003m.cfg"
+    turb_naca0012_sst_2003m.test_iter  = 10
+    turb_naca0012_sst_2003m.test_vals  = [-7.122833, -10.407994, -3.698997, 1.061671, 0.019042, -2.117150, 0.000000]
+    turb_naca0012_sst_2003m.timeout    = 3200
+    test_list.append(turb_naca0012_sst_2003m)
 
     # NACA0012 (SST, fixed values for turbulence quantities)
     turb_naca0012_sst_fixedvalues           = TestCase('turb_naca0012_sst_fixedvalues')
@@ -562,6 +603,24 @@ def main():
     unst_inc_turb_naca0015_sa.unsteady  = True
     test_list.append(unst_inc_turb_naca0015_sa)
 
+    # unsteady pitching NACA64A010, Euler
+    unst_pitching_naca64a010_euler            = TestCase('unst_pitching_naca64a010_euler')
+    unst_pitching_naca64a010_euler.cfg_dir    = "unsteady/pitching_naca64a010_euler"
+    unst_pitching_naca64a010_euler.cfg_file   = "pitching_NACA64A010.cfg"
+    unst_pitching_naca64a010_euler.test_iter  = 2
+    unst_pitching_naca64a010_euler.test_vals  = [-1.186839, 4.280301, -0.039900, 0.000928]
+    unst_pitching_naca64a010_euler.unsteady   = True
+    test_list.append(unst_pitching_naca64a010_euler)
+
+    # unsteady plunging NACA0012, Laminar NS
+    unst_plunging_naca0012            = TestCase('unst_plunging_naca0012')
+    unst_plunging_naca0012.cfg_dir    = "unsteady/plunging_naca0012"
+    unst_plunging_naca0012.cfg_file   = "plunging_NACA0012.cfg"
+    unst_plunging_naca0012.test_iter  = 2
+    unst_plunging_naca0012.test_vals  = [-4.083462, 1.366757, -3.442811, -0.098147]
+    unst_plunging_naca0012.unsteady   = True
+    test_list.append(unst_plunging_naca0012)
+
     # unsteady pitching NACA0012, Euler, Deforming
     unst_deforming_naca0012           = TestCase('unst_deforming_naca0012')
     unst_deforming_naca0012.cfg_dir   = "disc_adj_euler/naca0012_pitching_def"
@@ -810,6 +869,19 @@ def main():
     ###   Python wrapper   ###
     ##########################
 
+    # Custom inlet (one MPI process, the threads are set by OMP_NUM_THREADS)
+    pywrapper_custom_inlet            = TestCase('pywrapper_custom_inlet')
+    pywrapper_custom_inlet.cfg_dir    = "py_wrapper/custom_inlet"
+    pywrapper_custom_inlet.cfg_file   = "lam_flatplate.cfg"
+    pywrapper_custom_inlet.test_iter  = 20
+    pywrapper_custom_inlet.test_vals  = [-4.125579, -1.545888, -3.663079, 1.336867, -0.561516, 0.160103, -0.009552, 0.522260, -0.531810]
+    pywrapper_custom_inlet.command    = TestCase.Command("OMP_NUM_THREADS=2", "python", "run.py --parallel")
+    pywrapper_custom_inlet.timeout    = 1600
+    pywrapper_custom_inlet.unsteady   = True
+    pywrapper_custom_inlet.enabled_with_asan = False
+    pywrapper_custom_inlet.enabled_with_tsan = False
+    test_list.append(pywrapper_custom_inlet)
+
     # NACA0012
     pywrapper_translating_naca0012 = TestCase('pywrapper_translating_naca0012')
     pywrapper_translating_naca0012.cfg_dir = "py_wrapper/translating_NACA0012"
@@ -822,6 +894,7 @@ def main():
     pywrapper_translating_naca0012.tol_file_percent = 5.0
     pywrapper_translating_naca0012.enabled_on_cpu_arch = ["x86_64"]
     pywrapper_translating_naca0012.enabled_with_tsan = False
+    pywrapper_translating_naca0012.enabled_with_asan = False  # the asan builds have no Python wrapper
     file_diff_list.append(pywrapper_translating_naca0012)
 
     # NACA0012 with updated moving frame
@@ -836,6 +909,7 @@ def main():
     pywrapper_updated_moving_frame_naca0012.tol_file_percent = 5.0
     pywrapper_updated_moving_frame_naca0012.enabled_on_cpu_arch = ["x86_64"]
     pywrapper_updated_moving_frame_naca0012.enabled_with_tsan = False
+    pywrapper_updated_moving_frame_naca0012.enabled_with_asan = False  # the asan builds have no Python wrapper
     file_diff_list.append(pywrapper_updated_moving_frame_naca0012)
 
     ######################################
@@ -850,8 +924,8 @@ def main():
         test.tol = 1e-4
     #end
 
-    pass_list = [ test.run_test(args.tsan) for test in test_list ]
-    pass_list += [ test.run_filediff(args.tsan) for test in file_diff_list ]
+    pass_list = [ test.run_test(args.tsan, args.asan, args.tapetests) for test in test_list ]
+    pass_list += [ test.run_filediff(args.tsan, args.asan, args.tapetests) for test in file_diff_list ]
 
     # Tests summary
     print('==================================================================')

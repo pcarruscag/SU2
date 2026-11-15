@@ -2,8 +2,8 @@
 """Run regression cases with two SU2_CFD executables and check that the results are identical.
 
 A pure renaming must not change any result: the history files (without time columns) and the screen
-output (with timings masked) are compared exactly. Cases are taken from TestCases/serial_regression.py
-(SU2_CFD only), with the iterations limited like the regression scripts do.
+output (with timings masked) are compared exactly. Cases are taken from TestCases/parallel_regression.py and
+hybrid_regression.py (SU2_CFD only, run on one process), with the iterations limited like the regression scripts do.
 
 Usage: compare_cases.py OLD_SU2_CFD NEW_SU2_CFD WORK_DIR [--regex NAME_REGEX] [-j N] [--timeout S]
 """
@@ -21,29 +21,31 @@ TIMING = re.compile(r"(time|sec|wall|elapsed|mpts)", re.I)
 
 
 def load_cases():
-    src = open(os.path.join(TESTCASES, "serial_regression.py")).read()
-    cases = []
-    for var, name, body in re.findall(
-        r"(\w+)\s*=\s*TestCase\('([^']+)'\)\s*\n((?:\s+\1\.\w+\s*=.*\n)+)", src
-    ):
-        d = {
-            k: v.strip().strip("\"'")
-            for k, v in re.findall(r"\.(\w+)\s*=\s*(.*)", body)
-        }
-        if d.get("test_iter", "").isdigit() and "SU2_CFD" in d.get(
-            "su2_exec", "SU2_CFD"
+    cases, seen = [], set()
+    for suite in ("parallel_regression.py", "hybrid_regression.py"):
+        src = open(os.path.join(TESTCASES, suite)).read()
+        for var, name, body in re.findall(
+            r"(\w+)\s*=\s*TestCase\('([^']+)'\)\s*\n((?:\s+\1\.\w+\s*=.*\n)+)", src
         ):
-            if "--" not in d.get("su2_exec", "") and "mpirun" not in d.get(
-                "su2_exec", ""
+            d = {
+                k: v.strip().strip("\"'")
+                for k, v in re.findall(r"\.(\w+)\s*=\s*(.*)", body)
+            }
+            # Only the cases run by SU2_CFD itself, without options (the default command).
+            command = re.findall(r"[\"']([^\"']*)[\"']", d.get("command", ""))
+            if not d.get("test_iter", "").isdigit() or any(
+                c and not c.startswith("mpirun") and c != "SU2_CFD" for c in command
             ):
-                cases.append(
-                    (
-                        re.sub(r"\W+", "_", name),
-                        d["cfg_dir"],
-                        d["cfg_file"],
-                        int(d["test_iter"]),
-                    )
-                )
+                continue
+            case = (
+                re.sub(r"\W+", "_", name),
+                d["cfg_dir"],
+                d["cfg_file"],
+                int(d["test_iter"]),
+            )
+            if case not in seen:
+                seen.add(case)
+                cases.append(case)
     return cases
 
 
