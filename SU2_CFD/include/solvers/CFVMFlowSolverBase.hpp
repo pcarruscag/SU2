@@ -1001,16 +1001,6 @@ class CFVMFlowSolverBase : public CSolver {
 
  public:
   /*!
-   * \brief Numerics object of the solver for a term and a thread.
-   * \param[in] term - Position of the term (CONV_TERM, VISC_TERM, ...).
-   * \param[in] thread - Thread.
-   * \return The object, or nullptr if the solver has none for the term.
-   */
-  inline CNumerics* GetNumerics(unsigned short term, int thread) const final {
-    return numericsContainer.Get(term, thread);
-  }
-
-  /*!
    * \brief Set the new solution variables to the current solution value for classical RK.
    */
   inline void SetNewSolution() final { nodes->SetSolutionNew(); }
@@ -1119,15 +1109,13 @@ class CFVMFlowSolverBase : public CSolver {
    * \brief Impose via the residual the Euler wall boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline void BCEulerWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                          CNumerics* viscNumerics, CConfig* config, unsigned short marker) final {
+  inline void BCEulerWall(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                          unsigned short marker) final {
     /*--- Call the equivalent symmetry plane boundary condition. ---*/
-    BCSymPlane(geometry, solverContainer, convNumerics, viscNumerics, config, marker);
+    BCSymPlane(geometry, solverContainer, config, marker);
   }
 
   void MultigridProjectEulerWall(CGeometry* geometry, const CConfig* config, bool useSolutionOld) override;
@@ -1137,45 +1125,35 @@ class CFVMFlowSolverBase : public CSolver {
    * \brief Impose the symmetry boundary condition using the residual.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] valMarker - Surface marker where the boundary condition is applied.
    */
-  void BCSymPlane(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
-                  CConfig* config, unsigned short valMarker) override;
+  void BCSymPlane(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short valMarker) override;
 
   /*!
    * \brief Impose a periodic boundary condition by summing contributions from the complete control volume.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  void BCPeriodic(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics, CConfig* config) final;
+  void BCPeriodic(CGeometry* geometry, CSolver** solverContainer, CConfig* config) final;
 
   /*!
    * \brief Impose the interface state across sliding meshes.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  void BCFluidInterface(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                        CNumerics* viscNumerics, CConfig* config) final;
+  void BCFluidInterface(CGeometry* geometry, CSolver** solverContainer, CConfig* config) final;
 
   /*!
    * \brief Impose a custom or verification boundary condition.
    * \param[in] geometry         - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics    - Description of the convective numerical method.
-   * \param[in] viscNumerics    - Description of the viscous numerical method.
    * \param[in] config           - Definition of the particular problem.
    * \param[in] valMarker       - Surface marker where the boundary condition is applied.
    */
-  void BCCustom(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
-                CConfig* config, unsigned short valMarker) final;
+  void BCCustom(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short valMarker) final;
 
   /*!
    * \brief Compute the density at the infinity.

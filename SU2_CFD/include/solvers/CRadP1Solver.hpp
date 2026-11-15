@@ -104,36 +104,30 @@ class CRadP1Solver final : public CRadSolver {
    * \brief Compute the viscous residuals for the turbulent equation.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numericsContainer - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
    */
-  void ViscousResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer, CConfig* config,
-                       unsigned short iMesh, unsigned short iRKStep) override;
+  void ViscousResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh,
+                       unsigned short iRKStep) override;
 
   /*!
    * \brief Source term computation.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numericsContainer - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void SourceResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer, CConfig* config,
-                      unsigned short iMesh) override;
+  void SourceResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh) override;
 
   /*!
    * \brief Impose the Marshak BC on Heatflux wall boundaries.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
-                      CConfig* config, unsigned short marker) override {
+  void BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) override {
     BCMarshak(geometry, solverContainer, config, marker);
   }
 
@@ -141,37 +135,29 @@ class CRadP1Solver final : public CRadSolver {
    * \brief Impose an isothermal wall boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                        CNumerics* viscNumerics, CConfig* config, unsigned short marker) override;
+  void BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                        unsigned short marker) override;
 
   /*!
    * \brief Impose the Far Field boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCFarField(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
-                  CConfig* config, unsigned short marker) override;
+  void BCFarField(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Impose the Marshak BC on inlet boundaries.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline void BCInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
-                      CConfig* config, unsigned short marker) override {
+  inline void BCInlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) override {
     BCMarshak(geometry, solverContainer, config, marker);
   }
 
@@ -179,13 +165,11 @@ class CRadP1Solver final : public CRadSolver {
    * \brief Impose the Marshak BC on outlet boundaries.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline void BCOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
-                       CConfig* config, unsigned short marker) override {
+  inline void BCOutlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                       unsigned short marker) override {
     BCMarshak(geometry, solverContainer, config, marker);
   }
 
@@ -193,12 +177,11 @@ class CRadP1Solver final : public CRadSolver {
    * \brief Impose via the Marshak BC on Euler walls.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline void BCEulerWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                          CNumerics* viscNumerics, CConfig* config, unsigned short marker) override {
+  inline void BCEulerWall(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                          unsigned short marker) override {
     BCMarshak(geometry, solverContainer, config, marker);
   }
 
@@ -206,12 +189,9 @@ class CRadP1Solver final : public CRadSolver {
    * \brief Impose the Marshak BC on sliding interfaces.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  inline void BCFluidInterface(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                               CNumerics* viscNumerics, CConfig* config) override {
+  inline void BCFluidInterface(CGeometry* geometry, CSolver** solverContainer, CConfig* config) override {
     for (unsigned short iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
       if (config->GetMarkerAllKindBC(iMarker) == FLUID_INTERFACE) {
         BCMarshak(geometry, solverContainer, config, iMarker);
@@ -223,12 +203,11 @@ class CRadP1Solver final : public CRadSolver {
    * \brief Impose the Marshak BC on conjugate heat interfaces.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline void BCConjugateHeatInterface(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics,
-                                       CConfig* config, unsigned short marker) override {
+  inline void BCConjugateHeatInterface(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                       unsigned short marker) override {
     BCMarshak(geometry, solverContainer, config, marker);
   }
 

@@ -141,25 +141,20 @@ class CIncNSSolver final : public CIncEulerSolver {
    * \brief Impose a no-slip condition.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
-                      CConfig* config, unsigned short marker) override;
+  void BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Impose an isothermal temperature condition at the wall.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                        CNumerics* viscNumerics, CConfig* config, unsigned short marker) override;
+  void BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                        unsigned short marker) override;
 
   /*!
    * \brief Impose a heat flux by prescribing a heat transfer coefficient and a temperature at infinity.
@@ -173,10 +168,9 @@ class CIncNSSolver final : public CIncEulerSolver {
    * \brief Impose the (received) conjugate heat variables.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCConjugateHeatInterface(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics, CConfig* config,
+  void BCConjugateHeatInterface(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
                                 unsigned short marker) override;
 };

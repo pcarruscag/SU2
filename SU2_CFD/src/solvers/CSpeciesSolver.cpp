@@ -368,7 +368,7 @@ void CSpeciesSolver::Preprocessing(CGeometry* geometry, CSolver** solverContaine
   CommonPreprocessing(geometry, config, output);
 }
 
-void CSpeciesSolver::UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics**, CConfig* config,
+void CSpeciesSolver::UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
                                     unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
@@ -388,8 +388,7 @@ void CSpeciesSolver::BoundaryFlux(CGeometry* geometry, CSolver** solverContainer
   });
 }
 
-void CSpeciesSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics*, CNumerics*, CConfig* config,
-                             unsigned short marker) {
+void CSpeciesSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
   const string markerTag = config->GetMarkerAllTagBound(marker);
@@ -435,14 +434,14 @@ void CSpeciesSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CNu
                ScalarFluxOptions::BoundaryConvective(*config, config->GetBoundedSpecies()), marker);
 }
 
-void CSpeciesSolver::BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                      CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CSpeciesSolver::BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                      unsigned short marker) {
   SU2_ZONE_SCOPED
   BCWallGeneric(geometry, solverContainer, config, marker);
 }
 
-void CSpeciesSolver::BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                    CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CSpeciesSolver::BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                    unsigned short marker) {
   SU2_ZONE_SCOPED
   BCWallGeneric(geometry, solverContainer, config, marker);
 }
@@ -543,8 +542,7 @@ void CSpeciesSolver::SetUniformInlet(const CConfig* config, unsigned short iMark
   }
 }
 
-void CSpeciesSolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics*, CNumerics*, CConfig* config,
-                              unsigned short marker) {
+void CSpeciesSolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
   const string markerTag = config->GetMarkerAllTagBound(marker);
@@ -594,7 +592,7 @@ void CSpeciesSolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, CN
                ScalarFluxOptions::BoundaryConvective(*config, config->GetBoundedSpecies()), marker);
 }
 
-void CSpeciesSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer, CNumerics*, CNumerics*, CConfig* config,
+void CSpeciesSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
                                 unsigned short marker) {
   SU2_ZONE_SCOPED
 
@@ -614,8 +612,7 @@ void CSpeciesSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer, 
                ScalarFluxOptions::BoundaryConvective(*config, config->GetBoundedSpecies()), marker);
 }
 
-void CSpeciesSolver::BCFluidInterface(CGeometry* geometry, CSolver** solverContainer, CNumerics*, CNumerics*,
-                                      CConfig* config) {
+void CSpeciesSolver::BCFluidInterface(CGeometry* geometry, CSolver** solverContainer, CConfig* config) {
   SU2_ZONE_SCOPED
 
   if (solverContainer[FLOW_SOL] == nullptr) return;
@@ -636,8 +633,8 @@ void CSpeciesSolver::BCFluidInterface(CGeometry* geometry, CSolver** solverConta
   });
 }
 
-void CSpeciesSolver::SourceResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
-                                    CConfig* config, unsigned short iMesh) {
+void CSpeciesSolver::SourceResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                    unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
   const bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
@@ -645,7 +642,7 @@ void CSpeciesSolver::SourceResidual(CGeometry* geometry, CSolver** solverContain
   const bool combustion = config->GetCanteraCombustion();
 
   if (axisymmetric) {
-    CNumerics* numerics = numericsContainer[SOURCE_FIRST_TERM + omp_get_thread_num() * MAX_TERMS];
+    CNumerics* numerics = numericsContainer.Get(SOURCE_FIRST_TERM);
 
     SU2_OMP_FOR_DYN(omp_chunk_size)
     for (auto iPoint = 0u; iPoint < nPointDomain; iPoint++) {
@@ -689,11 +686,11 @@ void CSpeciesSolver::SourceResidual(CGeometry* geometry, CSolver** solverContain
 
   /*--- Custom user defined source term (from the python wrapper) ---*/
   if (config->GetPyCustomSource()) {
-    CustomSourceResidual(geometry, solverContainer, numericsContainer, config, iMesh);
+    CustomSourceResidual(geometry, solverContainer, config, iMesh);
   }
 
   if (combustion) {
-    CNumerics* numerics = numericsContainer[SOURCE_SECOND_TERM + omp_get_thread_num() * MAX_TERMS];
+    CNumerics* numerics = numericsContainer.Get(SOURCE_SECOND_TERM);
 
     SU2_OMP_FOR_DYN(omp_chunk_size)
     for (auto iPoint = 0u; iPoint < nPointDomain; iPoint++) {

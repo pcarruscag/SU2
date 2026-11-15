@@ -42,7 +42,6 @@ CDiscAdjSinglezoneDriver::CDiscAdjSinglezoneDriver(char* confFile, unsigned shor
   config = configContainer[ZONE_0];
   iteration = iterationContainer[ZONE_0][INST_0];
   solver = solverContainer[ZONE_0][INST_0][MESH_0];
-  numerics = numericsContainer[ZONE_0][INST_0][MESH_0];
   geometry = geometryContainer[ZONE_0][INST_0][MESH_0];
   integration = integrationContainer[ZONE_0][INST_0];
 
@@ -136,7 +135,7 @@ void CDiscAdjSinglezoneDriver::Preprocess(unsigned long valTimeIter) {
   /*--- Preprocess the adjoint iteration ---*/
 
   iteration->Preprocess(outputContainer[ZONE_0], integrationContainer, geometryContainer, solverContainer,
-                        numericsContainer, configContainer, surfaceMovement, gridMovement, ffdBox, ZONE_0, INST_0);
+                        configContainer, surfaceMovement, gridMovement, ffdBox, ZONE_0, INST_0);
 
   /*--- For the adjoint iteration we need the derivatives of the iteration function with
    *--- respect to the conservative variables. Since these derivatives do not change in the steady state case
@@ -188,9 +187,8 @@ void CDiscAdjSinglezoneDriver::Run() {
 
     /*--- Monitor the pseudo-time ---*/
 
-    stopCalc =
-        iteration->Monitor(outputContainer[ZONE_0], integrationContainer, geometryContainer, solverContainer,
-                           numericsContainer, configContainer, surfaceMovement, gridMovement, ffdBox, ZONE_0, INST_0);
+    stopCalc = iteration->Monitor(outputContainer[ZONE_0], integrationContainer, geometryContainer, solverContainer,
+                                  configContainer, surfaceMovement, gridMovement, ffdBox, ZONE_0, INST_0);
 
     /*--- Clear the stored adjoint information to be ready for a new evaluation. ---*/
 
@@ -236,7 +234,7 @@ void CDiscAdjSinglezoneDriver::Postprocess() {
       SecondaryRecording();
 
       iteration->Postprocess(outputContainer[ZONE_0], integrationContainer, geometryContainer, solverContainer,
-                             numericsContainer, configContainer, surfaceMovement, gridMovement, ffdBox, ZONE_0, INST_0);
+                             configContainer, surfaceMovement, gridMovement, ffdBox, ZONE_0, INST_0);
       break;
 
     default:
@@ -291,8 +289,7 @@ void CDiscAdjSinglezoneDriver::SetRecording(RECORDING kindRecording) {
 
   /*--- Set the dependencies of the iteration ---*/
 
-  iteration->SetDependencies(solverContainer, geometryContainer, numericsContainer, configContainer, ZONE_0, INST_0,
-                             kindRecording);
+  iteration->SetDependencies(solverContainer, geometryContainer, configContainer, ZONE_0, INST_0, kindRecording);
 
   /*--- Do one iteration of the direct solver ---*/
 
@@ -378,7 +375,7 @@ void CDiscAdjSinglezoneDriver::SetObjFunction() {
       break;
 
     case MainSolver::DISC_ADJ_FEM:
-      solver[FEA_SOL]->Postprocessing(geometry, config, numericsContainer[ZONE_0][INST_0][MESH_0][FEA_SOL], true);
+      solver[FEA_SOL]->Postprocessing(geometry, config, true);
 
       directOutput->SetHistoryOutput(geometry, solver, config, config->GetTimeIter(), config->GetOuterIter(),
                                      config->GetInnerIter());
@@ -399,23 +396,22 @@ void CDiscAdjSinglezoneDriver::DirectRun(RECORDING kindRecording) {
 
   /*--- Mesh movement ---*/
 
-  directIteration->SetMeshDeformation(geometryContainer[ZONE_0][INST_0], solver, numerics, config, kindRecording);
+  directIteration->SetMeshDeformation(geometryContainer[ZONE_0][INST_0], solver, config, kindRecording);
 
   /*--- Zone preprocessing ---*/
 
-  directIteration->Preprocess(directOutput, integrationContainer, geometryContainer, solverContainer, numericsContainer,
-                              configContainer, surfaceMovement, gridMovement, ffdBox, ZONE_0, INST_0);
+  directIteration->Preprocess(directOutput, integrationContainer, geometryContainer, solverContainer, configContainer,
+                              surfaceMovement, gridMovement, ffdBox, ZONE_0, INST_0);
 
   /*--- Iterate the direct solver ---*/
 
-  directIteration->Iterate(directOutput, integrationContainer, geometryContainer, solverContainer, numericsContainer,
-                           configContainer, surfaceMovement, gridMovement, ffdBox, ZONE_0, INST_0);
+  directIteration->Iterate(directOutput, integrationContainer, geometryContainer, solverContainer, configContainer,
+                           surfaceMovement, gridMovement, ffdBox, ZONE_0, INST_0);
 
   /*--- Postprocess the direct solver ---*/
 
-  directIteration->Postprocess(directOutput, integrationContainer, geometryContainer, solverContainer,
-                               numericsContainer, configContainer, surfaceMovement, gridMovement, ffdBox, ZONE_0,
-                               INST_0);
+  directIteration->Postprocess(directOutput, integrationContainer, geometryContainer, solverContainer, configContainer,
+                               surfaceMovement, gridMovement, ffdBox, ZONE_0, INST_0);
 
   /*--- Print the direct residual to screen ---*/
 

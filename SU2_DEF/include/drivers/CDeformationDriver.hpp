@@ -80,7 +80,7 @@ class CDeformationDriver : public CDriverBase {
   void InitializeSolver();
 
   /*!
-   * \brief Preprocess the numerics container.
+   * \brief Creates the numerics of the mesh solvers.
    */
   void InitializeNumerics();
 

@@ -485,11 +485,11 @@ void CNEMOEulerSolver::SetMaxEigenvalue(CGeometry* geometry, CConfig* config) {
   SetMaxEigenvalueImpl(soundSpeed, geometry, config);
 }
 
-void CNEMOEulerSolver::CenteredResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
-                                        CConfig* config, unsigned short iMesh, unsigned short iRKStep) {
+void CNEMOEulerSolver::CenteredResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                        unsigned short iMesh, unsigned short iRKStep) {
   SU2_ZONE_SCOPED
 
-  CNumerics* numerics = numericsContainer[CONV_TERM];
+  CNumerics* numerics = numericsContainer.Get(CONV_TERM);
 
   /*--- Set booleans based on config settings ---*/
   const bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
@@ -533,8 +533,8 @@ void CNEMOEulerSolver::CenteredResidual(CGeometry* geometry, CSolver** solverCon
   }
 }
 
-void CNEMOEulerSolver::UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
-                                      CConfig* config, unsigned short iMesh) {
+void CNEMOEulerSolver::UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                      unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
   /*--- Set booleans based on config settings ---*/
@@ -553,7 +553,7 @@ void CNEMOEulerSolver::UpwindResidual(CGeometry* geometry, CSolver** solverConta
   END_SU2_OMP_MASTER
 
   /*--- Pick one numerics object per thread. ---*/
-  CNumerics* numerics = numericsContainer[CONV_TERM];
+  CNumerics* numerics = numericsContainer.Get(CONV_TERM);
 
   /*--- Static arrays for MUSCL reconstructed variables ---*/
   su2double primitiveI[MAXNVAR] = {0.0}, primitiveJ[MAXNVAR] = {0.0};
@@ -820,8 +820,8 @@ bool CNEMOEulerSolver::CheckNonPhys(const su2double* v) const {
   return nonPhys;
 }
 
-void CNEMOEulerSolver::SourceResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
-                                      CConfig* config, unsigned short iMesh) {
+void CNEMOEulerSolver::SourceResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                      unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
   /*--- Assign booleans ---*/
@@ -833,7 +833,7 @@ void CNEMOEulerSolver::SourceResidual(CGeometry* geometry, CSolver** solverConta
   const bool viscous = config->GetViscous();
   const bool rans = (config->GetKindTurbModel() != TurbModel::NONE);
 
-  CNumerics* numerics = numericsContainer[SOURCE_FIRST_TERM];
+  CNumerics* numerics = numericsContainer.Get(SOURCE_FIRST_TERM);
 
   /*--- Initialize the error counter ---*/
   unsigned long eAxiLocal = 0;
@@ -1551,8 +1551,8 @@ void CNEMOEulerSolver::SetReferenceValues(const CConfig& config) {
   aeroCoeffForceRef = dynamicPressureRef * config.GetRefArea();
 }
 
-void CNEMOEulerSolver::BCSymPlane(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                  CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CNEMOEulerSolver::BCSymPlane(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                  unsigned short marker) {
   SU2_ZONE_SCOPED
 
   /*--- Allocate the necessary vector structures ---*/
@@ -1643,9 +1643,12 @@ void CNEMOEulerSolver::BCSymPlane(CGeometry* geometry, CSolver** solverContainer
   }
 }
 
-void CNEMOEulerSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                  CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CNEMOEulerSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                  unsigned short marker) {
   SU2_ZONE_SCOPED
+
+  CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
+  CNumerics* viscNumerics = numericsContainer.Get(VISC_BOUND_TERM);
 
   /*--- Allocate arrays ---*/
   su2double normal[MAXNDIM] = {0.0};
@@ -1739,9 +1742,11 @@ void CNEMOEulerSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer
   }
 }
 
-void CNEMOEulerSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                               CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CNEMOEulerSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
+  CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
+  CNumerics* viscNumerics = numericsContainer.Get(VISC_BOUND_TERM);
+
   SU2_MPI::Error("BC_INLET: Not operational in NEMO.", CURRENT_FUNCTION);
 
   unsigned short rhoIndex, nSpecies;
@@ -2004,9 +2009,12 @@ void CNEMOEulerSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, C
   delete[] specDensity;
 }
 
-void CNEMOEulerSolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CNEMOEulerSolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                unsigned short marker) {
   SU2_ZONE_SCOPED
+
+  CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
+  CNumerics* viscNumerics = numericsContainer.Get(VISC_BOUND_TERM);
 
   su2double unitNormal[MAXNDIM] = {0.0};
   vector<su2double> rhos;
@@ -2250,9 +2258,12 @@ void CNEMOEulerSolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, 
   delete[] ys;
 }
 
-void CNEMOEulerSolver::BCSupersonicInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                         CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CNEMOEulerSolver::BCSupersonicInlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                         unsigned short marker) {
   SU2_ZONE_SCOPED
+
+  CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
+  CNumerics* viscNumerics = numericsContainer.Get(VISC_BOUND_TERM);
 
   /*--- Supersonic inlet flow: there are no outgoing characteristics,
    so all flow variables can be imposed at the inlet.
@@ -2371,9 +2382,11 @@ void CNEMOEulerSolver::BCSupersonicInlet(CGeometry* geometry, CSolver** solverCo
   }
 }
 
-void CNEMOEulerSolver::BCSupersonicOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                          CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CNEMOEulerSolver::BCSupersonicOutlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                          unsigned short marker) {
   SU2_ZONE_SCOPED
+
+  CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
 
   /*--- Supersonic outlet flow: there are no ingoing characteristics,
    so all flow variables can should be interpolated from the domain. ---*/

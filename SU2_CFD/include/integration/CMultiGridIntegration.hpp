@@ -44,14 +44,12 @@ class CMultiGridIntegration final : public CIntegration {
    * \brief This subroutine calls the MultiGrid_Cycle and also prepare the multigrid levels and the monitoring.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numericsContainer - Description of the numerical method (the way in which the equations are solved).
    * \param[in] config - Definition of the particular problem.
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    * \param[in] Iteration - Current iteration.
    */
-  void MultiGridIteration(CGeometry**** geometry, CSolver***** solverContainer, CNumerics****** numericsContainer,
-                          CConfig** config, unsigned short runTimeEqSystem, unsigned short iZone,
-                          unsigned short iInst) override;
+  void MultiGridIteration(CGeometry**** geometry, CSolver***** solverContainer, CConfig** config,
+                          unsigned short runTimeEqSystem, unsigned short iZone, unsigned short iInst) override;
 
   /*!
    * \brief Record CONV_FIELD on the active Full-MG level and decide whether it is done.
@@ -69,16 +67,14 @@ class CMultiGridIntegration final : public CIntegration {
    * \brief Perform a Full-Approximation Storage (FAS) Multigrid.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numericsContainer - Description of the numerical method (the way in which the equations are solved).
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    * \param[in] mu - Variable for controlling the kind of multigrid algorithm.
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    * \param[in] Iteration - Current iteration.
    */
-  void MultiGridCycle(CGeometry**** geometry, CSolver***** solverContainer, CNumerics****** numericsContainer,
-                      CConfig** config, unsigned short iMesh, unsigned short mu, unsigned short runTimeEqSystem,
-                      unsigned short iZone, unsigned short iInst);
+  void MultiGridCycle(CGeometry**** geometry, CSolver***** solverContainer, CConfig** config, unsigned short iMesh,
+                      unsigned short mu, unsigned short runTimeEqSystem, unsigned short iZone, unsigned short iInst);
 
   /*!
    * \brief Compute the forcing term.
@@ -115,9 +111,8 @@ class CMultiGridIntegration final : public CIntegration {
    * \param[in] Iteration - Current iteration.
    * \param[in] monitor - value of the non-dimensional parameters for monitoring the convergence.
    */
-  void NonDimensionalParameters(CGeometry** geometry, CSolver*** solverContainer, CNumerics**** numericsContainer,
-                                CConfig* config, unsigned short finestMesh, unsigned short runTimeEqSystem,
-                                su2double* monitor);
+  void NonDimensionalParameters(CGeometry** geometry, CSolver*** solverContainer, CConfig* config,
+                                unsigned short finestMesh, unsigned short runTimeEqSystem, su2double* monitor);
 
   /*!
    * \brief Compute the fine solution from a coarse solution.
@@ -135,16 +130,14 @@ class CMultiGridIntegration final : public CIntegration {
    * \brief Apply post-smoothing iterations on the fine grid after prolongation.
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    * \param[in] solverFine - Pointer to the solver on the fine grid.
-   * \param[in] numericsFine - Description of the numerical method on the fine grid.
    * \param[in] geometryFine - Geometrical definition of the fine grid.
    * \param[in] solverContainerFine - Container with all solvers on the fine grid.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    * \param[in] iRKLimit - Number of Runge-Kutta steps.
    */
-  void PostSmoothing(unsigned short runTimeEqSystem, CSolver* solverFine, CNumerics** numericsFine,
-                     CGeometry* geometryFine, CSolver** solverContainerFine, CConfig* config, unsigned short iMesh,
-                     unsigned short iRKLimit);
+  void PostSmoothing(unsigned short runTimeEqSystem, CSolver* solverFine, CGeometry* geometryFine,
+                     CSolver** solverContainerFine, CConfig* config, unsigned short iMesh, unsigned short iRKLimit);
 
   /*!
    * \brief Apply pre-smoothing iterations on the fine grid before restriction.
@@ -153,7 +146,6 @@ class CMultiGridIntegration final : public CIntegration {
    * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] configContainer - Definition of the particular problems.
    * \param[in] solverFine - Pointer to the solver on the fine grid.
-   * \param[in] numericsFine - Description of the numerical method on the fine grid.
    * \param[in] geometryFine - Geometrical definition of the fine grid.
    * \param[in] solverContainerFine - Container with all solvers on the fine grid.
    * \param[in] config - Definition of the particular problem.
@@ -162,7 +154,7 @@ class CMultiGridIntegration final : public CIntegration {
    * \param[in] iRKLimit - Number of Runge-Kutta steps.
    */
   void PreSmoothing(unsigned short runTimeEqSystem, CGeometry**** geometry, CSolver***** solverContainer,
-                    CConfig** configContainer, CSolver* solverFine, CNumerics** numericsFine, CGeometry* geometryFine,
+                    CConfig** configContainer, CSolver* solverFine, CGeometry* geometryFine,
                     CSolver** solverContainerFine, CConfig* config, unsigned short iMesh, unsigned short iZone,
                     unsigned short iRKLimit);
 

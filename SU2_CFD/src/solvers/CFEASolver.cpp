@@ -591,9 +591,8 @@ void CFEASolver::SetVertexEliminationSchedule(CGeometry* geometry, const vector<
   CommunicateExtraEliminationVertices(geometry, myPoints);
 }
 
-void CFEASolver::Preprocessing(CGeometry* geometry, CSolver** solverContainer, CConfig* config, CNumerics** numerics,
-                               unsigned short iMesh, unsigned long iteration, unsigned short runTimeEqSystem,
-                               bool output) {
+void CFEASolver::Preprocessing(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh,
+                               unsigned short iRKStep, unsigned short runTimeEqSystem, bool output) {
   SU2_ZONE_SCOPED
 
   const bool dynamic = config->GetTimeDomain();
@@ -627,7 +626,7 @@ void CFEASolver::Preprocessing(CGeometry* geometry, CSolver** solverContainer, C
    */
   if (dynamic && (initialCalc || discAdjFem)) {
     ComputeIntegrationConstants(config);
-    ComputeMassMatrix(geometry, numerics, config);
+    ComputeMassMatrix(geometry, config);
   }
 
   /*
@@ -636,7 +635,7 @@ void CFEASolver::Preprocessing(CGeometry* geometry, CSolver** solverContainer, C
    *
    * Only initialized once, at the first iteration of the first time step.
    */
-  if (bodyForces && (initialCalc || discAdjFem)) ComputeBodyForces(geometry, numerics, config);
+  if (bodyForces && (initialCalc || discAdjFem)) ComputeBodyForces(geometry, config);
 
   /*--- Clear the linear system solution. ---*/
   SU2_OMP_PARALLEL { linSysSol.SetValZero(); }
@@ -676,7 +675,7 @@ void CFEASolver::SetInitialCondition(CGeometry** geometry, CSolver*** solverCont
   END_SU2_OMP_PARALLEL
 }
 
-void CFEASolver::ComputeStiffMatrix(CGeometry* geometry, CNumerics** numerics, const CConfig* config) {
+void CFEASolver::ComputeStiffMatrix(CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   const bool topologyMode = config->GetTopologyOptimization();
@@ -737,9 +736,9 @@ void CFEASolver::ComputeStiffMatrix(CGeometry* geometry, CNumerics** numerics, c
         element->SetElProperties(elementProperties[iElem]);
 
         /*--- Compute the components of the jacobian and the stress term, one numerics per thread. ---*/
-        int numTerm = thread * MAX_TERMS + elementProperties[iElem]->GetMatMod();
+        const auto numTerm = elementProperties[iElem]->GetMatMod();
 
-        numerics[numTerm]->ComputeTangentMatrix(element, config);
+        numericsContainer.Get(numTerm, thread)->ComputeTangentMatrix(element, config);
 
         /*--- Update residual and stiffness matrix with contributions from the element. ---*/
         for (iNode = 0; iNode < nNodes; iNode++) {
@@ -764,7 +763,7 @@ void CFEASolver::ComputeStiffMatrix(CGeometry* geometry, CNumerics** numerics, c
   END_SU2_OMP_PARALLEL
 }
 
-void CFEASolver::ComputeStiffMatrixNodalStressRes(CGeometry* geometry, CNumerics** numerics, const CConfig* config) {
+void CFEASolver::ComputeStiffMatrixNodalStressRes(CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   const bool prestretchFem = config->GetPrestretch();
@@ -841,12 +840,12 @@ void CFEASolver::ComputeStiffMatrixNodalStressRes(CGeometry* geometry, CNumerics
         if (deEffects) deElem->SetElProperties(elementProperties[iElem]);
 
         /*--- Compute the components of the Jacobian and the stress term for the material. ---*/
-        int numTerm = thread * MAX_TERMS + elementProperties[iElem]->GetMatMod();
+        const auto numTerm = elementProperties[iElem]->GetMatMod();
 
-        numerics[numTerm]->ComputeTangentMatrix(feaElem, config);
+        numericsContainer.Get(numTerm, thread)->ComputeTangentMatrix(feaElem, config);
 
         /*--- Compute the electric component of the Jacobian and the stress term. ---*/
-        if (deEffects) numerics[DE_TERM + thread * MAX_TERMS]->ComputeTangentMatrix(deElem, config);
+        if (deEffects) numericsContainer.Get(DE_TERM, thread)->ComputeTangentMatrix(deElem, config);
 
         /*--- Update residual and stiffness matrix with contributions from the element. ---*/
         for (iNode = 0; iNode < nNodes; iNode++) {
@@ -895,7 +894,7 @@ void CFEASolver::ComputeStiffMatrixNodalStressRes(CGeometry* geometry, CNumerics
   END_SU2_OMP_PARALLEL
 }
 
-void CFEASolver::ComputeMassMatrix(const CGeometry* geometry, CNumerics** numerics, const CConfig* config) {
+void CFEASolver::ComputeMassMatrix(const CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   const bool topologyMode = config->GetTopologyOptimization();
@@ -953,7 +952,7 @@ void CFEASolver::ComputeMassMatrix(const CGeometry* geometry, CNumerics** numeri
         /*--- Set the properties of the element and compute its mass matrix. ---*/
         element->SetElProperties(elementProperties[iElem]);
 
-        numerics[FEA_TERM + thread * MAX_TERMS]->ComputeMassMatrix(element, config);
+        numericsContainer.Get(FEA_TERM, thread)->ComputeMassMatrix(element, config);
 
         /*--- Add contributions of this element to the mass matrix. ---*/
         for (iNode = 0; iNode < nNodes; iNode++) {
@@ -979,7 +978,7 @@ void CFEASolver::ComputeMassMatrix(const CGeometry* geometry, CNumerics** numeri
   AD::EndPassive(wasActive);
 }
 
-void CFEASolver::ComputeMassRes(const CGeometry* geometry, CNumerics** numerics, const CConfig* config) {
+void CFEASolver::ComputeMassRes(const CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   const bool topologyMode = config->GetTopologyOptimization();
@@ -1032,7 +1031,7 @@ void CFEASolver::ComputeMassRes(const CGeometry* geometry, CNumerics** numerics,
       /*--- Set the properties of the element and compute its mass matrix. ---*/
       element->SetElProperties(elementProperties[iElem]);
 
-      numerics[FEA_TERM + thread * MAX_TERMS]->ComputeMassMatrix(element, config);
+      numericsContainer.Get(FEA_TERM, thread)->ComputeMassMatrix(element, config);
 
       /*--- Add contributions of this element to the mass residual.
        *    Equiv. to a matrix vector product with the mass matrix. ---*/
@@ -1055,7 +1054,7 @@ void CFEASolver::ComputeMassRes(const CGeometry* geometry, CNumerics** numerics,
   }  // end color loop
 }
 
-void CFEASolver::ComputeNodalStressRes(CGeometry* geometry, CNumerics** numerics, const CConfig* config) {
+void CFEASolver::ComputeNodalStressRes(CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   const bool prestretchFem = config->GetPrestretch();
@@ -1124,9 +1123,9 @@ void CFEASolver::ComputeNodalStressRes(CGeometry* geometry, CNumerics** numerics
         element->SetElProperties(elementProperties[iElem]);
 
         /*--- Compute the components of the Jacobian and the stress term for the material. ---*/
-        int numTerm = thread * MAX_TERMS + elementProperties[iElem]->GetMatMod();
+        const auto numTerm = elementProperties[iElem]->GetMatMod();
 
-        numerics[numTerm]->ComputeNodalStressTerm(element, config);
+        numericsContainer.Get(numTerm, thread)->ComputeNodalStressTerm(element, config);
 
         for (iNode = 0; iNode < nNodes; iNode++) {
           if (lockStrategy) omp_set_lock(&updateLocks[indexNode[iNode]]);
@@ -1145,7 +1144,7 @@ void CFEASolver::ComputeNodalStressRes(CGeometry* geometry, CNumerics** numerics
   END_SU2_OMP_PARALLEL
 }
 
-void CFEASolver::ComputeNodalStress(CGeometry* geometry, CNumerics** numerics, const CConfig* config) {
+void CFEASolver::ComputeNodalStress(CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   const bool prestretchFem = config->GetPrestretch();
@@ -1237,9 +1236,9 @@ void CFEASolver::ComputeNodalStress(CGeometry* geometry, CNumerics** numerics, c
         element->SetElProperties(elementProperties[iElem]);
 
         /*--- Compute the averaged nodal stresses. ---*/
-        int numTerm = thread * MAX_TERMS + elementProperties[iElem]->GetMatMod();
+        const auto numTerm = elementProperties[iElem]->GetMatMod();
 
-        auto elStress = numerics[numTerm]->ComputeAveragedNodalStress(element, config);
+        auto elStress = numericsContainer.Get(numTerm, thread)->ComputeAveragedNodalStress(element, config);
 
         stressPen += exp(ksMult * elStress * simpPenalty * stressScale);
 
@@ -1358,7 +1357,7 @@ void CFEASolver::ComputeNodalStress(CGeometry* geometry, CNumerics** numerics, c
           }
 
           /*--- Once computed, compute M*TimeRes_Aux ---*/
-          ComputeMassRes(geometry, numerics, config);
+          ComputeMassRes(geometry, config);
 
           /*--- Loop over all the markers  ---*/
           for (iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) switch (config->GetMarkerAllKindBC(iMarker)) {
@@ -1405,7 +1404,7 @@ void CFEASolver::ComputeNodalStress(CGeometry* geometry, CNumerics** numerics, c
   }
 }
 
-void CFEASolver::ComputeBodyForces(CGeometry* geometry, CNumerics** numerics, const CConfig* config) {
+void CFEASolver::ComputeBodyForces(CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   const su2double tRef = config->GetTemperatureRef();
@@ -1457,7 +1456,7 @@ void CFEASolver::ComputeBodyForces(CGeometry* geometry, CNumerics** numerics, co
         /*--- Set the properties of the element and compute its mass matrix. ---*/
         element->SetElProperties(elementProperties[iElem]);
 
-        numerics[FEA_TERM + thread * MAX_TERMS]->ComputeBodyForces(element, config);
+        numericsContainer.Get(FEA_TERM, thread)->ComputeBodyForces(element, config);
 
         /*--- Add contributions of this element to the mass matrix. ---*/
         for (iNode = 0; iNode < nNodes; iNode++) {
@@ -1718,7 +1717,7 @@ CSysVector<T> ComputeLinearResidual(const CSysMatrix<T>& a, const CSysVector<U>&
   return r;
 }
 
-void CFEASolver::Postprocessing(CGeometry* geometry, CConfig* config, CNumerics** numerics, bool ofCompMode) {
+void CFEASolver::Postprocessing(CGeometry* geometry, CConfig* config, bool ofCompMode) {
   SU2_ZONE_SCOPED
 
   /*--- Compute the objective function. ---*/
@@ -1729,7 +1728,7 @@ void CFEASolver::Postprocessing(CGeometry* geometry, CConfig* config, CNumerics*
 
   auto computeAllFunctions = [&]() {
     /*--- Compute stresses for monitoring and output. ---*/
-    ComputeNodalStress(geometry, numerics, config);
+    ComputeNodalStress(geometry, config);
 
     /*--- Compute functions for monitoring and output. ---*/
     ComputeOFRefNode(geometry, config);
@@ -1739,7 +1738,7 @@ void CFEASolver::Postprocessing(CGeometry* geometry, CConfig* config, CNumerics*
   };
 
   if (ofCompMode) {
-    if (penalty) StiffnessPenalty(geometry, numerics, config);
+    if (penalty) StiffnessPenalty(geometry, config);
 
     switch (kindObjFunc) {
       case REFERENCE_GEOMETRY:
@@ -1758,7 +1757,7 @@ void CFEASolver::Postprocessing(CGeometry* geometry, CConfig* config, CNumerics*
         ComputeOFCompliance(geometry, config);
         break;
       case STRESS_PENALTY:
-        ComputeNodalStress(geometry, numerics, config);
+        ComputeNodalStress(geometry, config);
         break;
       case CUSTOM_OBJFUNC:
         /*--- No easy way to know, so compute everything. ---*/
@@ -1769,7 +1768,7 @@ void CFEASolver::Postprocessing(CGeometry* geometry, CConfig* config, CNumerics*
   }
 
   if (!config->GetDiscreteAdjoint()) {
-    if (penalty) StiffnessPenalty(geometry, numerics, config);
+    if (penalty) StiffnessPenalty(geometry, config);
     computeAllFunctions();
   }
 
@@ -2120,7 +2119,7 @@ su2double CFEASolver::ComputeLoadCoefficient(su2double currentTime, su2double ra
   return loadCoeff;
 }
 
-void CFEASolver::ImplicitNewmarkIteration(const CGeometry* geometry, CNumerics** numerics, const CConfig* config) {
+void CFEASolver::ImplicitNewmarkIteration(const CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   const bool firstIter = (config->GetInnerIter() == 0);
@@ -2193,7 +2192,7 @@ void CFEASolver::ImplicitNewmarkIteration(const CGeometry* geometry, CNumerics**
       END_SU2_OMP_FOR
 
       /*--- Add M*TimeRes_Aux to the residual. ---*/
-      ComputeMassRes(geometry, numerics, config);
+      ComputeMassRes(geometry, config);
       linSysRes += timeRes;
     }
   }
@@ -2291,7 +2290,7 @@ void CFEASolver::ImplicitNewmarkRelaxation(const CGeometry* geometry, const CCon
   END_SU2_OMP_PARALLEL
 }
 
-void CFEASolver::GeneralizedAlphaIteration(const CGeometry* geometry, CNumerics** numerics, const CConfig* config) {
+void CFEASolver::GeneralizedAlphaIteration(const CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   const bool firstIter = (config->GetInnerIter() == 0);
@@ -2360,7 +2359,7 @@ void CFEASolver::GeneralizedAlphaIteration(const CGeometry* geometry, CNumerics*
       END_SU2_OMP_FOR
 
       /*--- Add M*TimeRes_Aux to the residual. ---*/
-      ComputeMassRes(geometry, numerics, config);
+      ComputeMassRes(geometry, config);
       linSysRes += timeRes;
       SU2_OMP_BARRIER
 
@@ -2929,7 +2928,7 @@ void CFEASolver::ComputeOFCompliance(CGeometry* geometry, const CConfig* config)
   SU2_MPI::Allreduce(&compliance, &totalOFCompliance, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
 }
 
-void CFEASolver::StiffnessPenalty(CGeometry* geometry, CNumerics** numerics, CConfig* config) {
+void CFEASolver::StiffnessPenalty(CGeometry* geometry, CConfig* config) {
   SU2_ZONE_SCOPED
 
   if (config->GetTotalDVPenalty() == 0.0) {
@@ -2987,7 +2986,7 @@ void CFEASolver::StiffnessPenalty(CGeometry* geometry, CNumerics** numerics, CCo
         totalVolLoc += elementVolume;
 
         // Retrieve the value of the design variable
-        su2double dvValue = numerics[FEA_TERM]->GetDVVal(elementProperties[iElem]->GetDV());
+        su2double dvValue = numericsContainer.Get(FEA_TERM)->GetDVVal(elementProperties[iElem]->GetDV());
 
         // Add the weighted sum of the value of the design variable
         weightedLoc += dvValue * elementVolume;
@@ -3156,6 +3155,82 @@ void CFEASolver::ExtractAdjointVariables(CGeometry* geometry, CConfig* config) {
 #ifdef HAVE_MPI
   if (rank == MASTER_NODE) delete[] recBuf;
 #endif
+}
+
+void CFEASolver::SetNumericsInputs(const CSolver* adjSolver, const CConfig* config) {
+  /*--- Some numerics are only instanciated under these conditions ---*/
+  const bool nonlinear = config->GetGeometricConditions() == StructDeformation::LARGE;
+  const bool deEffects = config->GetDEEffects() && nonlinear;
+  const bool elementBased = IsElementBased() && nonlinear;
+
+  auto* feaNumerics = numericsContainer.Get(FEA_TERM);
+  auto* deNumerics = numericsContainer.Get(DE_TERM);
+  auto* nhcompNumerics = numericsContainer.Get(MAT_NHCOMP);
+  auto* idealdeNumerics = numericsContainer.Get(MAT_IDEALDE);
+  auto* knowlesNumerics = numericsContainer.Get(MAT_KNOWLES);
+
+  for (unsigned short iProp = 0; iProp < config->GetnElasticityMat(); iProp++) {
+    su2double e = adjSolver->GetValYoung(iProp);
+    su2double nu = adjSolver->GetValPoisson(iProp);
+    su2double rho = adjSolver->GetValRho(iProp);
+    su2double rhoDL = adjSolver->GetValRhoDL(iProp);
+
+    /*--- Add dependencies for E and Nu ---*/
+
+    feaNumerics->SetMaterialProperties(iProp, e, nu);
+
+    /*--- Add dependencies for Rho and Rho_DL ---*/
+
+    feaNumerics->SetMaterialDensity(iProp, rho, rhoDL);
+
+    /*--- Add dependencies for element-based simulations. ---*/
+
+    if (elementBased) {
+      /*--- Neo Hookean Compressible ---*/
+      nhcompNumerics->SetMaterialProperties(iProp, e, nu);
+      nhcompNumerics->SetMaterialDensity(iProp, rho, rhoDL);
+
+      /*--- Ideal DE ---*/
+      idealdeNumerics->SetMaterialProperties(iProp, e, nu);
+      idealdeNumerics->SetMaterialDensity(iProp, rho, rhoDL);
+
+      /*--- Knowles ---*/
+      knowlesNumerics->SetMaterialProperties(iProp, e, nu);
+      knowlesNumerics->SetMaterialDensity(iProp, rho, rhoDL);
+    }
+  }
+
+  if (deEffects) {
+    for (unsigned short iEField = 0; iEField < adjSolver->GetnEField(); iEField++) {
+      feaNumerics->SetElectricField(iEField, adjSolver->GetValEField(iEField));
+      deNumerics->SetElectricField(iEField, adjSolver->GetValEField(iEField));
+    }
+  }
+
+  /*--- Add dependencies for element-based simulations. ---*/
+
+  switch (config->GetDVFEA()) {
+    case YOUNG_MODULUS:
+    case POISSON_RATIO:
+    case DENSITY_VAL:
+    case DEAD_WEIGHT:
+    case ELECTRIC_FIELD:
+
+      for (unsigned short iDV = 0; iDV < adjSolver->GetnDVFEA(); iDV++) {
+        su2double dvfea = adjSolver->GetValDVFEA(iDV);
+
+        feaNumerics->SetDVVal(iDV, dvfea);
+
+        if (deEffects) deNumerics->SetDVVal(iDV, dvfea);
+
+        if (elementBased) {
+          nhcompNumerics->SetDVVal(iDV, dvfea);
+          idealdeNumerics->SetDVVal(iDV, dvfea);
+          knowlesNumerics->SetDVVal(iDV, dvfea);
+        }
+      }
+      break;
+  }
 }
 
 void CFEASolver::FilterElementDensities(CGeometry* geometry, const CConfig* config) {

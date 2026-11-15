@@ -40,8 +40,8 @@ CTurbSolver::CTurbSolver(CGeometry* geometry, CConfig* config, const CSolver* fl
   SetImplicitPeriodic(config->GetKindTimeIntSchemeTurb() == EULER_IMPLICIT);
 }
 
-void CTurbSolver::BCTurboRiemann(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                 CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CTurbSolver::BCTurboRiemann(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                 unsigned short marker) {
   SU2_ZONE_SCOPED
 
   string markerTag = config->GetMarkerAllTagBound(marker);
@@ -51,16 +51,15 @@ void CTurbSolver::BCTurboRiemann(CGeometry* geometry, CSolver** solverContainer,
     case STATIC_SUPERSONIC_INFLOW_PT:
     case STATIC_SUPERSONIC_INFLOW_PD:
     case DENSITY_VELOCITY:
-      BCInletTurbo(geometry, solverContainer, convNumerics, viscNumerics, config, marker);
+      BCInletTurbo(geometry, solverContainer, config, marker);
       break;
     case STATIC_PRESSURE:
-      BCOutlet(geometry, solverContainer, convNumerics, viscNumerics, config, marker);
+      BCOutlet(geometry, solverContainer, config, marker);
       break;
   }
 }
 
-void CTurbSolver::BCGiles(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                          CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CTurbSolver::BCGiles(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
   string markerTag = config->GetMarkerAllTagBound(marker);
@@ -69,13 +68,13 @@ void CTurbSolver::BCGiles(CGeometry* geometry, CSolver** solverContainer, CNumer
     case TOTAL_CONDITIONS_PT:
     case TOTAL_CONDITIONS_PT_1D:
     case DENSITY_VELOCITY:
-      BCInletTurbo(geometry, solverContainer, convNumerics, viscNumerics, config, marker);
+      BCInletTurbo(geometry, solverContainer, config, marker);
       break;
     case MIXING_IN:
       if (config->GetBoolTurbMixingPlane()) {
-        BCInletMixingPlane(geometry, solverContainer, convNumerics, viscNumerics, config, marker);
+        BCInletMixingPlane(geometry, solverContainer, config, marker);
       } else {
-        BCInletTurbo(geometry, solverContainer, convNumerics, viscNumerics, config, marker);
+        BCInletTurbo(geometry, solverContainer, config, marker);
       }
       break;
 
@@ -83,7 +82,7 @@ void CTurbSolver::BCGiles(CGeometry* geometry, CSolver** solverContainer, CNumer
     case MIXING_OUT:
     case STATIC_PRESSURE_1D:
     case RADIAL_EQUILIBRIUM:
-      BCOutlet(geometry, solverContainer, convNumerics, viscNumerics, config, marker);
+      BCOutlet(geometry, solverContainer, config, marker);
       break;
   }
 }

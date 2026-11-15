@@ -45,13 +45,11 @@ class CFEMDGIntegration final : public CIntegration {
    * \brief Do the numerical integration (implicit) of the turbulence solver.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numericsContainer - Description of the numerical method (the way in which the equations are solved).
    * \param[in] config - Definition of the particular problem.
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    */
-  void SingleGridIteration(CGeometry**** geometry, CSolver***** solverContainer, CNumerics****** numericsContainer,
-                           CConfig** config, unsigned short runTimeEqSystem, unsigned short iZone,
-                           unsigned short iInst) override;
+  void SingleGridIteration(CGeometry**** geometry, CSolver***** solverContainer, CConfig** config,
+                           unsigned short runTimeEqSystem, unsigned short iZone, unsigned short iInst) override;
 
  private:
   /*!
@@ -65,8 +63,8 @@ class CFEMDGIntegration final : public CIntegration {
                         and the step in the local time stepping for ADER-DG.
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    */
-  void Space_Integration(CGeometry* geometry, CSolver** solverContainer, CNumerics** numerics, CConfig* config,
-                         unsigned short iMesh, unsigned short iStep, unsigned short runTimeEqSystem);
+  void Space_Integration(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh,
+                         unsigned short iStep, unsigned short runTimeEqSystem);
 
   /*!
    * \brief Perform the time integration (explicit or implicit) of the numerical system.

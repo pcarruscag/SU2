@@ -30,9 +30,9 @@
 #include "../../include/output/CTurboOutput.hpp"
 
 void CTurboIteration::Preprocess(COutput* output, CIntegration**** integration, CGeometry**** geometry,
-                                 CSolver***** solver, CNumerics****** numerics, CConfig** config,
-                                 CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
-                                 CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {
+                                 CSolver***** solver, CConfig** config, CSurfaceMovement** surfaceMovement,
+                                 CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
+                                 unsigned short iInst) {
   /*--- Average quantities at the inflow and outflow boundaries ---*/
   solver[iZone][iInst][MESH_0][FLOW_SOL]->TurboAverageProcess(solver[iZone][iInst][MESH_0],
                                                               geometry[iZone][iInst][MESH_0], config[iZone], INFLOW);
@@ -43,9 +43,9 @@ void CTurboIteration::Preprocess(COutput* output, CIntegration**** integration, 
 }
 
 void CTurboIteration::Postprocess(COutput* output, CIntegration**** integration, CGeometry**** geometry,
-                                  CSolver***** solver, CNumerics****** numerics, CConfig** config,
-                                  CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
-                                  CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {
+                                  CSolver***** solver, CConfig** config, CSurfaceMovement** surfaceMovement,
+                                  CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
+                                  unsigned short iInst) {
   /*--- Average quantities at the inflow and outflow boundaries ---*/
   solver[iZone][iInst][MESH_0][FLOW_SOL]->TurboAverageProcess(solver[iZone][iInst][MESH_0],
                                                               geometry[iZone][iInst][MESH_0], config[iZone], INFLOW);

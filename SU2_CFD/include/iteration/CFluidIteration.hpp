@@ -49,9 +49,8 @@ class CFluidIteration : public CIteration {
    * \param[in] ??? - Description here.
    */
   void Preprocess(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-                  CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
-                  CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
-                  unsigned short iInst) override;
+                  CConfig** config, CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
+                  CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) override;
 
   /*!
    * \brief Perform a single iteration of the fluid system.
@@ -59,7 +58,6 @@ class CFluidIteration : public CIteration {
    * \param[in] integration - Container vector with all the integration methods.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solver - Container vector with all the solutions.
-   * \param[in] numerics - Description of the numerical method (the way in which the equations are solved).
    * \param[in] config - Definition of the particular problem.
    * \param[in] surfaceMovement - Surface movement classes of the problem.
    * \param[in] gridMovement - Volume grid movement classes of the problem.
@@ -68,16 +66,14 @@ class CFluidIteration : public CIteration {
    * \param[in] iInst - Index of the instance layer.
    */
   void Iterate(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-               CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
-               CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
-               unsigned short iInst) override;
+               CConfig** config, CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
+               CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) override;
 
   /*!
    * \brief Perform auxiliary solvers iterations after the main flow solver.
    * \param[in] integration - Container vector with all the integration methods.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solver - Container vector with all the solutions.
-   * \param[in] numerics - Description of the numerical method (the way in which the equations are solved).
    * \param[in] config - Definition of the particular problem.
    * \param[in] iZone - Index of the zone.
    * \param[in] iInst - Index of the instance layer.
@@ -85,8 +81,8 @@ class CFluidIteration : public CIteration {
    * \param[in] frozenVisc - Flag for frozen viscosity.
    */
   void CommonAuxiliarySolvers(CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-                              CNumerics****** numerics, CConfig** config, unsigned short iZone, unsigned short iInst,
-                              MainSolver mainSolver, bool frozenVisc);
+                              CConfig** config, unsigned short iZone, unsigned short iInst, MainSolver mainSolver,
+                              bool frozenVisc);
 
   /*!
    * \brief Iterate the fluid system for a number of Inner_Iter iterations.
@@ -94,34 +90,30 @@ class CFluidIteration : public CIteration {
    * \param[in] integration - Container vector with all the integration methods.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solver - Container vector with all the solutions.
-   * \param[in] numerics - Description of the numerical method (the way in which the equations are solved).
    * \param[in] config - Definition of the particular problem.
    * \param[in] surfaceMovement - Surface movement classes of the problem.
    * \param[in] gridMovement - Volume grid movement classes of the problem.
    * \param[in] ffdBox - FFD FFDBoxes of the problem.
    */
   void Solve(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-             CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
-             CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
-             unsigned short iInst) override;
+             CConfig** config, CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
+             CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) override;
 
   /*!
    * \brief Updates the containers for the fluid system.
    * \param[in] ??? - Description here.
    */
   void Update(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-              CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
-              CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
-              unsigned short iInst) override;
+              CConfig** config, CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
+              CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) override;
 
   /*!
    * \brief Monitors the convergence and other metrics for the fluid system.
    * \param[in] ??? - Description here.
    */
   bool Monitor(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-               CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
-               CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
-               unsigned short iInst) override;
+               CConfig** config, CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
+               CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) override;
 
   /*!
    * \brief Monitors and updates ramps
@@ -141,9 +133,8 @@ class CFluidIteration : public CIteration {
    * \param[in] config - Definition of the particular problem.
    */
   void Postprocess(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-                   CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
-                   CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
-                   unsigned short iInst) override;
+                   CConfig** config, CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
+                   CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) override;
 
  private:
   /*!

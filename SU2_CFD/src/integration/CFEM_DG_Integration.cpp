@@ -29,8 +29,7 @@
 
 CFEMDGIntegration::CFEMDGIntegration() : CIntegration() {}
 
-void CFEMDGIntegration::SingleGridIteration(CGeometry**** geometry, CSolver***** solverContainer,
-                                            CNumerics****** numericsContainer, CConfig** config,
+void CFEMDGIntegration::SingleGridIteration(CGeometry**** geometry, CSolver***** solverContainer, CConfig** config,
                                             unsigned short runTimeEqSystem, unsigned short iZone,
                                             unsigned short iInst) {
   SU2_ZONE_SCOPED
@@ -46,8 +45,7 @@ void CFEMDGIntegration::SingleGridIteration(CGeometry**** geometry, CSolver*****
         be computed. If so, call the appropriate function and return. ---*/
   if (config[iZone]->GetJacobianSpatialDiscretizationOnly()) {
     solverContainer[iZone][iInst][iMesh][solContainerPosition]->ComputeSpatialJacobian(
-        geometry[iZone][iInst][iMesh], solverContainer[iZone][iInst][iMesh],
-        numericsContainer[iZone][iInst][iMesh][solContainerPosition], config[iZone], iMesh, runTimeEqSystem);
+        geometry[iZone][iInst][iMesh], solverContainer[iZone][iInst][iMesh], config[iZone], iMesh, runTimeEqSystem);
     return;
   }
 
@@ -93,8 +91,7 @@ void CFEMDGIntegration::SingleGridIteration(CGeometry**** geometry, CSolver*****
           carry out the space and time integration. ---*/
     if (config[iZone]->GetKindTimeIntScheme() == ADER_DG) {
       solverContainer[iZone][iInst][iMesh][solContainerPosition]->ADERSpaceTimeIntegration(
-          geometry[iZone][iInst][iMesh], solverContainer[iZone][iInst][iMesh],
-          numericsContainer[iZone][iInst][iMesh][solContainerPosition], config[iZone], iMesh, runTimeEqSystem);
+          geometry[iZone][iInst][iMesh], solverContainer[iZone][iInst][iMesh], config[iZone], iMesh, runTimeEqSystem);
     } else {
       /*--- Time and space integration can be decoupled. ---*/
       for (iStep = 0; iStep < iLimit; iStep++) {
@@ -104,9 +101,8 @@ void CFEMDGIntegration::SingleGridIteration(CGeometry**** geometry, CSolver*****
             runTimeEqSystem, false);
 
         /*--- Space integration ---*/
-        Space_Integration(geometry[iZone][iInst][iMesh], solverContainer[iZone][iInst][iMesh],
-                          numericsContainer[iZone][iInst][iMesh][solContainerPosition], config[iZone], iMesh, iStep,
-                          runTimeEqSystem);
+        Space_Integration(geometry[iZone][iInst][iMesh], solverContainer[iZone][iInst][iMesh], config[iZone], iMesh,
+                          iStep, runTimeEqSystem);
 
         /*--- Time integration, update solution using the old solution plus the solution increment ---*/
         Time_Integration(geometry[iZone][iInst][iMesh], solverContainer[iZone][iInst][iMesh], config[iZone], iStep,
@@ -131,9 +127,8 @@ void CFEMDGIntegration::SingleGridIteration(CGeometry**** geometry, CSolver*****
   // Convergence_Monitoring(geometry[iZone][iInst][finestMesh], config[iZone], Iteration, monitor, finestMesh);
 }
 
-void CFEMDGIntegration::Space_Integration(CGeometry* geometry, CSolver** solverContainer, CNumerics** numerics,
-                                          CConfig* config, unsigned short iMesh, unsigned short iStep,
-                                          unsigned short runTimeEqSystem) {
+void CFEMDGIntegration::Space_Integration(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                          unsigned short iMesh, unsigned short iStep, unsigned short runTimeEqSystem) {
   SU2_ZONE_SCOPED
 
   unsigned short mainSolver = config->GetContainerPosition(runTimeEqSystem);
@@ -150,7 +145,7 @@ void CFEMDGIntegration::Space_Integration(CGeometry* geometry, CSolver** solverC
   }
 
   /*--- Compute the spatial residual by processing the task list. ---*/
-  solverContainer[mainSolver]->ProcessTaskListDG(geometry, solverContainer, numerics, config, iMesh);
+  solverContainer[mainSolver]->ProcessTaskListDG(geometry, solverContainer, config, iMesh);
 }
 
 void CFEMDGIntegration::Time_Integration(CGeometry* geometry, CSolver** solverContainer, CConfig* config,

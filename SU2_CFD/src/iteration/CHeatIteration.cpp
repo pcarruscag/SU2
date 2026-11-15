@@ -29,23 +29,20 @@
 #include "../../include/output/COutput.hpp"
 
 void CHeatIteration::Iterate(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-                             CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
-                             CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
-                             unsigned short iInst) {
+                             CConfig** config, CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
+                             CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {
   SU2_ZONE_SCOPED
 
   /*--- Update global parameters ---*/
 
   config[iZone]->SetGlobalParam(MainSolver::HEAT_EQUATION, RUNTIME_HEAT_SYS);
 
-  integration[iZone][iInst][HEAT_SOL]->SingleGridIteration(geometry, solver, numerics, config, RUNTIME_HEAT_SYS, iZone,
-                                                           iInst);
+  integration[iZone][iInst][HEAT_SOL]->SingleGridIteration(geometry, solver, config, RUNTIME_HEAT_SYS, iZone, iInst);
 }
 
 void CHeatIteration::Update(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-                            CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
-                            CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
-                            unsigned short iInst) {
+                            CConfig** config, CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
+                            CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {
   SU2_ZONE_SCOPED
 
   /*--- Update dual time solver ---*/

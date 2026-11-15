@@ -260,8 +260,8 @@ void CMultizoneDriver::Preprocess(unsigned long valTimeIter) {
   for (iZone = 0; iZone < nZone; iZone++) {
     if (configContainer[iZone]->GetPredictor())
       iterationContainer[iZone][INST_0]->Predictor(outputContainer[iZone], integrationContainer, geometryContainer,
-                                                   solverContainer, numericsContainer, configContainer, surfaceMovement,
-                                                   gridMovement, ffdBox, iZone, INST_0);
+                                                   solverContainer, configContainer, surfaceMovement, gridMovement,
+                                                   ffdBox, iZone, INST_0);
   }
 
   /*--- Perform a dynamic mesh update if required. ---*/
@@ -315,8 +315,8 @@ void CMultizoneDriver::RunGaussSeidel() {
 
       /*--- Iterate the zone as a block, either to convergence or to a max number of iterations ---*/
       iterationContainer[iZone][INST_0]->Solve(outputContainer[iZone], integrationContainer, geometryContainer,
-                                               solverContainer, numericsContainer, configContainer, surfaceMovement,
-                                               gridMovement, ffdBox, iZone, INST_0);
+                                               solverContainer, configContainer, surfaceMovement, gridMovement, ffdBox,
+                                               iZone, INST_0);
 
       /*--- A corrector step can help preventing numerical instabilities ---*/
       Corrector(iZone);
@@ -368,8 +368,8 @@ void CMultizoneDriver::RunJacobi() {
 
       /*--- Iterate the zone as a block, either to convergence or to a max number of iterations ---*/
       iterationContainer[iZone][INST_0]->Solve(outputContainer[iZone], integrationContainer, geometryContainer,
-                                               solverContainer, numericsContainer, configContainer, surfaceMovement,
-                                               gridMovement, ffdBox, iZone, INST_0);
+                                               solverContainer, configContainer, surfaceMovement, gridMovement, ffdBox,
+                                               iZone, INST_0);
 
       /*--- A corrector step can help preventing numerical instabilities ---*/
       Corrector(iZone);
@@ -384,8 +384,8 @@ void CMultizoneDriver::Corrector(unsigned short valIZone) {
 
   if (configContainer[valIZone]->GetRelaxation())
     iterationContainer[valIZone][INST_0]->Relaxation(outputContainer[ZONE_0], integrationContainer, geometryContainer,
-                                                     solverContainer, numericsContainer, configContainer,
-                                                     surfaceMovement, gridMovement, ffdBox, valIZone, INST_0);
+                                                     solverContainer, configContainer, surfaceMovement, gridMovement,
+                                                     ffdBox, valIZone, INST_0);
 }
 
 bool CMultizoneDriver::OuterConvergence(unsigned long outerIter) {
@@ -438,8 +438,8 @@ void CMultizoneDriver::Update() {
     if (updateMesh > 0) DynamicMeshUpdate(iZone, timeIter);
 
     iterationContainer[iZone][INST_0]->Update(outputContainer[iZone], integrationContainer, geometryContainer,
-                                              solverContainer, numericsContainer, configContainer, surfaceMovement,
-                                              gridMovement, ffdBox, iZone, INST_0);
+                                              solverContainer, configContainer, surfaceMovement, gridMovement, ffdBox,
+                                              iZone, INST_0);
   }
 }
 
@@ -511,8 +511,7 @@ void CMultizoneDriver::DynamicMeshUpdate(unsigned short valIZone, unsigned long 
   /*--- New solver - all the other routines in SetGrid_Movement should be adapted to this one ---*/
   /*--- Works if DEFORM_MESH = YES ---*/
   iteration->SetMeshDeformation(geometryContainer[valIZone][INST_0], solverContainer[valIZone][INST_0][MESH_0],
-                                numericsContainer[valIZone][INST_0][MESH_0], configContainer[valIZone],
-                                RECORDING::CLEAR_INDICES);
+                                configContainer[valIZone], RECORDING::CLEAR_INDICES);
 
   /*--- Update the wall distances if the mesh was deformed. ---*/
   if (configContainer[valIZone]->GetGridMovement() || configContainer[valIZone]->GetDeformMesh()) {

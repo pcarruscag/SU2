@@ -44,13 +44,11 @@ class CStructuralIntegration final : public CIntegration {
    * \brief Do the numerical integration (implicit) of the structural solver.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numericsContainer - Description of the numerical method (the way in which the equations are solved).
    * \param[in] config - Definition of the particular problem.
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    */
-  void StructuralIteration(CGeometry**** geometry, CSolver***** solverContainer, CNumerics****** numericsContainer,
-                           CConfig** config, unsigned short runTimeEqSystem, unsigned short iZone,
-                           unsigned short iInst) override;
+  void StructuralIteration(CGeometry**** geometry, CSolver***** solverContainer, CConfig** config,
+                           unsigned short runTimeEqSystem, unsigned short iZone, unsigned short iInst) override;
 
   /*!
    * \brief Save the solution at different time steps, and reset certain fields for the next timestep.
@@ -70,7 +68,7 @@ class CStructuralIntegration final : public CIntegration {
    * \param[in] config - Definition of the particular problem.
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    */
-  void SpaceIntegrationFEM(CGeometry* geometry, CSolver** solverContainer, CNumerics** numerics, CConfig* config,
+  void SpaceIntegrationFEM(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
                            unsigned short runTimeEqSystem);
 
   /*!
@@ -81,6 +79,6 @@ class CStructuralIntegration final : public CIntegration {
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    * \param[in] Iteration - Current iteration.
    */
-  void TimeIntegrationFEM(CGeometry* geometry, CSolver** solverContainer, CNumerics** numerics, CConfig* config,
+  void TimeIntegrationFEM(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
                           unsigned short runTimeEqSystem);
 };

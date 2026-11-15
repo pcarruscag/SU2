@@ -264,7 +264,7 @@ void CTransLMSolver::Postprocessing(CGeometry* geometry, CSolver** solverContain
   AD::EndNoSharedReading();
 }
 
-void CTransLMSolver::UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics**, CConfig* config,
+void CTransLMSolver::UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
                                     unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
@@ -284,8 +284,8 @@ void CTransLMSolver::BoundaryFlux(CGeometry* geometry, CSolver** solverContainer
   });
 }
 
-void CTransLMSolver::SourceResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
-                                    CConfig* config, unsigned short iMesh) {
+void CTransLMSolver::SourceResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                    unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
   const bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
@@ -294,7 +294,7 @@ void CTransLMSolver::SourceResidual(CGeometry* geometry, CSolver** solverContain
   CVariable* turbNodes = solverContainer[TURB_SOL]->GetNodes();
 
   /*--- Pick one numerics object per thread. ---*/
-  auto* numerics = numericsContainer[SOURCE_FIRST_TERM + omp_get_thread_num() * MAX_TERMS];
+  auto* numerics = numericsContainer.Get(SOURCE_FIRST_TERM);
 
   /*--- Loop over all points. ---*/
 
@@ -358,12 +358,12 @@ void CTransLMSolver::SourceResidual(CGeometry* geometry, CSolver** solverContain
 
   /*--- Custom user defined source term (from the python wrapper) ---*/
   if (config->GetPyCustomSource()) {
-    CustomSourceResidual(geometry, solverContainer, numericsContainer, config, iMesh);
+    CustomSourceResidual(geometry, solverContainer, config, iMesh);
   }
 }
 
-void CTransLMSolver::BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                    CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CTransLMSolver::BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                    unsigned short marker) {
   SU2_ZONE_SCOPED
 
   auto* flowSolver = solverContainer[FLOW_SOL];
@@ -384,15 +384,14 @@ void CTransLMSolver::BCHeatFluxWall(CGeometry* geometry, CSolver** solverContain
   BoundaryFlux(geometry, solverContainer, config, ScalarFluxOptions::BoundaryConvective(*config, false), marker);
 }
 
-void CTransLMSolver::BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                      CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CTransLMSolver::BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                      unsigned short marker) {
   SU2_ZONE_SCOPED
 
-  BCHeatFluxWall(geometry, solverContainer, convNumerics, viscNumerics, config, marker);
+  BCHeatFluxWall(geometry, solverContainer, config, marker);
 }
 
-void CTransLMSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics*, CNumerics*, CConfig* config,
-                             unsigned short marker) {
+void CTransLMSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
   auto* flowSolver = solverContainer[FLOW_SOL];
@@ -421,13 +420,12 @@ void CTransLMSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CNu
   BoundaryFlux(geometry, solverContainer, config, ScalarFluxOptions::BoundaryConvective(*config, false), marker);
 }
 
-void CTransLMSolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                              CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CTransLMSolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
-  BCFarField(geometry, solverContainer, convNumerics, viscNumerics, config, marker);
+  BCFarField(geometry, solverContainer, config, marker);
 }
 
-void CTransLMSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer, CNumerics*, CNumerics*, CConfig* config,
+void CTransLMSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
                                 unsigned short marker) {
   SU2_ZONE_SCOPED
 
@@ -451,8 +449,7 @@ void CTransLMSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer, 
                ScalarFluxOptions::BoundaryConvective(*config, config->GetBoundedTurb()), marker);
 }
 
-void CTransLMSolver::BCFluidInterface(CGeometry* geometry, CSolver** solverContainer, CNumerics*, CNumerics*,
-                                      CConfig* config) {
+void CTransLMSolver::BCFluidInterface(CGeometry* geometry, CSolver** solverContainer, CConfig* config) {
   SU2_ZONE_SCOPED
 
   if (solverContainer[FLOW_SOL] == nullptr) return;

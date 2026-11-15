@@ -290,7 +290,7 @@ void CPoissonSolver::ComputeHbyA(CGeometry* geometry, CSolver** solverContainer,
   CompleteComms(geometry, config, MpiQuantities::HBYA_CORRECTION);
 }
 
-void CPoissonSolver::ViscousResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics**, CConfig* config,
+void CPoissonSolver::ViscousResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
                                      unsigned short iMesh, unsigned short iRKStep) {
   SU2_ZONE_SCOPED
 
@@ -303,8 +303,8 @@ void CPoissonSolver::ViscousResidual(CGeometry* geometry, CSolver** solverContai
   });
 }
 
-void CPoissonSolver::SourceResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
-                                    CConfig* config, unsigned short iMesh) {
+void CPoissonSolver::SourceResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                    unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
   su2double* gridVelI;
@@ -568,13 +568,13 @@ void CPoissonSolver::ImplicitEulerIteration(CGeometry* geometry, CSolver** solve
   CompleteComms(geometry, config, MpiQuantities::SOLUTION);
 }
 
-void CPoissonSolver::BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                    CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CPoissonSolver::BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                    unsigned short marker) {
   /*--- Zero flux (Neumann) BC on pressure ---*/
 }
 
-void CPoissonSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CPoissonSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                unsigned short marker) {
   unsigned long iVertex, iPoint;
   su2double pressureDeviation = 0.0;
 
@@ -598,13 +598,11 @@ void CPoissonSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer, 
   END_SU2_OMP_FOR
 }
 
-void CPoissonSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                             CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CPoissonSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) {
   /*--- Zero flux (Neumann) BC on pressure ---*/
 }
 
-void CPoissonSolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                              CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CPoissonSolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) {
   unsigned long iVertex, iPoint;
   su2double pressureDeviation = 0.0;
 

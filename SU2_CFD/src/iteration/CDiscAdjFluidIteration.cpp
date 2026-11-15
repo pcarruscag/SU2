@@ -29,9 +29,9 @@
 #include "../../include/output/COutput.hpp"
 
 void CDiscAdjFluidIteration::Preprocess(COutput* output, CIntegration**** integration, CGeometry**** geometry,
-                                        CSolver***** solver, CNumerics****** numerics, CConfig** config,
-                                        CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
-                                        CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {
+                                        CSolver***** solver, CConfig** config, CSurfaceMovement** surfaceMovement,
+                                        CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox,
+                                        unsigned short iZone, unsigned short iInst) {
   SU2_ZONE_SCOPED
   startTime = SU2_MPI::Wtime();
 
@@ -451,9 +451,8 @@ void CDiscAdjFluidIteration::RegisterInput(CSolver***** solver, CGeometry**** ge
   END_SU2_OMP_PARALLEL
 }
 
-void CDiscAdjFluidIteration::SetDependencies(CSolver***** solver, CGeometry**** geometry, CNumerics****** numerics,
-                                             CConfig** config, unsigned short iZone, unsigned short iInst,
-                                             RECORDING kindRecording) {
+void CDiscAdjFluidIteration::SetDependencies(CSolver***** solver, CGeometry**** geometry, CConfig** config,
+                                             unsigned short iZone, unsigned short iInst, RECORDING kindRecording) {
   SU2_ZONE_SCOPED
   auto solvers0 = solver[iZone][iInst][MESH_0];
   auto geometry0 = geometry[iZone][iInst][MESH_0];
@@ -486,10 +485,8 @@ void CDiscAdjFluidIteration::SetDependencies(CSolver***** solver, CGeometry**** 
       solvers0[FLOW_SOL]->TurboAverageProcess(solvers0, geometry0, config[iZone], INFLOW);
       solvers0[FLOW_SOL]->TurboAverageProcess(solvers0, geometry0, config[iZone], OUTFLOW);
       if (config[iZone]->GetBoolGiles() && config[iZone]->GetSpatialFourier()) {
-        auto convBoundNumerics =
-            numerics[iZone][iInst][MESH_0][FLOW_SOL][CONV_BOUND_TERM + omp_get_thread_num() * MAX_TERMS];
-        solvers0[FLOW_SOL]->PreprocessBCGiles(geometry0, config[iZone], convBoundNumerics, INFLOW);
-        solvers0[FLOW_SOL]->PreprocessBCGiles(geometry0, config[iZone], convBoundNumerics, OUTFLOW);
+        solvers0[FLOW_SOL]->PreprocessBCGiles(geometry0, config[iZone], INFLOW);
+        solvers0[FLOW_SOL]->PreprocessBCGiles(geometry0, config[iZone], OUTFLOW);
       }
     }
     if (config[iZone]->GetKindSpeciesModel() != SpeciesModel::NONE) {
@@ -547,9 +544,9 @@ void CDiscAdjFluidIteration::RegisterOutput(CSolver***** solver, CGeometry**** g
 }
 
 bool CDiscAdjFluidIteration::Monitor(COutput* output, CIntegration**** integration, CGeometry**** geometry,
-                                     CSolver***** solver, CNumerics****** numerics, CConfig** config,
-                                     CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
-                                     CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {
+                                     CSolver***** solver, CConfig** config, CSurfaceMovement** surfaceMovement,
+                                     CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox,
+                                     unsigned short iZone, unsigned short iInst) {
   SU2_ZONE_SCOPED
   stopTime = SU2_MPI::Wtime();
 

@@ -59,8 +59,8 @@ class CIntegration {
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    */
-  void SpaceIntegration(CGeometry* geometry, CSolver** solverContainer, CNumerics** numerics, CConfig* config,
-                        unsigned short iMesh, unsigned short iRKStep, unsigned short runTimeEqSystem);
+  void SpaceIntegration(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh,
+                        unsigned short iRKStep, unsigned short runTimeEqSystem);
 
   /*!
    * \brief Do the time integration (explicit or implicit) of the numerical system.
@@ -105,13 +105,11 @@ class CIntegration {
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numericsContainer - Description of the numerical method (the way in which the equations are solved).
    * \param[in] config - Definition of the particular problem.
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    */
-  virtual void MultiGridIteration(CGeometry**** geometry, CSolver***** solverContainer,
-                                  CNumerics****** numericsContainer, CConfig** config, unsigned short runTimeEqSystem,
-                                  unsigned short iZone, unsigned short iInst){};
+  virtual void MultiGridIteration(CGeometry**** geometry, CSolver***** solverContainer, CConfig** config,
+                                  unsigned short runTimeEqSystem, unsigned short iZone, unsigned short iInst){};
 
   /*!
    * \brief Report the convergence fields on the active mesh level to a Full-MG startup.
@@ -134,23 +132,19 @@ class CIntegration {
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numericsContainer - Description of the numerical method (the way in which the equations are solved).
    * \param[in] config - Definition of the particular problem.
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    */
-  virtual void SingleGridIteration(CGeometry**** geometry, CSolver***** solverContainer,
-                                   CNumerics****** numericsContainer, CConfig** config, unsigned short runTimeEqSystem,
-                                   unsigned short iZone, unsigned short iInst){};
+  virtual void SingleGridIteration(CGeometry**** geometry, CSolver***** solverContainer, CConfig** config,
+                                   unsigned short runTimeEqSystem, unsigned short iZone, unsigned short iInst){};
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numericsContainer - Description of the numerical method (the way in which the equations are solved).
    * \param[in] config - Definition of the particular problem.
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    */
-  virtual void StructuralIteration(CGeometry**** geometry, CSolver***** solverContainer,
-                                   CNumerics****** numericsContainer, CConfig** config, unsigned short runTimeEqSystem,
-                                   unsigned short iZone, unsigned short iInst){};
+  virtual void StructuralIteration(CGeometry**** geometry, CSolver***** solverContainer, CConfig** config,
+                                   unsigned short runTimeEqSystem, unsigned short iZone, unsigned short iInst){};
 };

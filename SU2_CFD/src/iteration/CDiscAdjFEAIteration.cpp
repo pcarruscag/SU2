@@ -44,9 +44,9 @@ CDiscAdjFEAIteration::~CDiscAdjFEAIteration() {
 }
 
 void CDiscAdjFEAIteration::Preprocess(COutput* output, CIntegration**** integration, CGeometry**** geometry,
-                                      CSolver***** solver, CNumerics****** numerics, CConfig** config,
-                                      CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
-                                      CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {
+                                      CSolver***** solver, CConfig** config, CSurfaceMovement** surfaceMovement,
+                                      CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox,
+                                      unsigned short iZone, unsigned short iInst) {
   SU2_ZONE_SCOPED
   auto solvers0 = solver[iZone][iInst][MESH_0];
   auto geometry0 = geometry[iZone][iInst][MESH_0];
@@ -101,8 +101,8 @@ void CDiscAdjFEAIteration::Preprocess(COutput* output, CIntegration**** integrat
   solvers0[ADJFEA_SOL]->Preprocessing(geometry0, solvers0, config[iZone], MESH_0, 0, RUNTIME_ADJFEA_SYS, false);
 
   if (discAdjHeatIteration) {
-    discAdjHeatIteration->Preprocess(output, integration, geometry, solver, numerics, config, surfaceMovement,
-                                     gridMovement, ffdBox, iZone, iInst);
+    discAdjHeatIteration->Preprocess(output, integration, geometry, solver, config, surfaceMovement, gridMovement,
+                                     ffdBox, iZone, iInst);
   }
 }
 
@@ -159,96 +159,23 @@ void CDiscAdjFEAIteration::RegisterInput(CSolver***** solver, CGeometry**** geom
   }
 }
 
-void CDiscAdjFEAIteration::SetDependencies(CSolver***** solver, CGeometry**** geometry, CNumerics****** numerics,
-                                           CConfig** config, unsigned short iZone, unsigned short iInst,
-                                           RECORDING kindRecording) {
+void CDiscAdjFEAIteration::SetDependencies(CSolver***** solver, CGeometry**** geometry, CConfig** config,
+                                           unsigned short iZone, unsigned short iInst, RECORDING kindRecording) {
   SU2_ZONE_SCOPED
   if (discAdjHeatIteration) {
-    discAdjHeatIteration->SetDependencies(solver, geometry, numerics, config, iZone, iInst, kindRecording);
+    discAdjHeatIteration->SetDependencies(solver, geometry, config, iZone, iInst, kindRecording);
   }
 
   auto dirSolver = solver[iZone][iInst][MESH_0][FEA_SOL];
   auto adjSolver = solver[iZone][iInst][MESH_0][ADJFEA_SOL];
   auto structuralGeometry = geometry[iZone][iInst][MESH_0];
-  auto structuralNumerics = numerics[iZone][iInst][MESH_0][FEA_SOL];
 
-  /*--- Some numerics are only instanciated under these conditions ---*/
   const bool fsi = config[iZone]->GetFSISimulation() || config[iZone]->GetMultizoneProblem();
-  const bool nonlinear = config[iZone]->GetGeometricConditions() == StructDeformation::LARGE;
-  const bool deEffects = config[iZone]->GetDEEffects() && nonlinear;
-  const bool elementBased = dirSolver->IsElementBased() && nonlinear;
 
   SU2_OMP_PARALLEL {
-    const int thread = omp_get_thread_num();
-    const int offset = thread * MAX_TERMS;
-    const int feaTerm = FEA_TERM + offset;
-    const int matNhcomp = MAT_NHCOMP + offset;
-    const int matIdealde = MAT_IDEALDE + offset;
-    const int matKnowles = MAT_KNOWLES + offset;
-    const int deTerm = DE_TERM + offset;
-
-    for (unsigned short iProp = 0; iProp < config[iZone]->GetnElasticityMat(); iProp++) {
-      su2double e = adjSolver->GetValYoung(iProp);
-      su2double nu = adjSolver->GetValPoisson(iProp);
-      su2double rho = adjSolver->GetValRho(iProp);
-      su2double rhoDL = adjSolver->GetValRhoDL(iProp);
-
-      /*--- Add dependencies for E and Nu ---*/
-
-      structuralNumerics[feaTerm]->SetMaterialProperties(iProp, e, nu);
-
-      /*--- Add dependencies for Rho and Rho_DL ---*/
-
-      structuralNumerics[feaTerm]->SetMaterialDensity(iProp, rho, rhoDL);
-
-      /*--- Add dependencies for element-based simulations. ---*/
-
-      if (elementBased) {
-        /*--- Neo Hookean Compressible ---*/
-        structuralNumerics[matNhcomp]->SetMaterialProperties(iProp, e, nu);
-        structuralNumerics[matNhcomp]->SetMaterialDensity(iProp, rho, rhoDL);
-
-        /*--- Ideal DE ---*/
-        structuralNumerics[matIdealde]->SetMaterialProperties(iProp, e, nu);
-        structuralNumerics[matIdealde]->SetMaterialDensity(iProp, rho, rhoDL);
-
-        /*--- Knowles ---*/
-        structuralNumerics[matKnowles]->SetMaterialProperties(iProp, e, nu);
-        structuralNumerics[matKnowles]->SetMaterialDensity(iProp, rho, rhoDL);
-      }
-    }
-
-    if (deEffects) {
-      for (unsigned short iEField = 0; iEField < adjSolver->GetnEField(); iEField++) {
-        structuralNumerics[feaTerm]->SetElectricField(iEField, adjSolver->GetValEField(iEField));
-        structuralNumerics[deTerm]->SetElectricField(iEField, adjSolver->GetValEField(iEField));
-      }
-    }
-
-    /*--- Add dependencies for element-based simulations. ---*/
-
-    switch (config[iZone]->GetDVFEA()) {
-      case YOUNG_MODULUS:
-      case POISSON_RATIO:
-      case DENSITY_VAL:
-      case DEAD_WEIGHT:
-      case ELECTRIC_FIELD:
-
-        for (unsigned short iDV = 0; iDV < adjSolver->GetnDVFEA(); iDV++) {
-          su2double dvfea = adjSolver->GetValDVFEA(iDV);
-
-          structuralNumerics[feaTerm]->SetDVVal(iDV, dvfea);
-
-          if (deEffects) structuralNumerics[deTerm]->SetDVVal(iDV, dvfea);
-
-          if (elementBased) {
-            structuralNumerics[matNhcomp]->SetDVVal(iDV, dvfea);
-            structuralNumerics[matIdealde]->SetDVVal(iDV, dvfea);
-            structuralNumerics[matKnowles]->SetDVVal(iDV, dvfea);
-          }
-        }
-        break;
-    }
+    /*--- Material properties, electric field and design variables, in the numerics of the structural solver
+     * (see the note on the static_cast below). ---*/
+    static_cast<CFEASolver*>(dirSolver)->SetNumericsInputs(adjSolver, config[iZone]);
 
     /*--- MPI dependencies. ---*/
 
@@ -305,9 +232,9 @@ void CDiscAdjFEAIteration::InitializeAdjoint(CSolver***** solver, CGeometry**** 
 }
 
 bool CDiscAdjFEAIteration::Monitor(COutput* output, CIntegration**** integration, CGeometry**** geometry,
-                                   CSolver***** solver, CNumerics****** numerics, CConfig** config,
-                                   CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
-                                   CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {
+                                   CSolver***** solver, CConfig** config, CSurfaceMovement** surfaceMovement,
+                                   CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
+                                   unsigned short iInst) {
   SU2_ZONE_SCOPED
   /*--- Write the convergence history (only screen output) ---*/
 
@@ -318,9 +245,9 @@ bool CDiscAdjFEAIteration::Monitor(COutput* output, CIntegration**** integration
 }
 
 void CDiscAdjFEAIteration::Postprocess(COutput* output, CIntegration**** integration, CGeometry**** geometry,
-                                       CSolver***** solver, CNumerics****** numerics, CConfig** config,
-                                       CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
-                                       CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {
+                                       CSolver***** solver, CConfig** config, CSurfaceMovement** surfaceMovement,
+                                       CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox,
+                                       unsigned short iZone, unsigned short iInst) {
   SU2_ZONE_SCOPED
   auto solvers0 = solver[iZone][iInst][MESH_0];
 

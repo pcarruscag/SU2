@@ -143,7 +143,7 @@ void CNewtonIntegration::ComputeResiduals(ResEvalType type) {
     solvers[FLOW_SOL]->SetTimeStep(geometry, solvers, config, MESH_0, config->GetTimeIter());
   }
 
-  SpaceIntegration(geometry, solvers, numerics[FLOW_SOL], config, MESH_0, NO_RK_ITER, RUNTIME_FLOW_SYS);
+  SpaceIntegration(geometry, solvers, config, MESH_0, NO_RK_ITER, RUNTIME_FLOW_SYS);
 
   /*--- Restore default. ---*/
   if (type == ResEvalType::EXPLICIT) {
@@ -177,15 +177,13 @@ void CNewtonIntegration::ComputeFinDiffStep() {
   END_SU2_OMP_SAFE_GLOBAL_ACCESS
 }
 
-void CNewtonIntegration::MultiGridIteration(CGeometry**** valGeometry, CSolver***** valSolvers,
-                                            CNumerics****** valNumerics, CConfig** valConfig, unsigned short eqSystem,
-                                            unsigned short iZone, unsigned short iInst) {
+void CNewtonIntegration::MultiGridIteration(CGeometry**** valGeometry, CSolver***** valSolvers, CConfig** valConfig,
+                                            unsigned short eqSystem, unsigned short iZone, unsigned short iInst) {
   SU2_ZONE_SCOPED
 
   config = valConfig[iZone];
   solvers = valSolvers[iZone][iInst][MESH_0];
   geometry = valGeometry[iZone][iInst][MESH_0];
-  numerics = valNumerics[iZone][iInst][MESH_0];
 
   if (!setup) {
     Setup();

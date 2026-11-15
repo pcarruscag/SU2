@@ -39,6 +39,8 @@
  */
 class CFEMDGEulerSolver : public CSolver {
  protected:
+  CNumericsContainer<CNumerics> numericsContainer; /*!< \brief Numerics objects of the solver. */
+
   su2double gamma;         /*!< \brief Fluid's Gamma constant (ratio of specific heats). */
   su2double gammaMinusOne; /*!< \brief Fluids's Gamma - 1.0  . */
 
@@ -267,8 +269,6 @@ class CFEMDGEulerSolver : public CSolver {
 
   CVariable* GetBaseClassPointerToNodes() final { return nullptr; }
 
-  CNumericsContainer<CNumerics> numericsContainer; /*!< \brief Numerics objects of the solver. */
-
  public:
   /*!
    * \brief Constructor of the class.
@@ -303,16 +303,6 @@ class CFEMDGEulerSolver : public CSolver {
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
   void InstantiateNumerics(const CGeometry* geometry, CConfig* config, unsigned short iMesh) final;
-
-  /*!
-   * \brief Numerics object of the solver for a term and a thread.
-   * \param[in] term - Position of the term (CONV_TERM, VISC_TERM, ...).
-   * \param[in] thread - Thread.
-   * \return The object, or nullptr if the solver has none for the term.
-   */
-  inline CNumerics* GetNumerics(unsigned short term, int thread) const final {
-    return numericsContainer.Get(term, thread);
-  }
 
   /*!
    * \brief Set the fluid solver nondimensionalization.
@@ -420,35 +410,31 @@ class CFEMDGEulerSolver : public CSolver {
             the DG solver.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void ProcessTaskListDG(CGeometry* geometry, CSolver** solverContainer, CNumerics** numerics, CConfig* config,
-                         unsigned short iMesh) final;
+  void ProcessTaskListDG(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh) final;
 
   /*!
    * \brief Function, to carry out the space time integration for ADER
             with time accurate local time stepping.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void ADERSpaceTimeIntegration(CGeometry* geometry, CSolver** solverContainer, CNumerics** numerics, CConfig* config,
-                                unsigned short iMesh, unsigned short runTimeEqSystem) final;
+  void ADERSpaceTimeIntegration(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh,
+                                unsigned short runTimeEqSystem) final;
 
   /*!
    * \brief Function, which controls the computation of the spatial Jacobian.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void ComputeSpatialJacobian(CGeometry* geometry, CSolver** solverContainer, CNumerics** numerics, CConfig* config,
-                              unsigned short iMesh, unsigned short runTimeEqSystem) final;
+  void ComputeSpatialJacobian(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh,
+                              unsigned short runTimeEqSystem) final;
 
   /*!
    * \brief Function, which determines the values of the tolerances in
@@ -517,13 +503,12 @@ class CFEMDGEulerSolver : public CSolver {
    * \param[in]  timeLevel           - Time level of the time accurate local time stepping,
                                        if relevant.
    * \param[in]  config              - Definition of the particular problem.
-   * \param[in]  numerics            - Description of the numerical method.
    * \param[in]  haloInfoNeededForBC - If true,  treat boundaries for which halo data is needed.
                                        If false, treat boundaries for which only owned data is needed.
    * \param[out] workArray           - Work array.
    */
-  void BoundaryConditions(const unsigned short timeLevel, CConfig* config, CNumerics** numerics,
-                          const bool haloInfoNeededForBC, su2double* workArray);
+  void BoundaryConditions(const unsigned short timeLevel, CConfig* config, const bool haloInfoNeededForBC,
+                          su2double* workArray);
 
   /*!
    * \brief Compute the spatial residual for the given range of faces. It is a virtual
@@ -533,11 +518,10 @@ class CFEMDGEulerSolver : public CSolver {
    * \param[in]     indFaceEnd  - End index in the matching faces.
    * \param[in,out] indResFaces - Index where to store the residuals in
                                   the vector of face residuals.
-   * \param[in]     numerics    - Description of the numerical method.
    * \param[out]    workArray   - Work array.
    */
   virtual void ResidualFaces(CConfig* config, const unsigned long indFaceBeg, const unsigned long indFaceEnd,
-                             unsigned long& indResFaces, CNumerics* numerics, su2double* workArray);
+                             unsigned long& indResFaces, su2double* workArray);
 
   /*!
    * \brief Function, which accumulates the space time residual of the ADER-DG

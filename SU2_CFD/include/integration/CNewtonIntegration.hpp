@@ -96,7 +96,6 @@ class CNewtonIntegration final : public CIntegration {
   CConfig* config = nullptr;
   CSolver** solvers = nullptr;
   CGeometry* geometry = nullptr;
-  CNumerics*** numerics = nullptr;
 
   /*--- Residual and linear solver. ---*/
   CSysVector<Scalar> linSysRes, linSysResRelax;
@@ -229,15 +228,13 @@ class CNewtonIntegration final : public CIntegration {
    * \brief This class overrides this method to make it a drop-in replacement for CMultigridIntegration.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numericsContainer - Description of the numerical method (the way in which the equations are solved).
    * \param[in] config - Definition of the particular problem.
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    * \param[in] iZone - Current zone.
    * \param[in] iInst - Current instance.
    */
-  void MultiGridIteration(CGeometry**** geometry, CSolver***** solverContainer, CNumerics****** numericsContainer,
-                          CConfig** config, unsigned short runTimeEqSystem, unsigned short iZone,
-                          unsigned short iInst) override;
+  void MultiGridIteration(CGeometry**** geometry, CSolver***** solverContainer, CConfig** config,
+                          unsigned short runTimeEqSystem, unsigned short iZone, unsigned short iInst) override;
 
   /*!
    * \brief Implementation of matrix-vector product with the real Jacobian of the nonlinear residuals.

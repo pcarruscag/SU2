@@ -74,16 +74,6 @@ class CTemplateSolver final : public CSolver {
   void InstantiateNumerics(const CGeometry* geometry, CConfig* config, unsigned short iMesh) override;
 
   /*!
-   * \brief Numerics object of the solver for a term and a thread.
-   * \param[in] term - Position of the term (CONV_TERM, VISC_TERM, ...).
-   * \param[in] thread - Thread.
-   * \return The object, or nullptr if the solver has none for the term.
-   */
-  inline CNumerics* GetNumerics(unsigned short term, int thread) const override {
-    return numericsContainer.Get(term, thread);
-  }
-
-  /*!
    * \brief Compute the velocity^2, SoundSpeed, Pressure.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
@@ -111,115 +101,90 @@ class CTemplateSolver final : public CSolver {
    * \brief Compute the spatial integration using a centered scheme.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numericsContainer - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
    */
-  void CenteredResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer, CConfig* config,
-                        unsigned short iMesh, unsigned short iRKStep) override;
+  void CenteredResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh,
+                        unsigned short iRKStep) override;
 
   /*!
    * \brief Compute the spatial integration using a upwind scheme.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numericsContainer - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer, CConfig* config,
-                      unsigned short iMesh) override;
+  void UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh) override;
 
   /*!
    * \brief Source term integration.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numericsContainer - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void SourceResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer, CConfig* config,
-                      unsigned short iMesh) override;
+  void SourceResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh) override;
 
   /*!
    * \brief Impose via the residual the Euler wall boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCEulerWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
-                   CConfig* config, unsigned short marker) override;
+  void BCEulerWall(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Impose the Navier-Stokes boundary condition (strong).
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
-                      CConfig* config, unsigned short marker) override;
+  void BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) override;
   /*!
    * \brief Impose the far-field boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCFarField(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
-                  CConfig* config, unsigned short marker) override;
+  void BCFarField(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Impose the inlet boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
-               CConfig* config, unsigned short marker) override;
+  void BCInlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) override;
   /*!
    * \brief Impose the outlet boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
-                CConfig* config, unsigned short marker) override;
+  void BCOutlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) override;
   /*!
    * \brief Impose the symmetry plane boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCSymPlane(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
-                  CConfig* config, unsigned short marker) override;
+  void BCSymPlane(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Impose a custom or verification boundary condition.
    * \param[in] geometry         - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics    - Description of the convective numerical method.
-   * \param[in] viscNumerics    - Description of the viscous numerical method.
    * \param[in] config           - Definition of the particular problem.
    * \param[in] marker       - Surface marker where the boundary condition is applied.
    */
-  void BCCustom(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
-                CConfig* config, unsigned short marker) override;
+  void BCCustom(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Update the solution using a Runge-Kutta scheme.

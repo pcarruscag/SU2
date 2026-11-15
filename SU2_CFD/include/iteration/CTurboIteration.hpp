@@ -49,9 +49,8 @@ class CTurboIteration : public CFluidIteration {
    * \param[in] ??? - Description here.
    */
   void Preprocess(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-                  CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
-                  CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
-                  unsigned short iInst) override;
+                  CConfig** config, CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
+                  CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) override;
 
   /*!
    * \brief Postprocesses the fluid system before heading to another physics system or the next iteration.
@@ -60,9 +59,8 @@ class CTurboIteration : public CFluidIteration {
    * \param[in] config - Definition of the particular problem.
    */
   void Postprocess(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-                   CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
-                   CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
-                   unsigned short iInst) override;
+                   CConfig** config, CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
+                   CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) override;
 
   /*!
    * \brief Initialises turboperformance classes.

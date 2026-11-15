@@ -121,12 +121,11 @@ class CNEMOEulerSolver : public CFVMFlowSolverBase<CNEMOEulerVariable, EnumRegim
    * \brief Compute the spatial integration using a centered scheme.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void CenteredResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numerics, CConfig* config,
-                        unsigned short iMesh, unsigned short iRKStep) final;
+  void CenteredResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh,
+                        unsigned short iRKStep) final;
 
   /*!
    * \brief Compute the spatial integration using a upwind scheme.
@@ -136,8 +135,7 @@ class CNEMOEulerSolver : public CFVMFlowSolverBase<CNEMOEulerVariable, EnumRegim
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer, CConfig* config,
-                      unsigned short iMesh) final;
+  void UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh) final;
 
   /*!
    * \brief Recompute the extrapolated quantities, after MUSCL reconstruction,
@@ -155,13 +153,11 @@ class CNEMOEulerSolver : public CFVMFlowSolverBase<CNEMOEulerVariable, EnumRegim
    * \brief Source term integration.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numerics - Description of the numerical method.
    * \param[in] second_numerics - Description of the second numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void SourceResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer, CConfig* config,
-                      unsigned short iMesh) final;
+  void SourceResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh) final;
 
   /*!
    * \brief Preprocessing actions common to the Euler and NS solvers.
@@ -242,49 +238,38 @@ class CNEMOEulerSolver : public CFVMFlowSolverBase<CNEMOEulerVariable, EnumRegim
    * \brief Impose the far-field boundary condition using characteristics.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method for convective terms.
-   * \param[in] viscNumerics - Description of the numerical method for viscous terms.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCFarField(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
-                  CConfig* config, unsigned short marker) override;
+  void BCFarField(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Impose the symmetry boundary condition using the residual.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method for convective terms.
-   * \param[in] viscNumerics - Description of the numerical method for viscous terms.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCSymPlane(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
-                  CConfig* config, unsigned short marker) final;
+  void BCSymPlane(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) final;
 
   /*!
    * \brief Impose a subsonic inlet boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method for convective terms.
-   * \param[in] viscNumerics - Description of the numerical method for viscous terms.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
-               CConfig* config, unsigned short marker) override;
+  void BCInlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Impose a supersonic inlet boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method for convective terms.
-   * \param[in] viscNumerics - Description of the numerical method for viscous terms.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCSupersonicInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                         CNumerics* viscNumerics, CConfig* config, unsigned short marker) override;
+  void BCSupersonicInlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                         unsigned short marker) override;
   /*!
    * \brief Impose the supersonic outlet boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
@@ -293,19 +278,16 @@ class CNEMOEulerSolver : public CFVMFlowSolverBase<CNEMOEulerVariable, EnumRegim
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCSupersonicOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                          CNumerics* viscNumerics, CConfig* config, unsigned short marker) override;
+  void BCSupersonicOutlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                          unsigned short marker) override;
   /*!
    * \brief Impose the outlet boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method for convective terms.
-   * \param[in] viscNumerics - Description of the numerical method for viscous terms.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
-                CConfig* config, unsigned short marker) override;
+  void BCOutlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Update the solution using an explicit Euler scheme.

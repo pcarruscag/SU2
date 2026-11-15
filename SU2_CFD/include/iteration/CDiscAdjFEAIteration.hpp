@@ -73,7 +73,6 @@ class CDiscAdjFEAIteration final : public CIteration {
    * \param[in] integration - Container vector with all the integration methods.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solver - Container vector with all the solutions.
-   * \param[in] numerics - Description of the numerical method (the way in which the equations are solved).
    * \param[in] config - Definition of the particular problem.
    * \param[in] surfaceMovement - Surface movement classes of the problem.
    * \param[in] gridMovement - Volume grid movement classes of the problem.
@@ -82,9 +81,8 @@ class CDiscAdjFEAIteration final : public CIteration {
    * \param[in] iInst - Index of the instance.
    */
   void Preprocess(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-                  CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
-                  CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
-                  unsigned short iInst) override;
+                  CConfig** config, CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
+                  CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) override;
 
   /*!
    * \brief Perform a single iteration of the adjoint FEA problem.
@@ -104,7 +102,6 @@ class CDiscAdjFEAIteration final : public CIteration {
    * \param[in] integration - Container vector with all the integration methods.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solver - Container vector with all the solutions.
-   * \param[in] numerics - Description of the numerical method (the way in which the equations are solved).
    * \param[in] config - Definition of the particular problem.
    * \param[in] surfaceMovement - Surface movement classes of the problem.
    * \param[in] gridMovement - Volume grid movement classes of the problem.
@@ -113,9 +110,8 @@ class CDiscAdjFEAIteration final : public CIteration {
    * \param[in] iInst - Index of the instance.
    */
   bool Monitor(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-               CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
-               CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
-               unsigned short iInst) override;
+               CConfig** config, CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
+               CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) override;
 
   /*!
    * \brief Postprocesses the discrete adjoint FEA problem before heading to another physics system or the next
@@ -124,7 +120,6 @@ class CDiscAdjFEAIteration final : public CIteration {
    * \param[in] integration - Container vector with all the integration methods.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solver - Container vector with all the solutions.
-   * \param[in] numerics - Description of the numerical method (the way in which the equations are solved).
    * \param[in] config - Definition of the particular problem.
    * \param[in] surfaceMovement - Surface movement classes of the problem.
    * \param[in] gridMovement - Volume grid movement classes of the problem.
@@ -133,9 +128,8 @@ class CDiscAdjFEAIteration final : public CIteration {
    * \param[in] iInst - Index of the instance.
    */
   void Postprocess(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-                   CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
-                   CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
-                   unsigned short iInst) override;
+                   CConfig** config, CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
+                   CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) override;
 
   /*!
    * \brief Registers all input variables of the FEM iteration.
@@ -174,12 +168,11 @@ class CDiscAdjFEAIteration final : public CIteration {
    * \brief Compute necessary variables that depend on the variables in the numerics (E, Nu...)
    * \param[in] solver - Container vector with all the solutions.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] numerics - Description of the numerical method (the way in which the equations are solved).
    * \param[in] config - Definition of the particular problem.
    * \param[in] iZone - Index of the zone.
    * \param[in] iInst - Index of the zone.
    * \param[in] kindRecording - The kind of recording (geometry or flow).
    */
-  void SetDependencies(CSolver***** solver, CGeometry**** geometry, CNumerics****** numerics, CConfig** config,
-                       unsigned short iZone, unsigned short iInst, RECORDING kindRecording) override;
+  void SetDependencies(CSolver***** solver, CGeometry**** geometry, CConfig** config, unsigned short iZone,
+                       unsigned short iInst, RECORDING kindRecording) override;
 };

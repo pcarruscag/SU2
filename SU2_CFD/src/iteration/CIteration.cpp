@@ -178,8 +178,7 @@ void CIteration::SetGridMovement(CGeometry** geometry, CSurfaceMovement* surface
   }
 }
 
-void CIteration::SetMeshDeformation(CGeometry** geometry, CSolver** solver, CNumerics*** numerics, CConfig* config,
-                                    RECORDING kindRecording) {
+void CIteration::SetMeshDeformation(CGeometry** geometry, CSolver** solver, CConfig* config, RECORDING kindRecording) {
   SU2_ZONE_SCOPED
   if (!config->GetDeformMesh()) return;
 
@@ -194,11 +193,11 @@ void CIteration::SetMeshDeformation(CGeometry** geometry, CSolver** solver, CNum
 
   /*--- Set the stiffness of each element mesh into the mesh numerics ---*/
 
-  solver[MESH_SOL]->SetMeshStiffness(numerics[MESH_SOL], config);
+  solver[MESH_SOL]->SetMeshStiffness(config);
 
   /*--- Deform the volume grid around the new boundary locations ---*/
 
-  solver[MESH_SOL]->DeformMesh(geometry, numerics[MESH_SOL], config);
+  solver[MESH_SOL]->DeformMesh(geometry, config);
 
   /*--- Continue recording. ---*/
   AD::EndPassive(wasActive);

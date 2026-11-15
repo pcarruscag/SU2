@@ -69,8 +69,6 @@ class CDriverBase {
   COutput** outputContainer;           /*!< \brief Pointer to the COutput class. */
   CGeometry**** geometryContainer;     /*!< \brief Geometrical definition of the problem. */
   CSolver***** solverContainer;        /*!< \brief Container vector with all the solutions. */
-  CNumerics****** numericsContainer;   /*!< \brief Description of the numerical method (the way in which the equations
-                                           are solved). */
   CSurfaceMovement** surfaceMovement;  /*!< \brief Surface movement classes of the problem. */
   CVolumetricMovement*** gridMovement; /*!< \brief Volume grid movement classes of the problem. */
 

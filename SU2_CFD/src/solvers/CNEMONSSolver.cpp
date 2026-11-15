@@ -171,12 +171,12 @@ void CNEMONSSolver::SetPrimitiveGradientGG(CGeometry* geometry, const CConfig* c
                              gradient);
 }
 
-void CNEMONSSolver::ViscousResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
-                                    CConfig* config, unsigned short iMesh, unsigned short iRKStep) {
+void CNEMONSSolver::ViscousResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                    unsigned short iMesh, unsigned short iRKStep) {
   SU2_ZONE_SCOPED
 
   const bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
-  CNumerics* numerics = numericsContainer[VISC_TERM];
+  CNumerics* numerics = numericsContainer.Get(VISC_TERM);
 
   for (auto iEdge = 0ul; iEdge < geometry->GetnEdge(); iEdge++) {
     /*--- Points, coordinates and normal vector in edge ---*/
@@ -230,8 +230,8 @@ void CNEMONSSolver::ViscousResidual(CGeometry* geometry, CSolver** solverContain
   }  // iEdge
 }
 
-void CNEMONSSolver::BCHeatFluxNonCatalyticWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                               CNumerics* sourNumerics, CConfig* config, unsigned short marker) {
+void CNEMONSSolver::BCHeatFluxNonCatalyticWall(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                               unsigned short marker) {
   SU2_ZONE_SCOPED
 
   /*--- Local variables ---*/
@@ -306,22 +306,22 @@ void CNEMONSSolver::BCHeatFluxNonCatalyticWall(CGeometry* geometry, CSolver** so
   END_SU2_OMP_FOR
 }
 
-void CNEMONSSolver::BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                   CNumerics* sourNumerics, CConfig* config, unsigned short marker) {
+void CNEMONSSolver::BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                   unsigned short marker) {
   SU2_ZONE_SCOPED
 
   bool catalytic = config->GetCatalyticWall(marker);
 
   if (catalytic) {
-    BCHeatFluxCatalyticWall(geometry, solverContainer, convNumerics, sourNumerics, config, marker);
+    BCHeatFluxCatalyticWall(geometry, solverContainer, config, marker);
 
   } else {
-    BCHeatFluxNonCatalyticWall(geometry, solverContainer, convNumerics, sourNumerics, config, marker);
+    BCHeatFluxNonCatalyticWall(geometry, solverContainer, config, marker);
   }
 }
 
-void CNEMONSSolver::BCHeatFluxCatalyticWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                            CNumerics* sourNumerics, CConfig* config, unsigned short marker) {
+void CNEMONSSolver::BCHeatFluxCatalyticWall(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                            unsigned short marker) {
   SU2_ZONE_SCOPED
 
   SU2_MPI::Error("BC_HEATFLUX with catalytic wall: Not operational in NEMO.", CURRENT_FUNCTION);
@@ -475,22 +475,21 @@ void CNEMONSSolver::BCHeatFluxCatalyticWall(CGeometry* geometry, CSolver** solve
   delete[] dYdn;
 }
 
-void CNEMONSSolver::BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                     CNumerics* sourNumerics, CConfig* config, unsigned short marker) {
+void CNEMONSSolver::BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                     unsigned short marker) {
   SU2_ZONE_SCOPED
 
   bool catalytic = config->GetCatalyticWall(marker);
 
   if (catalytic) {
-    BCIsothermalCatalyticWall(geometry, solverContainer, convNumerics, sourNumerics, config, marker);
+    BCIsothermalCatalyticWall(geometry, solverContainer, config, marker);
 
   } else {
-    BCIsothermalNonCatalyticWall(geometry, solverContainer, convNumerics, sourNumerics, config, marker);
+    BCIsothermalNonCatalyticWall(geometry, solverContainer, config, marker);
   }
 }
 
-void CNEMONSSolver::BCIsothermalNonCatalyticWall(CGeometry* geometry, CSolver** solverContainer,
-                                                 CNumerics* convNumerics, CNumerics* sourNumerics, CConfig* config,
+void CNEMONSSolver::BCIsothermalNonCatalyticWall(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
                                                  unsigned short marker) {
   SU2_ZONE_SCOPED
 
@@ -605,12 +604,12 @@ void CNEMONSSolver::BCIsothermalNonCatalyticWall(CGeometry* geometry, CSolver** 
   delete[] valJacobianI;
 }
 
-void CNEMONSSolver::BCIsothermalCatalyticWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                              CNumerics* sourNumerics, CConfig* config, unsigned short marker) {
+void CNEMONSSolver::BCIsothermalCatalyticWall(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                              unsigned short marker) {
   SU2_ZONE_SCOPED
 
   /*--- Call standard isothermal BC to apply no-slip and energy b.c.'s ---*/
-  BCIsothermalNonCatalyticWall(geometry, solverContainer, convNumerics, sourNumerics, config, marker);
+  BCIsothermalNonCatalyticWall(geometry, solverContainer, config, marker);
 
   /*--- Local variables ---*/
   su2double **gradY, **dVdU;
@@ -788,8 +787,8 @@ void CNEMONSSolver::BCIsothermalCatalyticWall(CGeometry* geometry, CSolver** sol
   delete[] dVdU;
 }
 
-void CNEMONSSolver::BCSmoluchowskiMaxwell(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                          CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CNEMONSSolver::BCSmoluchowskiMaxwell(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                          unsigned short marker) {
   SU2_ZONE_SCOPED
 
   const bool ionization = config->GetIonization();

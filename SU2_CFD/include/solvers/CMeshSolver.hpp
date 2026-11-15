@@ -87,10 +87,9 @@ class CMeshSolver final : public CFEASolver {
   /*!
    * \brief Compute the grid velocity form the velocity at deformable boundary.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeGridVelocityFromBoundary(CGeometry** geometry, CNumerics** numerics, CConfig* config);
+  void ComputeGridVelocityFromBoundary(CGeometry** geometry, CConfig* config);
 
   /*!
    * \brief Check the boundary vertex that are going to be moved.
@@ -132,17 +131,15 @@ class CMeshSolver final : public CFEASolver {
   /*!
    * \brief Grid deformation using the linear elasticity equations.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] numerics - Numerics used in the solution.
    * \param[in] config - Definition of the particular problem.
    */
-  void DeformMesh(CGeometry** geometry, CNumerics** numerics, CConfig* config) override;
+  void DeformMesh(CGeometry** geometry, CConfig* config) override;
 
   /*!
    * \brief Set the stiffness of the mesh.
-   * \param[in] numerics - Numerics used in the solution.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetMeshStiffness(CNumerics** numerics, CConfig* config) override;
+  void SetMeshStiffness(CConfig* config) override;
 
   /*!
    * \brief Get the value of the reference coordinate to set on the element structure.

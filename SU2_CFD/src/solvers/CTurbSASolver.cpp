@@ -336,7 +336,7 @@ void CTurbSASolver::Postprocessing(CGeometry* geometry, CSolver** solverContaine
   AD::EndNoSharedReading();
 }
 
-void CTurbSASolver::UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics**, CConfig* config,
+void CTurbSASolver::UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
                                    unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
@@ -356,8 +356,7 @@ void CTurbSASolver::BoundaryFlux(CGeometry* geometry, CSolver** solverContainer,
   });
 }
 
-void CTurbSASolver::BCFarField(CGeometry* geometry, CSolver** solverContainer, CNumerics*, CNumerics*, CConfig* config,
-                               unsigned short marker) {
+void CTurbSASolver::BCFarField(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
   auto* flowSolver = solverContainer[FLOW_SOL];
@@ -375,8 +374,8 @@ void CTurbSASolver::BCFarField(CGeometry* geometry, CSolver** solverContainer, C
                ScalarFluxOptions::BoundaryConvective(*config, config->GetBoundedTurb()), marker);
 }
 
-void CTurbSASolver::SourceResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
-                                   CConfig* config, unsigned short iMesh) {
+void CTurbSASolver::SourceResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                   unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
   bool axisymmetric = config->GetAxisymmetric();
@@ -388,7 +387,7 @@ void CTurbSASolver::SourceResidual(CGeometry* geometry, CSolver** solverContaine
   auto* flowNodes = su2staticcast_p<CFlowVariable*>(solverContainer[FLOW_SOL]->GetNodes());
 
   /*--- Pick one numerics object per thread. ---*/
-  auto* numerics = numericsContainer[SOURCE_FIRST_TERM + omp_get_thread_num() * MAX_TERMS];
+  auto* numerics = numericsContainer.Get(SOURCE_FIRST_TERM);
 
   AD::StartNoSharedReading();
 
@@ -503,12 +502,12 @@ void CTurbSASolver::SourceResidual(CGeometry* geometry, CSolver** solverContaine
 
   /*--- Custom user defined source term (from the python wrapper) ---*/
   if (config->GetPyCustomSource()) {
-    CustomSourceResidual(geometry, solverContainer, numericsContainer, config, iMesh);
+    CustomSourceResidual(geometry, solverContainer, config, iMesh);
   }
 }
 
-void CTurbSASolver::BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                   CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CTurbSASolver::BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                   unsigned short marker) {
   SU2_ZONE_SCOPED
 
   /*--- Evaluate nu tilde at the closest point to the surface using the wall functions. ---*/
@@ -577,15 +576,14 @@ void CTurbSASolver::BCHeatFluxWall(CGeometry* geometry, CSolver** solverContaine
   END_SU2_OMP_FOR
 }
 
-void CTurbSASolver::BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                     CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CTurbSASolver::BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                     unsigned short marker) {
   SU2_ZONE_SCOPED
 
-  BCHeatFluxWall(geometry, solverContainer, convNumerics, viscNumerics, config, marker);
+  BCHeatFluxWall(geometry, solverContainer, config, marker);
 }
 
-void CTurbSASolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics*, CNumerics*, CConfig* config,
-                            unsigned short marker) {
+void CTurbSASolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
   auto* flowSolver = solverContainer[FLOW_SOL];
@@ -631,8 +629,7 @@ void CTurbSASolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CNum
                ScalarFluxOptions::BoundaryConvective(*config, config->GetBoundedTurb()), marker);
 }
 
-void CTurbSASolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics*, CNumerics*, CConfig* config,
-                             unsigned short marker) {
+void CTurbSASolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
   auto* flowSolver = solverContainer[FLOW_SOL];
@@ -655,8 +652,8 @@ void CTurbSASolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, CNu
                ScalarFluxOptions::BoundaryConvective(*config, config->GetBoundedTurb()), marker);
 }
 
-void CTurbSASolver::BCEngineInflow(CGeometry* geometry, CSolver** solverContainer, CNumerics*, CNumerics*,
-                                   CConfig* config, unsigned short marker) {
+void CTurbSASolver::BCEngineInflow(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                   unsigned short marker) {
   SU2_ZONE_SCOPED
 
   auto* flowSolver = solverContainer[FLOW_SOL];
@@ -679,8 +676,8 @@ void CTurbSASolver::BCEngineInflow(CGeometry* geometry, CSolver** solverContaine
                ScalarFluxOptions::BoundaryConvective(*config, config->GetBoundedTurb()), marker);
 }
 
-void CTurbSASolver::BCEngineExhaust(CGeometry* geometry, CSolver** solverContainer, CNumerics*, CNumerics*,
-                                    CConfig* config, unsigned short marker) {
+void CTurbSASolver::BCEngineExhaust(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                    unsigned short marker) {
   SU2_ZONE_SCOPED
 
   auto* flowSolver = solverContainer[FLOW_SOL];
@@ -701,22 +698,22 @@ void CTurbSASolver::BCEngineExhaust(CGeometry* geometry, CSolver** solverContain
                ScalarFluxOptions::BoundaryConvective(*config, config->GetBoundedTurb()), marker);
 }
 
-void CTurbSASolver::BCActDiskInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                   CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CTurbSASolver::BCActDiskInlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                   unsigned short marker) {
   SU2_ZONE_SCOPED
 
-  BCActDisk(geometry, solverContainer, convNumerics, viscNumerics, config, marker, true);
+  BCActDisk(geometry, solverContainer, config, marker, true);
 }
 
-void CTurbSASolver::BCActDiskOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                    CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CTurbSASolver::BCActDiskOutlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                    unsigned short marker) {
   SU2_ZONE_SCOPED
 
-  BCActDisk(geometry, solverContainer, convNumerics, viscNumerics, config, marker, false);
+  BCActDisk(geometry, solverContainer, config, marker, false);
 }
 
-void CTurbSASolver::BCActDisk(CGeometry* geometry, CSolver** solverContainer, CNumerics*, CNumerics*, CConfig* config,
-                              unsigned short marker, bool inletSurface) {
+void CTurbSASolver::BCActDisk(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker,
+                              bool inletSurface) {
   SU2_ZONE_SCOPED
 
   auto* flowSolver = solverContainer[FLOW_SOL];
@@ -788,8 +785,8 @@ void CTurbSASolver::BCActDisk(CGeometry* geometry, CSolver** solverContainer, CN
                ScalarFluxOptions::BoundaryConvective(*config, config->GetBoundedTurb()), marker);
 }
 
-void CTurbSASolver::BCInletMixingPlane(CGeometry* geometry, CSolver** solverContainer, CNumerics*, CNumerics*,
-                                       CConfig* config, unsigned short marker) {
+void CTurbSASolver::BCInletMixingPlane(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                       unsigned short marker) {
   SU2_ZONE_SCOPED
 
   auto* flowSolver = solverContainer[FLOW_SOL];
@@ -831,8 +828,8 @@ void CTurbSASolver::BCInletMixingPlane(CGeometry* geometry, CSolver** solverCont
   BoundaryFlux(geometry, solverContainer, config, ScalarFluxOptions::BoundaryFull(*config), marker);
 }
 
-void CTurbSASolver::BCInletTurbo(CGeometry* geometry, CSolver** solverContainer, CNumerics*, CNumerics*,
-                                 CConfig* config, unsigned short marker) {
+void CTurbSASolver::BCInletTurbo(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                 unsigned short marker) {
   SU2_ZONE_SCOPED
 
   auto* flowSolver = solverContainer[FLOW_SOL];
@@ -885,8 +882,7 @@ void CTurbSASolver::BCInletTurbo(CGeometry* geometry, CSolver** solverContainer,
   BoundaryFlux(geometry, solverContainer, config, ScalarFluxOptions::BoundaryFull(*config), marker);
 }
 
-void CTurbSASolver::BCFluidInterface(CGeometry* geometry, CSolver** solverContainer, CNumerics*, CNumerics*,
-                                     CConfig* config) {
+void CTurbSASolver::BCFluidInterface(CGeometry* geometry, CSolver** solverContainer, CConfig* config) {
   SU2_ZONE_SCOPED
 
   if (solverContainer[FLOW_SOL] == nullptr) return;

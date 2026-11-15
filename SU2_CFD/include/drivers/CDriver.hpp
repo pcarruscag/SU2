@@ -207,24 +207,12 @@ class CDriver : public CDriverBase {
                            vector<vector<unique_ptr<CInterpolator>>>& interpolation);
 
   /*!
-   * \brief Definition and allocation of all solver classes.
+   * \brief Creates the numerics objects of the solvers (each solver owns its numerics).
    * \param[in] config - Definition of the particular problem.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solver - Container vector with all the solutions.
-   * \param[in] numerics - Description of the numerical method (the way in which the equations are solved).
    */
-  void InitializeNumerics(CConfig* config, CGeometry** geometry, CSolver*** solver, CNumerics****& numerics) const;
-
-  /*!
-   * \brief Definition and allocation of all solver classes.
-   * \param[in] numerics - Description of the numerical method (the way in which the equations are solved).
-   * \param[in] solver - Container vector with all the solutions.
-   * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] config - Definition of the particular problem.
-   * \param[in] valIInst - Current solver instance.
-   */
-  void FinalizeNumerics(CNumerics***** numerics, CSolver*** solver, CGeometry** geometry, CConfig* config,
-                        unsigned short valIInst);
+  void InitializeNumerics(CConfig* config, CGeometry** geometry, CSolver*** solver) const;
 
   /*!
    * \brief GridMovement_Preprocessing

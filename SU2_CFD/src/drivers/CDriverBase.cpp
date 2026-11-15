@@ -72,7 +72,6 @@ void CDriverBase::InitializeContainers() {
   outputContainer = new COutput*[nZone]();
   geometryContainer = new CGeometry***[nZone]();
   solverContainer = new CSolver****[nZone]();
-  numericsContainer = new CNumerics*****[nZone]();
   surfaceMovement = new CSurfaceMovement*[nZone]();
   gridMovement = new CVolumetricMovement**[nZone]();
 
@@ -85,14 +84,6 @@ void CDriverBase::InitializeContainers() {
 
 void CDriverBase::CommonFinalize() {
   SU2_ZONE_SCOPED
-
-  if (numericsContainer != nullptr) {
-    for (iZone = 0; iZone < nZone; iZone++) {
-      delete[] numericsContainer[iZone];
-    }
-    delete[] numericsContainer;
-  }
-  if (rank == MASTER_NODE) cout << "Deleted CNumerics container." << endl;
 
   if (solverContainer != nullptr) {
     for (iZone = 0; iZone < nZone; iZone++) {

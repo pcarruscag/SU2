@@ -134,8 +134,8 @@ void CSinglezoneDriver::Preprocess(unsigned long valTimeIter) {
   /*--- Run a predictor step ---*/
   if (configContainer[ZONE_0]->GetPredictor())
     iterationContainer[ZONE_0][INST_0]->Predictor(outputContainer[ZONE_0], integrationContainer, geometryContainer,
-                                                  solverContainer, numericsContainer, configContainer, surfaceMovement,
-                                                  gridMovement, ffdBox, ZONE_0, INST_0);
+                                                  solverContainer, configContainer, surfaceMovement, gridMovement,
+                                                  ffdBox, ZONE_0, INST_0);
 
   /*--- Perform a dynamic mesh update if required. ---*/
   /*--- For the Disc.Adj. of a case with (rigidly) moving grid, the appropriate
@@ -152,31 +152,31 @@ void CSinglezoneDriver::Run() {
 
   /*--- Iterate the zone as a block, either to convergence or to a max number of iterations ---*/
   iterationContainer[ZONE_0][INST_0]->Solve(outputContainer[ZONE_0], integrationContainer, geometryContainer,
-                                            solverContainer, numericsContainer, configContainer, surfaceMovement,
-                                            gridMovement, ffdBox, ZONE_0, INST_0);
+                                            solverContainer, configContainer, surfaceMovement, gridMovement, ffdBox,
+                                            ZONE_0, INST_0);
 }
 
 void CSinglezoneDriver::Postprocess() {
   SU2_ZONE_SCOPED
 
   iterationContainer[ZONE_0][INST_0]->Postprocess(outputContainer[ZONE_0], integrationContainer, geometryContainer,
-                                                  solverContainer, numericsContainer, configContainer, surfaceMovement,
-                                                  gridMovement, ffdBox, ZONE_0, INST_0);
+                                                  solverContainer, configContainer, surfaceMovement, gridMovement,
+                                                  ffdBox, ZONE_0, INST_0);
 
   /*--- A corrector step can help preventing numerical instabilities ---*/
 
   if (configContainer[ZONE_0]->GetRelaxation())
     iterationContainer[ZONE_0][INST_0]->Relaxation(outputContainer[ZONE_0], integrationContainer, geometryContainer,
-                                                   solverContainer, numericsContainer, configContainer, surfaceMovement,
-                                                   gridMovement, ffdBox, ZONE_0, INST_0);
+                                                   solverContainer, configContainer, surfaceMovement, gridMovement,
+                                                   ffdBox, ZONE_0, INST_0);
 }
 
 void CSinglezoneDriver::Update() {
   SU2_ZONE_SCOPED
 
   iterationContainer[ZONE_0][INST_0]->Update(outputContainer[ZONE_0], integrationContainer, geometryContainer,
-                                             solverContainer, numericsContainer, configContainer, surfaceMovement,
-                                             gridMovement, ffdBox, ZONE_0, INST_0);
+                                             solverContainer, configContainer, surfaceMovement, gridMovement, ffdBox,
+                                             ZONE_0, INST_0);
 }
 
 void CSinglezoneDriver::Output(unsigned long valTimeIter) {
@@ -228,8 +228,7 @@ void CSinglezoneDriver::DynamicMeshUpdate(unsigned long valTimeIter) {
   /*--- New solver - all the other routines in SetGrid_Movement should be adapted to this one ---*/
   /*--- Works if DEFORM_MESH = YES ---*/
   iteration->SetMeshDeformation(geometryContainer[ZONE_0][INST_0], solverContainer[ZONE_0][INST_0][MESH_0],
-                                numericsContainer[ZONE_0][INST_0][MESH_0], configContainer[ZONE_0],
-                                RECORDING::CLEAR_INDICES);
+                                configContainer[ZONE_0], RECORDING::CLEAR_INDICES);
 
   /*--- Update the wall distances if the mesh was deformed. ---*/
   if (configContainer[ZONE_0]->GetGridMovement() || configContainer[ZONE_0]->GetDeformMesh()) {

@@ -232,8 +232,7 @@ void CMultiGridIntegration::SetCoarseGridCFL(CGeometry**** geometry, CSolver****
   }
 }
 
-void CMultiGridIntegration::MultiGridIteration(CGeometry**** geometry, CSolver***** solverContainer,
-                                               CNumerics****** numericsContainer, CConfig** config,
+void CMultiGridIntegration::MultiGridIteration(CGeometry**** geometry, CSolver***** solverContainer, CConfig** config,
                                                unsigned short runTimeEqSystem, unsigned short iZone,
                                                unsigned short iInst) {
   SU2_ZONE_SCOPED
@@ -410,8 +409,7 @@ void CMultiGridIntegration::MultiGridIteration(CGeometry**** geometry, CSolver**
 
     /*--- Perform the Full Approximation Scheme multigrid ---*/
 
-    MultiGridCycle(geometry, solverContainer, numericsContainer, config, finestMesh, recursiveParam, runTimeEqSystem,
-                   iZone, iInst);
+    MultiGridCycle(geometry, solverContainer, config, finestMesh, recursiveParam, runTimeEqSystem, iZone, iInst);
 
     if (!fmgWarmup && !fmgMesh0Ramp)
       SetCoarseGridCFL(geometry, solverContainer, config, runTimeEqSystem, iZone, iInst, finestMesh, fullMG,
@@ -434,8 +432,8 @@ void CMultiGridIntegration::MultiGridIteration(CGeometry**** geometry, CSolver**
 
     /*--- Compute non-dimensional parameters and the convergence monitor ---*/
 
-    NonDimensionalParameters(geometry[iZone][iInst], solverContainer[iZone][iInst], numericsContainer[iZone][iInst],
-                             config[iZone], finestMesh, runTimeEqSystem, &monitor);
+    NonDimensionalParameters(geometry[iZone][iInst], solverContainer[iZone][iInst], config[iZone], finestMesh,
+                             runTimeEqSystem, &monitor);
 
     /*--- Adapt the damping factors, only meaningful when MG_SMOOTH_EARLY_EXIT= YES. ---*/
     const auto& mgOptsZone = config[iZone]->GetMGOptions();
@@ -538,9 +536,9 @@ void CMultiGridIntegration::MultiGridIteration(CGeometry**** geometry, CSolver**
 }
 
 void CMultiGridIntegration::MultiGridCycle(CGeometry**** geometry, CSolver***** solverContainer,
-                                           CNumerics****** numericsContainer, CConfig** configContainer,
-                                           unsigned short iMesh, unsigned short recursiveParam,
-                                           unsigned short runTimeEqSystem, unsigned short iZone, unsigned short iInst) {
+                                           CConfig** configContainer, unsigned short iMesh,
+                                           unsigned short recursiveParam, unsigned short runTimeEqSystem,
+                                           unsigned short iZone, unsigned short iInst) {
   SU2_ZONE_SCOPED
 
   CConfig* config = configContainer[iZone];
@@ -553,7 +551,6 @@ void CMultiGridIntegration::MultiGridCycle(CGeometry**** geometry, CSolver***** 
   CGeometry* geometryFine = geometry[iZone][iInst][iMesh];
   CSolver** solverContainerFine = solverContainer[iZone][iInst][iMesh];
   CSolver* solverFine = solverContainerFine[solverPosition];
-  CNumerics** numericsFine = numericsContainer[iZone][iInst][iMesh][solverPosition];
 
   /*--- Number of RK steps. ---*/
 
@@ -561,7 +558,7 @@ void CMultiGridIntegration::MultiGridCycle(CGeometry**** geometry, CSolver***** 
 
   /*--- Do a presmoothing on the grid iMesh to be restricted to the grid iMesh+1 ---*/
 
-  PreSmoothing(runTimeEqSystem, geometry, solverContainer, configContainer, solverFine, numericsFine, geometryFine,
+  PreSmoothing(runTimeEqSystem, geometry, solverContainer, configContainer, solverFine, geometryFine,
                solverContainerFine, config, iMesh, iZone, iRKLimit);
 
   /*--- Compute Forcing Term $P_(k+1) = I^(k+1)_k(P_k+F_k(u_k))-F_(k+1)(I^(k+1)_k u_k)$ and update solution for
@@ -573,7 +570,6 @@ void CMultiGridIntegration::MultiGridCycle(CGeometry**** geometry, CSolver***** 
     CGeometry* geometryCoarse = geometry[iZone][iInst][iMesh + 1];
     CSolver** solverContainerCoarse = solverContainer[iZone][iInst][iMesh + 1];
     CSolver* solverCoarse = solverContainerCoarse[solverPosition];
-    CNumerics** numericsCoarse = numericsContainer[iZone][iInst][iMesh + 1][solverPosition];
 
     /*--- Temporarily disable implicit integration, for what follows we do not need the Jacobian. ---*/
 
@@ -585,7 +581,7 @@ void CMultiGridIntegration::MultiGridCycle(CGeometry**** geometry, CSolver***** 
 
     solverFine->Preprocessing(geometryFine, solverContainerFine, config, iMesh, NO_RK_ITER, runTimeEqSystem, false);
 
-    SpaceIntegration(geometryFine, solverContainerFine, numericsFine, config, iMesh, NO_RK_ITER, runTimeEqSystem);
+    SpaceIntegration(geometryFine, solverContainerFine, config, iMesh, NO_RK_ITER, runTimeEqSystem);
 
     /*--- LinSysRes = R(u_N) here, before tau is added by SetResidual_Term. ---*/
     BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS { lastPreSmoothRMS[iMesh][1] = ComputeLinSysResRMS(solverFine); }
@@ -600,8 +596,7 @@ void CMultiGridIntegration::MultiGridCycle(CGeometry**** geometry, CSolver***** 
     solverCoarse->Preprocessing(geometryCoarse, solverContainerCoarse, config, iMesh + 1, NO_RK_ITER, runTimeEqSystem,
                                 false);
 
-    SpaceIntegration(geometryCoarse, solverContainerCoarse, numericsCoarse, config, iMesh + 1, NO_RK_ITER,
-                     runTimeEqSystem);
+    SpaceIntegration(geometryCoarse, solverContainerCoarse, config, iMesh + 1, NO_RK_ITER, runTimeEqSystem);
 
     /*--- Compute $P_(k+1) = I^(k+1)_k(r_k) - r_(k+1) ---*/
 
@@ -621,8 +616,8 @@ void CMultiGridIntegration::MultiGridCycle(CGeometry**** geometry, CSolver***** 
       unsigned short nextRecurseParam = recursiveParam;
       if (iMesh == config->GetnMGLevels() - 2) nextRecurseParam = 0;
 
-      MultiGridCycle(geometry, solverContainer, numericsContainer, configContainer, iMesh + 1, nextRecurseParam,
-                     runTimeEqSystem, iZone, iInst);
+      MultiGridCycle(geometry, solverContainer, configContainer, iMesh + 1, nextRecurseParam, runTimeEqSystem, iZone,
+                     iInst);
     }
 
     /*--- Compute prolongated solution, and smooth the correction $u^(new)_k = u_k +
@@ -638,8 +633,7 @@ void CMultiGridIntegration::MultiGridCycle(CGeometry**** geometry, CSolver***** 
 
     /*--- Solution post-smoothing in the prolongated grid. ---*/
 
-    PostSmoothing(runTimeEqSystem, solverFine, numericsFine, geometryFine, solverContainerFine, config, iMesh,
-                  iRKLimit);
+    PostSmoothing(runTimeEqSystem, solverFine, geometryFine, solverContainerFine, config, iMesh, iRKLimit);
   }
 }
 
@@ -676,9 +670,8 @@ void CMultiGridIntegration::PrePostEarlyExit(unsigned short iSmooth, unsigned sh
 
 void CMultiGridIntegration::PreSmoothing(unsigned short runTimeEqSystem, CGeometry**** geometry,
                                          CSolver***** solverContainer, CConfig** configContainer, CSolver* solverFine,
-                                         CNumerics** numericsFine, CGeometry* geometryFine,
-                                         CSolver** solverContainerFine, CConfig* config, unsigned short iMesh,
-                                         unsigned short iZone, unsigned short iRKLimit) {
+                                         CGeometry* geometryFine, CSolver** solverContainerFine, CConfig* config,
+                                         unsigned short iMesh, unsigned short iZone, unsigned short iRKLimit) {
   SU2_ZONE_SCOPED
 
   const auto& mgOpts = config->GetMGOptions();
@@ -709,7 +702,7 @@ void CMultiGridIntegration::PreSmoothing(unsigned short runTimeEqSystem, CGeomet
       }
 
       /*--- Space integration ---*/
-      SpaceIntegration(geometryFine, solverContainerFine, numericsFine, config, iMesh, iRKStep, runTimeEqSystem);
+      SpaceIntegration(geometryFine, solverContainerFine, config, iMesh, iRKStep, runTimeEqSystem);
 
       /*--- Time integration, update solution using the old solution plus the solution increment ---*/
       TimeIntegration(geometryFine, solverContainerFine, config, iRKStep, runTimeEqSystem);
@@ -741,9 +734,9 @@ void CMultiGridIntegration::PreSmoothing(unsigned short runTimeEqSystem, CGeomet
   }
 }
 
-void CMultiGridIntegration::PostSmoothing(unsigned short runTimeEqSystem, CSolver* solverFine, CNumerics** numericsFine,
-                                          CGeometry* geometryFine, CSolver** solverContainerFine, CConfig* config,
-                                          unsigned short iMesh, unsigned short iRKLimit) {
+void CMultiGridIntegration::PostSmoothing(unsigned short runTimeEqSystem, CSolver* solverFine, CGeometry* geometryFine,
+                                          CSolver** solverContainerFine, CConfig* config, unsigned short iMesh,
+                                          unsigned short iRKLimit) {
   SU2_ZONE_SCOPED
 
   const auto& mgOpts = config->GetMGOptions();
@@ -771,7 +764,7 @@ void CMultiGridIntegration::PostSmoothing(unsigned short runTimeEqSystem, CSolve
       }
 
       /*--- Space integration ---*/
-      SpaceIntegration(geometryFine, solverContainerFine, numericsFine, config, iMesh, iRKStep, runTimeEqSystem);
+      SpaceIntegration(geometryFine, solverContainerFine, config, iMesh, iRKStep, runTimeEqSystem);
 
       /*--- Time integration, update solution using the old solution plus the solution increment ---*/
       TimeIntegration(geometryFine, solverContainerFine, config, iRKStep, runTimeEqSystem);
@@ -1186,8 +1179,7 @@ void CMultiGridIntegration::SetRestrictedSolution(unsigned short runTimeEqSystem
   solCoarse->CompleteComms(geoCoarse, config, MpiQuantities::SOLUTION);
 }
 
-void CMultiGridIntegration::NonDimensionalParameters(CGeometry** geometry, CSolver*** solverContainer,
-                                                     CNumerics**** numericsContainer, CConfig* config,
+void CMultiGridIntegration::NonDimensionalParameters(CGeometry** geometry, CSolver*** solverContainer, CConfig* config,
                                                      unsigned short finestMesh, unsigned short runTimeEqSystem,
                                                      su2double* monitor) {
   SU2_ZONE_SCOPED

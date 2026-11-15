@@ -100,7 +100,6 @@ CDriver::CDriver(char* confFile, unsigned short valNZone, SU2_Comm mpiCommunicat
     iterationContainer[iZone] = new CIteration*[nInst[iZone]]();
     solverContainer[iZone] = new CSolver***[nInst[iZone]]();
     integrationContainer[iZone] = new CIntegration**[nInst[iZone]]();
-    numericsContainer[iZone] = new CNumerics****[nInst[iZone]]();
     gridMovement[iZone] = new CVolumetricMovement*[nInst[iZone]]();
 
     /*--- Allocate transfer and interpolation container --- */
@@ -137,15 +136,13 @@ CDriver::CDriver(char* confFile, unsigned short valNZone, SU2_Comm mpiCommunicat
 
       InitializeSolver(configContainer[iZone], geometryContainer[iZone][iInst], solverContainer[iZone][iInst]);
 
-      /*--- Definition of the numerical method class:
-       numerics_container[#ZONES][#INSTANCES][#MG_GRIDS][#EQ_SYSTEMS][#EQ_TERMS].
-       The numerics class contains the implementation of the numerical methods for
+      /*--- Definition of the numerical method classes, which the solvers own.
+       The numerics classes contain the implementation of the numerical methods for
        evaluating convective or viscous fluxes between any two nodes in the edge-based
        data structure (centered, upwind, galerkin), as well as any source terms
        (piecewise constant reconstruction) evaluated in each dual mesh volume. ---*/
 
-      InitializeNumerics(configContainer[iZone], geometryContainer[iZone][iInst], solverContainer[iZone][iInst],
-                         numericsContainer[iZone][iInst]);
+      InitializeNumerics(configContainer[iZone], geometryContainer[iZone][iInst], solverContainer[iZone][iInst]);
 
       /*--- Definition of the integration class: integration_container[#ZONES][#INSTANCES][#EQ_SYSTEMS].
        The integration class orchestrates the execution of the spatial integration
@@ -265,7 +262,6 @@ void CDriver::InitializeContainers() {
   integrationContainer = nullptr;
   geometryContainer = nullptr;
   solverContainer = nullptr;
-  numericsContainer = nullptr;
   configContainer = nullptr;
   surfaceMovement = nullptr;
   gridMovement = nullptr;
@@ -278,7 +274,6 @@ void CDriver::InitializeContainers() {
   iterationContainer = new CIteration**[nZone]();
   solverContainer = new CSolver****[nZone]();
   integrationContainer = new CIntegration***[nZone]();
-  numericsContainer = new CNumerics*****[nZone]();
   configContainer = new CConfig*[nZone]();
   geometryContainer = new CGeometry***[nZone]();
   surfaceMovement = new CSurfaceMovement*[nZone]();
@@ -318,16 +313,6 @@ void CDriver::Finalize() {
 
   if (rank == MASTER_NODE)
     cout << "\n--------------------------- Finalizing Solver ---------------------------" << endl;
-
-  for (iZone = 0; iZone < nZone; iZone++) {
-    for (iInst = 0; iInst < nInst[iZone]; iInst++) {
-      FinalizeNumerics(numericsContainer[iZone], solverContainer[iZone][iInst], geometryContainer[iZone][iInst],
-                       configContainer[iZone], iInst);
-    }
-    delete[] numericsContainer[iZone];
-  }
-  delete[] numericsContainer;
-  if (rank == MASTER_NODE) cout << "Deleted CNumerics container." << endl;
 
   for (iZone = 0; iZone < nZone; iZone++) {
     for (iInst = 0; iInst < nInst[iZone]; iInst++) {
@@ -1172,8 +1157,7 @@ void CDriver::FinalizeIntegration(CIntegration*** integration, CGeometry** geome
   delete[] integration[valIInst];
 }
 
-void CDriver::InitializeNumerics(CConfig* config, CGeometry** geometry, CSolver*** solver,
-                                 CNumerics****& numerics) const {
+void CDriver::InitializeNumerics(CConfig* config, CGeometry** geometry, CSolver*** solver) const {
   SU2_ZONE_SCOPED
 
   if (rank == MASTER_NODE)
@@ -1181,47 +1165,12 @@ void CDriver::InitializeNumerics(CConfig* config, CGeometry** geometry, CSolver*
          << "------------------- Numerics Preprocessing ( Zone " << config->GetiZone() << " ) -------------------"
          << endl;
 
-  unsigned short iMGlevel, iSol;
-
-  numerics = new CNumerics***[config->GetnMGLevels() + 1]();
-
-  /*--- Definition of the Class for the numerical method:
-    numerics_container[INSTANCE_LEVEL][MESH_LEVEL][EQUATION][EQ_TERM] ---*/
-
-  for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-    numerics[iMGlevel] = new CNumerics**[MAX_SOLS];
-    for (iSol = 0; iSol < MAX_SOLS; iSol++)
-      numerics[iMGlevel][iSol] = new CNumerics*[MAX_TERMS * omp_get_max_threads()]();
-  }
-
-  /*--- The solvers that own their numerics create them, the container points to them. ---*/
-
-  for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-    for (iSol = 0; iSol < MAX_SOLS; iSol++) {
-      auto* sol = solver[iMGlevel][iSol];
-      if (sol == nullptr) continue;
-      sol->InstantiateNumerics(geometry[iMGlevel], config, iMGlevel);
-      for (int thread = 0; thread < omp_get_max_threads(); ++thread) {
-        for (unsigned short iTerm = 0; iTerm < MAX_TERMS; iTerm++) {
-          if (auto* owned = sol->GetNumerics(iTerm, thread)) {
-            numerics[iMGlevel][iSol][iTerm + thread * MAX_TERMS] = owned;
-          }
-        }
-      }
+  for (auto iMGlevel = 0u; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
+    for (auto iSol = 0u; iSol < MAX_SOLS; iSol++) {
+      if (solver[iMGlevel][iSol] != nullptr)
+        solver[iMGlevel][iSol]->InstantiateNumerics(geometry[iMGlevel], config, iMGlevel);
     }
   }
-}
-
-void CDriver::FinalizeNumerics(CNumerics***** numerics, CSolver***, CGeometry**, CConfig* config,
-                               unsigned short valIInst) {
-  /*--- The numerics objects belong to the solvers. ---*/
-  for (unsigned short iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-    for (unsigned int iSol = 0; iSol < MAX_SOLS; iSol++) {
-      delete[] numerics[valIInst][iMGlevel][iSol];
-    }
-    delete[] numerics[valIInst][iMGlevel];
-  }
-  delete[] numerics[valIInst];
 }
 
 void CDriver::PreprocessIteration(CConfig* config, CIteration*& iteration) const {
@@ -1836,8 +1785,8 @@ void CFluidDriver::Run() {
 
   for (iZone = 0; iZone < nZone; iZone++)
     iterationContainer[iZone][INST_0]->Preprocess(outputContainer[iZone], integrationContainer, geometryContainer,
-                                                  solverContainer, numericsContainer, configContainer, surfaceMovement,
-                                                  gridMovement, ffdBox, iZone, INST_0);
+                                                  solverContainer, configContainer, surfaceMovement, gridMovement,
+                                                  ffdBox, iZone, INST_0);
 
   /*--- Updating zone interface communication patterns,
    needed only for unsteady simulation since for steady problems
@@ -1870,8 +1819,8 @@ void CFluidDriver::Run() {
     for (iZone = 0; iZone < nZone; iZone++) {
       configContainer[iZone]->SetInnerIter(intIter);
       iterationContainer[iZone][INST_0]->Iterate(outputContainer[iZone], integrationContainer, geometryContainer,
-                                                 solverContainer, numericsContainer, configContainer, surfaceMovement,
-                                                 gridMovement, ffdBox, iZone, INST_0);
+                                                 solverContainer, configContainer, surfaceMovement, gridMovement,
+                                                 ffdBox, iZone, INST_0);
     }
 
     /// TODO: Check convergence in each zone.
@@ -1902,8 +1851,8 @@ void CFluidDriver::Update() {
 
   for (iZone = 0; iZone < nZone; iZone++)
     iterationContainer[iZone][INST_0]->Update(outputContainer[iZone], integrationContainer, geometryContainer,
-                                              solverContainer, numericsContainer, configContainer, surfaceMovement,
-                                              gridMovement, ffdBox, iZone, INST_0);
+                                              solverContainer, configContainer, surfaceMovement, gridMovement, ffdBox,
+                                              iZone, INST_0);
 }
 
 void CFluidDriver::DynamicMeshUpdate(unsigned long valTimeIter) {
@@ -1989,18 +1938,18 @@ void CHBDriver::Run() {
 
   for (iInst = 0; iInst < nInstHB; iInst++)
     iterationContainer[ZONE_0][iInst]->Preprocess(outputContainer[ZONE_0], integrationContainer, geometryContainer,
-                                                  solverContainer, numericsContainer, configContainer, surfaceMovement,
-                                                  gridMovement, ffdBox, ZONE_0, iInst);
+                                                  solverContainer, configContainer, surfaceMovement, gridMovement,
+                                                  ffdBox, ZONE_0, iInst);
 
   for (iInst = 0; iInst < nInstHB; iInst++)
     iterationContainer[ZONE_0][iInst]->Iterate(outputContainer[ZONE_0], integrationContainer, geometryContainer,
-                                               solverContainer, numericsContainer, configContainer, surfaceMovement,
-                                               gridMovement, ffdBox, ZONE_0, iInst);
+                                               solverContainer, configContainer, surfaceMovement, gridMovement, ffdBox,
+                                               ZONE_0, iInst);
 
   for (iInst = 0; iInst < nInstHB; iInst++)
     iterationContainer[ZONE_0][iInst]->Monitor(outputContainer[ZONE_0], integrationContainer, geometryContainer,
-                                               solverContainer, numericsContainer, configContainer, surfaceMovement,
-                                               gridMovement, ffdBox, ZONE_0, iInst);
+                                               solverContainer, configContainer, surfaceMovement, gridMovement, ffdBox,
+                                               ZONE_0, iInst);
 }
 
 void CHBDriver::Update() {
@@ -2019,8 +1968,8 @@ void CHBDriver::Update() {
   for (iInst = 0; iInst < nInstHB; iInst++) {
     /*--- Update the harmonic balance terms across all zones ---*/
     iterationContainer[ZONE_0][iInst]->Update(outputContainer[ZONE_0], integrationContainer, geometryContainer,
-                                              solverContainer, numericsContainer, configContainer, surfaceMovement,
-                                              gridMovement, ffdBox, ZONE_0, iInst);
+                                              solverContainer, configContainer, surfaceMovement, gridMovement, ffdBox,
+                                              ZONE_0, iInst);
   }
 }
 

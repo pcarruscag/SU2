@@ -30,9 +30,9 @@
 #include "../../include/integration/CIntegration.hpp"
 
 void CPBFluidIteration::Iterate(COutput* output, CIntegration**** integration, CGeometry**** geometry,
-                                CSolver***** solver, CNumerics****** numerics, CConfig** config,
-                                CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
-                                CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {
+                                CSolver***** solver, CConfig** config, CSurfaceMovement** surfaceMovement,
+                                CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
+                                unsigned short iInst) {
   SU2_ZONE_SCOPED
 
   const bool frozenVisc = config[iZone]->GetDiscreteAdjoint() && config[iZone]->GetFrozenViscDisc();
@@ -48,8 +48,7 @@ void CPBFluidIteration::Iterate(COutput* output, CIntegration**** integration, C
 
   /*--- Solve the momentum equations (to find the predicted velocity u*). ---*/
 
-  integration[iZone][iInst][FLOW_SOL]->MultiGridIteration(geometry, solver, numerics, config, RUNTIME_FLOW_SYS, iZone,
-                                                          iInst);
+  integration[iZone][iInst][FLOW_SOL]->MultiGridIteration(geometry, solver, config, RUNTIME_FLOW_SYS, iZone, iInst);
 
   /*--- The momentum coefficients (resulting from the flow solution) are set only once
   at the start of the corrections. These coefficients make up the entirety of the coefficient
@@ -85,8 +84,8 @@ void CPBFluidIteration::Iterate(COutput* output, CIntegration**** integration, C
     /*--- Solve the pressure Poisson equation to find p' i.e. div(V/A_p * grad(p')) = div rhou*}. This
     call opens its own parallel region internally, so it must not be nested inside one of ours. ---*/
 
-    integration[iZone][iInst][POISSON_SOL]->SingleGridIteration(geometry, solver, numerics, config, RUNTIME_POISSON_SYS,
-                                                                iZone, iInst);
+    integration[iZone][iInst][POISSON_SOL]->SingleGridIteration(geometry, solver, config, RUNTIME_POISSON_SYS, iZone,
+                                                                iInst);
 
     /*--- The velocity and pressure are corrected based on the solution to the Poisson problem i.e. p* = p + p' and
      * rhou** = rhou* - V/Ap * p' ---*/
@@ -100,7 +99,7 @@ void CPBFluidIteration::Iterate(COutput* output, CIntegration**** integration, C
   /*--- Pressure-based algorithm finished, now run auxiliary solvers ---*/
 
   /*--- If the flow integration is not fully coupled, run the various single grid integrations. ---*/
-  CommonAuxiliarySolvers(integration, geometry, solver, numerics, config, iZone, iInst, mainSolver, frozenVisc);
+  CommonAuxiliarySolvers(integration, geometry, solver, config, iZone, iInst, mainSolver, frozenVisc);
 
   /*--- Adapt the CFL number using an exponential progression with under-relaxation approach. ---*/
 

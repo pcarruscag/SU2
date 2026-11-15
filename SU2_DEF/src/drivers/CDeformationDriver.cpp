@@ -238,25 +238,10 @@ void CDeformationDriver::InitializeSolver() {
 }
 
 void CDeformationDriver::InitializeNumerics() {
+  /*--- The mesh solver creates its numerics. ---*/
   for (iZone = 0; iZone < nZone; iZone++) {
-    unsigned short nInstZone = nInst[iZone];
-    unsigned short nMesh = 1;
-    unsigned short nSols = MAX_SOLS;
-    unsigned int nTerm = omp_get_max_threads() * MAX_TERMS;
-
-    numericsContainer[iZone] = new CNumerics****[nInstZone]();
-    numericsContainer[iZone][INST_0] = new CNumerics***[nMesh]();
-    numericsContainer[iZone][INST_0][MESH_0] = new CNumerics**[nSols]();
-    numericsContainer[iZone][INST_0][MESH_0][MESH_SOL] = new CNumerics*[nTerm]();
-
-    /*--- The mesh solver creates its numerics, the container points to them. ---*/
-    auto* meshSolver = solverContainer[iZone][INST_0][MESH_0][MESH_SOL];
-    meshSolver->InstantiateNumerics(geometryContainer[iZone][INST_0][MESH_0], configContainer[iZone], MESH_0);
-
-    for (int thread = 0; thread < omp_get_max_threads(); ++thread) {
-      const int iTerm = FEA_TERM + thread * MAX_TERMS;
-      numericsContainer[iZone][INST_0][MESH_0][MESH_SOL][iTerm] = meshSolver->GetNumerics(FEA_TERM, thread);
-    }
+    solverContainer[iZone][INST_0][MESH_0][MESH_SOL]->InstantiateNumerics(geometryContainer[iZone][INST_0][MESH_0],
+                                                                          configContainer[iZone], MESH_0);
   }
 }
 
@@ -294,15 +279,14 @@ void CDeformationDriver::DeformMesh() {
   for (iZone = 0; iZone < nZone; iZone++) {
     /*--- Set the stiffness of each element mesh into the mesh numerics. ---*/
 
-    solverContainer[iZone][INST_0][MESH_0][MESH_SOL]->SetMeshStiffness(
-        numericsContainer[iZone][INST_0][MESH_0][MESH_SOL], configContainer[iZone]);
+    solverContainer[iZone][INST_0][MESH_0][MESH_SOL]->SetMeshStiffness(configContainer[iZone]);
 
     /*--- Deform the volume grid around the new boundary locations. ---*/
     /*--- Force the number of levels to be 0 because in this driver we do not build MG levels. ---*/
     const auto nMGLevels = configContainer[iZone]->GetnMGLevels();
     configContainer[iZone]->SetMGLevels(0);
-    solverContainer[iZone][INST_0][MESH_0][MESH_SOL]->DeformMesh(
-        geometryContainer[iZone][INST_0], numericsContainer[iZone][INST_0][MESH_0][MESH_SOL], configContainer[iZone]);
+    solverContainer[iZone][INST_0][MESH_0][MESH_SOL]->DeformMesh(geometryContainer[iZone][INST_0],
+                                                                 configContainer[iZone]);
     configContainer[iZone]->SetMGLevels(nMGLevels);
   }
 }
@@ -550,16 +534,6 @@ void CDeformationDriver::Finalize() {
   if (rank == MASTER_NODE) cout << "\n------------------------- Finalize Solver -------------------------" << endl;
 
   if (driverConfig->GetDeformMesh()) {
-    for (iZone = 0; iZone < nZone; iZone++) {
-      if (numericsContainer[iZone] != nullptr) {
-        /*--- The numerics objects belong to the mesh solver. ---*/
-        delete[] numericsContainer[iZone][INST_0][MESH_0][MESH_SOL];
-        delete[] numericsContainer[iZone][INST_0][MESH_0];
-        delete[] numericsContainer[iZone][INST_0];
-      }
-      /*--- The remaining levels in the container are deleted in CommonFinalize ---*/
-    }
-
     for (iZone = 0; iZone < nZone; iZone++) {
       if (solverContainer[iZone] != nullptr) {
         delete solverContainer[iZone][INST_0][MESH_0][MESH_SOL];

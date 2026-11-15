@@ -623,15 +623,13 @@ void CIncNSSolver::BCWallGeneric(const CGeometry* geometry, const CConfig* confi
   END_SU2_OMP_FOR
 }
 
-void CIncNSSolver::BCHeatFluxWall(CGeometry* geometry, CSolver**, CNumerics*, CNumerics*, CConfig* config,
-                                  unsigned short marker) {
+void CIncNSSolver::BCHeatFluxWall(CGeometry* geometry, CSolver**, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
   BCWallGeneric(geometry, config, marker, HEAT_FLUX);
 }
 
-void CIncNSSolver::BCIsothermalWall(CGeometry* geometry, CSolver**, CNumerics*, CNumerics*, CConfig* config,
-                                    unsigned short marker) {
+void CIncNSSolver::BCIsothermalWall(CGeometry* geometry, CSolver**, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
   BCWallGeneric(geometry, config, marker, ISOTHERMAL);
@@ -643,8 +641,8 @@ void CIncNSSolver::BCHeatTransferWall(const CGeometry* geometry, const CConfig* 
   BCWallGeneric(geometry, config, marker, HEAT_TRANSFER);
 }
 
-void CIncNSSolver::BCConjugateHeatInterface(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                            CConfig* config, unsigned short marker) {
+void CIncNSSolver::BCConjugateHeatInterface(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                            unsigned short marker) {
   SU2_ZONE_SCOPED
 
   const su2double temperatureRef = config->GetTemperatureRef();

@@ -76,8 +76,8 @@ class CNSSolver final : public CEulerSolver {
    * \brief Generic implementation of the isothermal wall also covering CHT cases,
    * for which the wall temperature is given by GetCHTWallTemperature.
    */
-  void BCIsothermalWallGeneric(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                               CNumerics* viscNumerics, CConfig* config, unsigned short marker, bool chtMode = false);
+  void BCIsothermalWallGeneric(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker,
+                               bool chtMode = false);
 
   /*!
    * \brief Generic implementation of the heatflux and heat-transfer/convection walls.
@@ -152,13 +152,10 @@ class CNSSolver final : public CEulerSolver {
    * \brief Impose a constant heat-flux condition at the wall.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
-                      CConfig* config, unsigned short marker) override;
+  void BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Impose a heat flux by prescribing a heat transfer coefficient and a temperature at infinity.
@@ -172,24 +169,20 @@ class CNSSolver final : public CEulerSolver {
    * \brief Impose the Navier-Stokes boundary condition (strong).
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                        CNumerics* viscNumerics, CConfig* config, unsigned short marker) override;
+  void BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                        unsigned short marker) override;
 
   /*!
    * \brief Impose the Navier-Stokes boundary condition (strong) with values from a CHT coupling.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] conv_numerics - Description of the numerical method.
-   * \param[in] visc_numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCConjugateHeatInterface(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics, CConfig* config,
+  void BCConjugateHeatInterface(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
                                 unsigned short marker) override;
 
   /*!

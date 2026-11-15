@@ -396,8 +396,7 @@ void CNSSolver::AddDynamicGridResidualContribution(unsigned long iPoint, unsigne
   }
 }
 
-void CNSSolver::BCHeatFluxWall(CGeometry* geometry, CSolver**, CNumerics*, CNumerics*, CConfig* config,
-                               unsigned short marker) {
+void CNSSolver::BCHeatFluxWall(CGeometry* geometry, CSolver**, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
   BCHeatFluxWallGeneric(geometry, config, marker, HEAT_FLUX);
@@ -585,8 +584,8 @@ su2double CNSSolver::GetCHTWallTemperature(const CConfig* config, unsigned short
   return twall;
 }
 
-void CNSSolver::BCIsothermalWallGeneric(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                        CNumerics* viscNumerics, CConfig* config, unsigned short marker, bool chtMode) {
+void CNSSolver::BCIsothermalWallGeneric(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                        unsigned short marker, bool chtMode) {
   SU2_ZONE_SCOPED
 
   const bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
@@ -732,16 +731,16 @@ void CNSSolver::BCIsothermalWallGeneric(CGeometry* geometry, CSolver** solverCon
   delete[] valJacobianI;
 }
 
-void CNSSolver::BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                 CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CNSSolver::BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                 unsigned short marker) {
   SU2_ZONE_SCOPED
-  BCIsothermalWallGeneric(geometry, solverContainer, convNumerics, viscNumerics, config, marker);
+  BCIsothermalWallGeneric(geometry, solverContainer, config, marker);
 }
 
-void CNSSolver::BCConjugateHeatInterface(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                         CConfig* config, unsigned short marker) {
+void CNSSolver::BCConjugateHeatInterface(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                         unsigned short marker) {
   SU2_ZONE_SCOPED
-  BCIsothermalWallGeneric(geometry, solverContainer, convNumerics, nullptr, config, marker, true);
+  BCIsothermalWallGeneric(geometry, solverContainer, config, marker, true);
 }
 
 void CNSSolver::SetTauWallWF(CGeometry* geometry, CSolver** solverContainer, const CConfig* config) {

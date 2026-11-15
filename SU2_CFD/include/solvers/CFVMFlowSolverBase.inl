@@ -1117,10 +1117,11 @@ void CFVMFlowSolverBase<V, R>::PushSolutionBackInTime(unsigned long TimeIter, bo
 }
 
 template <class V, EnumRegime FlowRegime>
-void CFVMFlowSolverBase<V, FlowRegime>::BCSymPlane(CGeometry* geometry, CSolver** solverContainer,
-                                                   CNumerics* conv_numerics, CNumerics* viscNumerics, CConfig* config,
+void CFVMFlowSolverBase<V, FlowRegime>::BCSymPlane(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
                                                    unsigned short valMarker) {
   SU2_ZONE_SCOPED
+
+  CNumerics* conv_numerics = numericsContainer.Get(CONV_BOUND_TERM);
 
   const bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
   const bool idealGas = (config->GetKindFluidModel() == STANDARD_AIR) || (config->GetKindFluidModel() == IDEAL_GAS);
@@ -1281,8 +1282,7 @@ void CFVMFlowSolverBase<V, FlowRegime>::BCSymPlane(CGeometry* geometry, CSolver*
 }
 
 template <class V, EnumRegime R>
-void CFVMFlowSolverBase<V, R>::BCPeriodic(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics,
-                                          CConfig* config) {
+void CFVMFlowSolverBase<V, R>::BCPeriodic(CGeometry* geometry, CSolver** solverContainer, CConfig* config) {
   SU2_ZONE_SCOPED
 
   /*--- Complete residuals for periodic boundary conditions. We loop over
@@ -1299,9 +1299,11 @@ void CFVMFlowSolverBase<V, R>::BCPeriodic(CGeometry* geometry, CSolver** solverC
 
 template <class V, EnumRegime FlowRegime>
 void CFVMFlowSolverBase<V, FlowRegime>::BCFluidInterface(CGeometry* geometry, CSolver** solver_container,
-                                                         CNumerics* conv_numerics, CNumerics* visc_numerics,
                                                          CConfig* config) {
   SU2_ZONE_SCOPED
+
+  CNumerics* conv_numerics = numericsContainer.Get(CONV_BOUND_TERM);
+  CNumerics* visc_numerics = numericsContainer.Get(VISC_BOUND_TERM);
 
   const bool idealGas = config->GetKindFluidModel() == STANDARD_AIR || config->GetKindFluidModel() == IDEAL_GAS;
 
@@ -1464,8 +1466,8 @@ void CFVMFlowSolverBase<V, FlowRegime>::BCFluidInterface(CGeometry* geometry, CS
 }
 
 template <class V, EnumRegime R>
-void CFVMFlowSolverBase<V, R>::BCCustom(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                        CNumerics* viscNumerics, CConfig* config, unsigned short valMarker) {
+void CFVMFlowSolverBase<V, R>::BCCustom(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                        unsigned short valMarker) {
   SU2_ZONE_SCOPED
 
   /* Check for a verification solution. */

@@ -30,8 +30,7 @@
 
 CSingleGridIntegration::CSingleGridIntegration() : CIntegration() {}
 
-void CSingleGridIntegration::SingleGridIteration(CGeometry**** geometry, CSolver***** solverContainer,
-                                                 CNumerics****** numericsContainer, CConfig** config,
+void CSingleGridIntegration::SingleGridIteration(CGeometry**** geometry, CSolver***** solverContainer, CConfig** config,
                                                  unsigned short runTimeEqSystem, unsigned short iZone,
                                                  unsigned short iInst) {
   SU2_ZONE_SCOPED
@@ -76,8 +75,7 @@ void CSingleGridIntegration::SingleGridIteration(CGeometry**** geometry, CSolver
 
     /*--- Space integration ---*/
 
-    SpaceIntegration(geometryFine, solversFine, numericsContainer[iZone][iInst][finestMesh][solverPosition],
-                     config[iZone], finestMesh, NO_RK_ITER, runTimeEqSystem);
+    SpaceIntegration(geometryFine, solversFine, config[iZone], finestMesh, NO_RK_ITER, runTimeEqSystem);
 
     /*--- Time integration ---*/
 

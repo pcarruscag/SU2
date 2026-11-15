@@ -385,8 +385,8 @@ void CScalarSolver<VariableType>::FluidInterfaceFluxResidual(const CGeometry* ge
 }
 
 template <class VariableType>
-void CScalarSolver<VariableType>::BCRiemann(CGeometry* geometry, CSolver** solver_container, CNumerics* conv_numerics,
-                                            CNumerics* visc_numerics, CConfig* config, unsigned short valMarker) {
+void CScalarSolver<VariableType>::BCRiemann(CGeometry* geometry, CSolver** solver_container, CConfig* config,
+                                            unsigned short valMarker) {
   SU2_ZONE_SCOPED
 
   string markerTag = config->GetMarkerAllTagBound(valMarker);
@@ -396,17 +396,16 @@ void CScalarSolver<VariableType>::BCRiemann(CGeometry* geometry, CSolver** solve
     case STATIC_SUPERSONIC_INFLOW_PT:
     case STATIC_SUPERSONIC_INFLOW_PD:
     case DENSITY_VELOCITY:
-      BCInlet(geometry, solver_container, conv_numerics, visc_numerics, config, valMarker);
+      BCInlet(geometry, solver_container, config, valMarker);
       break;
     case STATIC_PRESSURE:
-      BCOutlet(geometry, solver_container, conv_numerics, visc_numerics, config, valMarker);
+      BCOutlet(geometry, solver_container, config, valMarker);
       break;
   }
 }
 
 template <class VariableType>
-void CScalarSolver<VariableType>::BCPeriodic(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics,
-                                             CConfig* config) {
+void CScalarSolver<VariableType>::BCPeriodic(CGeometry* geometry, CSolver** solverContainer, CConfig* config) {
   SU2_ZONE_SCOPED
   /*--- Complete residuals for periodic boundary conditions. We loop over
    the periodic BCs in matching pairs so that, in the event that there are
@@ -421,9 +420,11 @@ void CScalarSolver<VariableType>::BCPeriodic(CGeometry* geometry, CSolver** solv
 }
 
 template <class VariableType>
-void CScalarSolver<VariableType>::BCFarField(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                             CNumerics*, CConfig* config, unsigned short marker) {
+void CScalarSolver<VariableType>::BCFarField(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                             unsigned short marker) {
   SU2_ZONE_SCOPED
+  CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
+
   const bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
 
   SU2_OMP_FOR_STAT(OMP_MIN_SIZE)

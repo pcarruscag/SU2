@@ -62,7 +62,6 @@ class CDiscAdjHeatIteration final : public CIteration {
    * \param[in] integration - Container vector with all the integration methods.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solver - Container vector with all the solutions.
-   * \param[in] numerics - Description of the numerical method (the way in which the equations are solved).
    * \param[in] config - Definition of the particular problem.
    * \param[in] surfaceMovement - Surface movement classes of the problem.
    * \param[in] gridMovement - Volume grid movement classes of the problem.
@@ -71,9 +70,8 @@ class CDiscAdjHeatIteration final : public CIteration {
    * \param[in] iInst - Index of the instance layer.
    */
   void Preprocess(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-                  CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
-                  CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
-                  unsigned short iInst) override;
+                  CConfig** config, CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
+                  CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) override;
 
   /*!
    * \brief Perform a single iteration of the adjoint heat problem.
@@ -91,9 +89,8 @@ class CDiscAdjHeatIteration final : public CIteration {
    * \brief Monitors the convergence and other metrics for the discrete adjoint heat problem.
    */
   bool Monitor(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-               CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
-               CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
-               unsigned short iInst) override;
+               CConfig** config, CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
+               CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) override;
 
   /*!
    * \brief Registers all input variables of the fluid iteration.
@@ -139,6 +136,6 @@ class CDiscAdjHeatIteration final : public CIteration {
    * \param[in] iInst - Index of the instance layer.
    * \param[in] kindRecording - The kind of recording.
    */
-  void SetDependencies(CSolver***** solver, CGeometry**** geometry, CNumerics****** numerics, CConfig** config,
-                       unsigned short iZone, unsigned short iInst, RECORDING kindRecording) override;
+  void SetDependencies(CSolver***** solver, CGeometry**** geometry, CConfig** config, unsigned short iZone,
+                       unsigned short iInst, RECORDING kindRecording) override;
 };

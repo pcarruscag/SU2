@@ -29,9 +29,9 @@
 #include "../../include/output/COutput.hpp"
 
 void CDiscAdjHeatIteration::Preprocess(COutput* output, CIntegration**** integration, CGeometry**** geometry,
-                                       CSolver***** solver, CNumerics****** numerics, CConfig** config,
-                                       CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
-                                       CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {
+                                       CSolver***** solver, CConfig** config, CSurfaceMovement** surfaceMovement,
+                                       CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox,
+                                       unsigned short iZone, unsigned short iInst) {
   SU2_ZONE_SCOPED
 
   const auto timeIter = config[iZone]->GetTimeIter();
@@ -192,9 +192,8 @@ void CDiscAdjHeatIteration::RegisterInput(CSolver***** solver, CGeometry**** geo
   }
 }
 
-void CDiscAdjHeatIteration::SetDependencies(CSolver***** solver, CGeometry**** geometry, CNumerics****** numerics,
-                                            CConfig** config, unsigned short iZone, unsigned short iInst,
-                                            RECORDING kindRecording) {
+void CDiscAdjHeatIteration::SetDependencies(CSolver***** solver, CGeometry**** geometry, CConfig** config,
+                                            unsigned short iZone, unsigned short iInst, RECORDING kindRecording) {
   SU2_ZONE_SCOPED
 
   auto solvers0 = solver[iZone][iInst][MESH_0];
@@ -227,9 +226,9 @@ void CDiscAdjHeatIteration::RegisterOutput(CSolver***** solver, CGeometry**** ge
 }
 
 bool CDiscAdjHeatIteration::Monitor(COutput* output, CIntegration**** integration, CGeometry**** geometry,
-                                    CSolver***** solver, CNumerics****** numerics, CConfig** config,
-                                    CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
-                                    CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {
+                                    CSolver***** solver, CConfig** config, CSurfaceMovement** surfaceMovement,
+                                    CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox,
+                                    unsigned short iZone, unsigned short iInst) {
   SU2_ZONE_SCOPED
 
   output->SetHistoryOutput(geometry[iZone][INST_0][MESH_0], solver[iZone][INST_0][MESH_0], config[iZone],

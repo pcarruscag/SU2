@@ -209,11 +209,11 @@ void CRadP1Solver::Postprocessing(CGeometry* geometry, CSolver** solverContainer
   }
 }
 
-void CRadP1Solver::ViscousResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
-                                   CConfig* config, unsigned short iMesh, unsigned short iRKStep) {
+void CRadP1Solver::ViscousResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                   unsigned short iMesh, unsigned short iRKStep) {
   SU2_ZONE_SCOPED
 
-  CNumerics* numerics = numericsContainer[VISC_TERM];
+  CNumerics* numerics = numericsContainer.Get(VISC_TERM);
 
   unsigned long iEdge, iPoint, jPoint;
 
@@ -245,11 +245,11 @@ void CRadP1Solver::ViscousResidual(CGeometry* geometry, CSolver** solverContaine
   }
 }
 
-void CRadP1Solver::SourceResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
-                                  CConfig* config, unsigned short iMesh) {
+void CRadP1Solver::SourceResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                  unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
-  CNumerics* numerics = numericsContainer[SOURCE_FIRST_TERM];
+  CNumerics* numerics = numericsContainer.Get(SOURCE_FIRST_TERM);
 
   for (unsigned long iPoint = 0; iPoint < nPointDomain; iPoint++) {
     /*--- Conservative variables w/o reconstruction ---*/
@@ -276,12 +276,12 @@ void CRadP1Solver::SourceResidual(CGeometry* geometry, CSolver** solverContainer
 
   /*--- Custom user defined source term (from the python wrapper) ---*/
   if (config->GetPyCustomSource()) {
-    CustomSourceResidual(geometry, solverContainer, numericsContainer, config, iMesh);
+    CustomSourceResidual(geometry, solverContainer, config, iMesh);
   }
 }
 
-void CRadP1Solver::BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                    CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CRadP1Solver::BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                    unsigned short marker) {
   SU2_ZONE_SCOPED
 
   unsigned short iVar, jVar;
@@ -353,8 +353,7 @@ void CRadP1Solver::BCIsothermalWall(CGeometry* geometry, CSolver** solverContain
   }
 }
 
-void CRadP1Solver::BCFarField(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                              CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CRadP1Solver::BCFarField(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
   unsigned short iVar, jVar;

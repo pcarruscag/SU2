@@ -401,7 +401,7 @@ void CMeshSolver::InstantiateNumerics(const CGeometry* geometry, CConfig* config
   numericsContainer.Set(FEA_TERM, [&]() { return new CFEAMeshElasticity(nDim, nDim, geometry->GetnElem(), config); });
 }
 
-void CMeshSolver::SetMeshStiffness(CNumerics** numerics, CConfig* config) {
+void CMeshSolver::SetMeshStiffness(CConfig* config) {
   SU2_ZONE_SCOPED
 
   if (stiffnessSet) return;
@@ -417,7 +417,7 @@ void CMeshSolver::SetMeshStiffness(CNumerics** numerics, CConfig* config) {
   /*--- All threads must execute the entire loop (no worksharing),
    *    each sets the stiffnesses for its numerics instance. ---*/
   SU2_OMP_PARALLEL {
-    CNumerics* myNumerics = numerics[FEA_TERM + omp_get_thread_num() * MAX_TERMS];
+    CNumerics* myNumerics = numericsContainer.Get(FEA_TERM);
 
     switch (config->GetDeformStiffnessType()) {
       /*--- Stiffness inverse of the volume of the element. ---*/
@@ -455,7 +455,7 @@ void CMeshSolver::SetMeshStiffness(CNumerics** numerics, CConfig* config) {
   stiffnessSet = true;
 }
 
-void CMeshSolver::DeformMesh(CGeometry** geometry, CNumerics** numerics, CConfig* config) {
+void CMeshSolver::DeformMesh(CGeometry** geometry, CConfig* config) {
   SU2_ZONE_SCOPED
 
   if (multizone) nodes->SetBGSSolutionK();
@@ -474,7 +474,7 @@ void CMeshSolver::DeformMesh(CGeometry** geometry, CNumerics** numerics, CConfig
 
   const bool wasActive = AD::BeginPassive();
 
-  ComputeStiffMatrix(geometry[MESH_0], numerics, config);
+  ComputeStiffMatrix(geometry[MESH_0], config);
 
   AD::EndPassive(wasActive);
 
@@ -514,7 +514,7 @@ void CMeshSolver::DeformMesh(CGeometry** geometry, CNumerics** numerics, CConfig
   END_SU2_OMP_PARALLEL
 
   if (timeDomain && config->GetFSISimulation()) {
-    ComputeGridVelocityFromBoundary(geometry, numerics, config);
+    ComputeGridVelocityFromBoundary(geometry, config);
   }
 }
 
@@ -544,7 +544,7 @@ void CMeshSolver::UpdateGridCoord(CGeometry* geometry, const CConfig* config) {
   geometry->CompleteComms(geometry, config, MpiQuantities::COORDINATES);
 }
 
-void CMeshSolver::ComputeGridVelocityFromBoundary(CGeometry** geometry, CNumerics** numerics, CConfig* config) {
+void CMeshSolver::ComputeGridVelocityFromBoundary(CGeometry** geometry, CConfig* config) {
   SU2_ZONE_SCOPED
 
   if (config->GetnZone() == 1)
@@ -557,7 +557,7 @@ void CMeshSolver::ComputeGridVelocityFromBoundary(CGeometry** geometry, CNumeric
 
   const bool wasActive = AD::BeginPassive();
 
-  ComputeStiffMatrix(geometry[MESH_0], numerics, config);
+  ComputeStiffMatrix(geometry[MESH_0], config);
 
   AD::EndPassive(wasActive);
 

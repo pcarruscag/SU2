@@ -145,14 +145,13 @@ TEST_CASE("NEMO viscous solver assembles edge fluxes and Jacobian blocks with th
   solver->linSysRes.SetValZero();
   solver->jacobian.SetValZero();
 
-  /*--- Assemble the viscous residual and Jacobian with the solver. The
-   * solver's override is private, so dispatch through the public base
-   * interface, exactly as the integration classes do. ---*/
-  CAvgGradCorrectedNEMO numerics(nDim, nVar, nPrimVar, nPrimVarGrad, config);
-  CNumerics* numericsContainer[MAX_TERMS] = {nullptr};
-  numericsContainer[VISC_TERM] = &numerics;
+  /*--- Assemble the viscous residual and Jacobian with the solver, which uses
+   * its CAvgGradCorrectedNEMO numerics on the finest mesh. The solver's
+   * override is private, so dispatch through the public base interface,
+   * exactly as the driver and the integration classes do. ---*/
   CSolver& base = *solver;
-  base.ViscousResidual(geometry, solverContainer, numericsContainer, config, MESH_0, 0);
+  base.InstantiateNumerics(geometry, config, MESH_0);
+  base.ViscousResidual(geometry, solverContainer, config, MESH_0, 0);
 
   /*--- Replay every edge with a separate instance of the same numerics.
    * This checks solver integration: each flux is subtracted at i and added

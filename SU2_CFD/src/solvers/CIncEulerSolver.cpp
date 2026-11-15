@@ -1551,11 +1551,11 @@ void CIncEulerSolver::SetTimeStep(CGeometry* geometry, CSolver** solverContainer
   }
 }
 
-void CIncEulerSolver::CenteredResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
-                                       CConfig* config, unsigned short iMesh, unsigned short iRKStep) {
+void CIncEulerSolver::CenteredResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                       unsigned short iMesh, unsigned short iRKStep) {
   SU2_ZONE_SCOPED
 
-  CNumerics* numerics = numericsContainer[CONV_TERM + omp_get_thread_num() * MAX_TERMS];
+  CNumerics* numerics = numericsContainer.Get(CONV_TERM);
 
   unsigned long iPoint, jPoint;
 
@@ -1640,8 +1640,8 @@ void CIncEulerSolver::CenteredResidual(CGeometry* geometry, CSolver** solverCont
 
       /*--- Viscous contribution, returns its Jacobians so that the matrix is updated once. ---*/
 
-      const auto viscResidual = Viscous_Residual(
-          iEdge, geometry, solverContainer, numericsContainer[VISC_TERM + omp_get_thread_num() * MAX_TERMS], config);
+      const auto viscResidual =
+          Viscous_Residual(iEdge, geometry, solverContainer, numericsContainer.Get(VISC_TERM), config);
 
       if (implicit) UpdateJacobian(iEdge, iPoint, jPoint, convResidual, viscResidual);
     }
@@ -1658,11 +1658,11 @@ void CIncEulerSolver::CenteredResidual(CGeometry* geometry, CSolver** solverCont
   }
 }
 
-void CIncEulerSolver::UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
-                                     CConfig* config, unsigned short iMesh) {
+void CIncEulerSolver::UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                     unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
-  CNumerics* numerics = numericsContainer[CONV_TERM + omp_get_thread_num() * MAX_TERMS];
+  CNumerics* numerics = numericsContainer.Get(CONV_TERM);
 
   /*--- Static arrays of MUSCL-reconstructed primitives and secondaries (thread safety). ---*/
   su2double primitiveI[MAXNVAR] = {0.0}, primitiveJ[MAXNVAR] = {0.0};
@@ -1818,8 +1818,8 @@ void CIncEulerSolver::UpwindResidual(CGeometry* geometry, CSolver** solverContai
 
       /*--- Viscous contribution, returns its Jacobians so that the matrix is updated once. ---*/
 
-      const auto viscResidual = Viscous_Residual(
-          iEdge, geometry, solverContainer, numericsContainer[VISC_TERM + omp_get_thread_num() * MAX_TERMS], config);
+      const auto viscResidual =
+          Viscous_Residual(iEdge, geometry, solverContainer, numericsContainer.Get(VISC_TERM), config);
 
       if (implicit) UpdateJacobian(iEdge, iPoint, jPoint, convResidual, viscResidual);
     }
@@ -1843,12 +1843,12 @@ bool CIncEulerSolver::ComputeConsistentExtrapolation(CFluidModel* valFluidModel,
   return valFluidModel->GetTemperatureIterationFailed();
 }
 
-void CIncEulerSolver::SourceResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
-                                     CConfig* config, unsigned short iMesh) {
+void CIncEulerSolver::SourceResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                     unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
   /*--- Pick one numerics object per thread. ---*/
-  CNumerics* numerics = numericsContainer[SOURCE_FIRST_TERM + omp_get_thread_num() * MAX_TERMS];
+  CNumerics* numerics = numericsContainer.Get(SOURCE_FIRST_TERM);
 
   const bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
   const bool rotatingFrame = config->GetRotatingFrame();
@@ -2083,7 +2083,7 @@ void CIncEulerSolver::SourceResidual(CGeometry* geometry, CSolver** solverContai
   if (radiation) {
     AD::StartNoSharedReading();
 
-    CNumerics* secondNumerics = numericsContainer[SOURCE_SECOND_TERM + omp_get_thread_num() * MAX_TERMS];
+    CNumerics* secondNumerics = numericsContainer.Get(SOURCE_SECOND_TERM);
 
     SU2_OMP_FOR_STAT(omp_chunk_size)
     for (auto iPoint = 0ul; iPoint < nPointDomain; iPoint++) {
@@ -2208,7 +2208,7 @@ void CIncEulerSolver::SourceResidual(CGeometry* geometry, CSolver** solverContai
     AD::EndNoSharedReading();
 
     if (!streamwisePeriodicTemperature && energy) {
-      CNumerics* secondNumerics = numericsContainer[SOURCE_SECOND_TERM + omp_get_thread_num() * MAX_TERMS];
+      CNumerics* secondNumerics = numericsContainer.Get(SOURCE_SECOND_TERM);
 
       /*--- Set delta_p, m_dot, inlet_T, integrated_heat ---*/
       secondNumerics->SetStreamwisePeriodicValues(sPvals);
@@ -2282,7 +2282,7 @@ void CIncEulerSolver::SourceResidual(CGeometry* geometry, CSolver** solverContai
 
   /*--- Custom user defined source term (from the python wrapper) ---*/
   if (config->GetPyCustomSource()) {
-    CustomSourceResidual(geometry, solverContainer, numericsContainer, config, iMesh);
+    CustomSourceResidual(geometry, solverContainer, config, iMesh);
   }
 }
 
@@ -2596,9 +2596,12 @@ void CIncEulerSolver::SetPreconditioner(const CConfig* config, unsigned long iPo
   }
 }
 
-void CIncEulerSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                 CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CIncEulerSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                 unsigned short marker) {
   SU2_ZONE_SCOPED
+
+  CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
+  CNumerics* viscNumerics = numericsContainer.Get(VISC_BOUND_TERM);
 
   unsigned short iDim;
   unsigned long iVertex, iPoint, pointNormal;
@@ -2777,9 +2780,11 @@ void CIncEulerSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer,
   END_SU2_OMP_FOR
 }
 
-void CIncEulerSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                              CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CIncEulerSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
+  CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
+  CNumerics* viscNumerics = numericsContainer.Get(VISC_BOUND_TERM);
+
   unsigned short iDim;
   unsigned long iVertex, iPoint;
   unsigned long pointNormal;
@@ -3068,9 +3073,11 @@ void CIncEulerSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CN
   END_SU2_OMP_FOR
 }
 
-void CIncEulerSolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                               CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CIncEulerSolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
+  CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
+  CNumerics* viscNumerics = numericsContainer.Get(VISC_BOUND_TERM);
+
   unsigned short iDim;
   unsigned long iVertex, iPoint, pointNormal;
   su2double *vOutlet, *vDomain, pOutlet = 0.0, pDomain;

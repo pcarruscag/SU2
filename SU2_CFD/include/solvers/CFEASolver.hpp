@@ -270,16 +270,6 @@ class CFEASolver : public CFEASolverBase {
   void InstantiateNumerics(const CGeometry* geometry, CConfig* config, unsigned short iMesh) override;
 
   /*!
-   * \brief Numerics object of the solver for a term and a thread.
-   * \param[in] term - Position of the term (FEA_TERM, DE_TERM, ...).
-   * \param[in] thread - Thread.
-   * \return The object, or nullptr if the solver has none for the term.
-   */
-  inline CNumerics* GetNumerics(unsigned short term, int thread) const final {
-    return numericsContainer.Get(term, thread);
-  }
-
-  /*!
    * \brief Set residuals to zero.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
@@ -287,9 +277,8 @@ class CFEASolver : public CFEASolverBase {
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    */
-  void Preprocessing(CGeometry* geometry, CSolver** solverContainer, CConfig* config, CNumerics** numerics,
-                     unsigned short iMesh, unsigned long iteration, unsigned short runTimeEqSystem,
-                     bool output) override;
+  void Preprocessing(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh,
+                     unsigned short iRKStep, unsigned short runTimeEqSystem, bool output) override;
 
   /*!
    * \brief Set the initial condition for the FEM structural problem.
@@ -314,59 +303,52 @@ class CFEASolver : public CFEASolverBase {
   /*!
    * \brief Compute the stiffness matrix of the problem.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeStiffMatrix(CGeometry* geometry, CNumerics** numerics, const CConfig* config) final;
+  void ComputeStiffMatrix(CGeometry* geometry, const CConfig* config) final;
 
   /*!
    * \brief Compute the stiffness matrix of the problem and the nodal stress terms at the same time.
    * \note This is more efficient for full Newton Raphson.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeStiffMatrixNodalStressRes(CGeometry* geometry, CNumerics** numerics, const CConfig* config) final;
+  void ComputeStiffMatrixNodalStressRes(CGeometry* geometry, const CConfig* config) final;
 
   /*!
    * \brief Compute the mass matrix of the problem.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeMassMatrix(const CGeometry* geometry, CNumerics** numerics, const CConfig* config) final;
+  void ComputeMassMatrix(const CGeometry* geometry, const CConfig* config) final;
 
   /*!
    * \brief Compute the mass residual of the problem.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeMassRes(const CGeometry* geometry, CNumerics** numerics, const CConfig* config) final;
+  void ComputeMassRes(const CGeometry* geometry, const CConfig* config) final;
 
   /*!
    * \brief Compute the nodal stress terms and add them to the residual.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeNodalStressRes(CGeometry* geometry, CNumerics** numerics, const CConfig* config) final;
+  void ComputeNodalStressRes(CGeometry* geometry, const CConfig* config) final;
 
   /*!
    * \brief Compute the stress at the nodes for output purposes.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeNodalStress(CGeometry* geometry, CNumerics** numerics, const CConfig* config);
+  void ComputeNodalStress(CGeometry* geometry, const CConfig* config);
 
   /*!
    * \brief Compute the inertial loads.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeBodyForces(CGeometry* geometry, CNumerics** numerics, const CConfig* config) final;
+  void ComputeBodyForces(CGeometry* geometry, const CConfig* config) final;
 
   /*!
    * \brief Clamped boundary conditions.
@@ -403,7 +385,6 @@ class CFEASolver : public CFEASolverBase {
   /*!
    * \brief Impose a load boundary condition normal to the boundary.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
@@ -436,10 +417,9 @@ class CFEASolver : public CFEASolverBase {
   /*!
    * \brief Iterate using an implicit Newmark solver.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] numerics - Numerical methods.
    * \param[in] config - Definition of the particular problem.
    */
-  void ImplicitNewmarkIteration(const CGeometry* geometry, CNumerics** numerics, const CConfig* config) final;
+  void ImplicitNewmarkIteration(const CGeometry* geometry, const CConfig* config) final;
 
   /*!
    * \brief Update the solution using an implicit Newmark solver.
@@ -458,10 +438,9 @@ class CFEASolver : public CFEASolverBase {
   /*!
    * \brief Iterate using an implicit Generalized Alpha solver.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] numerics - Numerical methods.
    * \param[in] config - Definition of the particular problem.
    */
-  void GeneralizedAlphaIteration(const CGeometry* geometry, CNumerics** numerics, const CConfig* config) final;
+  void GeneralizedAlphaIteration(const CGeometry* geometry, const CConfig* config) final;
 
   /*!
    * \brief Update the solution using an implicit Generalized Alpha solver.
@@ -488,10 +467,9 @@ class CFEASolver : public CFEASolverBase {
    * \brief Postprocessing.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] numerics - Implementation of numerical method.
    * \param[in] ofCompMode - Mode to compute just the objective function.
    */
-  void Postprocessing(CGeometry* geometry, CConfig* config, CNumerics** numerics, bool ofCompMode) final;
+  void Postprocessing(CGeometry* geometry, CConfig* config, bool ofCompMode) final;
 
   /*!
    * \brief Routine to solve the Jacobian-Residual linearized system.
@@ -623,10 +601,9 @@ class CFEASolver : public CFEASolverBase {
   /*!
    * \brief Compute the penalty due to the stiffness increase
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  void StiffnessPenalty(CGeometry* geometry, CNumerics** numericsContainer, CConfig* config);
+  void StiffnessPenalty(CGeometry* geometry, CConfig* config);
 
   /*!
    * \brief Get the value of the FSI convergence.
@@ -685,6 +662,14 @@ class CFEASolver : public CFEASolverBase {
    * \param[in] config - Definition of the particular problem.
    */
   void ExtractAdjointVariables(CGeometry* geometry, CConfig* config) override;
+
+  /*!
+   * \brief Sets the material properties, electric field and design variables of the numerics of the calling thread
+   *        to the values of the adjoint solver, so that the recording captures them as inputs.
+   * \param[in] adjSolver - Discrete adjoint solver with the values.
+   * \param[in] config - Definition of the particular problem.
+   */
+  void SetNumericsInputs(const CSolver* adjSolver, const CConfig* config);
 
   /*!
    * \brief Filter the density field for topology optimization applications

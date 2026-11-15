@@ -3572,8 +3572,10 @@ void CFEMDGNSSolver::VolumeResidual(CConfig* config, const unsigned long elemBeg
 }
 
 void CFEMDGNSSolver::ResidualFaces(CConfig* config, const unsigned long indFaceBeg, const unsigned long indFaceEnd,
-                                   unsigned long& indResFaces, CNumerics* numerics, su2double* workArray) {
+                                   unsigned long& indResFaces, su2double* workArray) {
   SU2_ZONE_SCOPED
+
+  CNumerics* numerics = numericsContainer.Get(CONV_TERM);
 
   /* Determine the number of faces that are treated simultaneously
      in the matrix products to obtain good gemm performance. */

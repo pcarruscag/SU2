@@ -29,9 +29,9 @@
 #include "../../include/output/COutput.hpp"
 
 void CFluidIteration::Preprocess(COutput* output, CIntegration**** integration, CGeometry**** geometry,
-                                 CSolver***** solver, CNumerics****** numerics, CConfig** config,
-                                 CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
-                                 CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {
+                                 CSolver***** solver, CConfig** config, CSurfaceMovement** surfaceMovement,
+                                 CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
+                                 unsigned short iInst) {
   SU2_ZONE_SCOPED
 
   unsigned long timeIter = config[iZone]->GetTimeIter();
@@ -55,9 +55,9 @@ void CFluidIteration::Preprocess(COutput* output, CIntegration**** integration, 
 }
 
 void CFluidIteration::Iterate(COutput* output, CIntegration**** integration, CGeometry**** geometry,
-                              CSolver***** solver, CNumerics****** numerics, CConfig** config,
-                              CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
-                              CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {
+                              CSolver***** solver, CConfig** config, CSurfaceMovement** surfaceMovement,
+                              CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
+                              unsigned short iInst) {
   SU2_ZONE_SCOPED
 
   const bool unsteady = (config[iZone]->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST) ||
@@ -78,15 +78,14 @@ void CFluidIteration::Iterate(COutput* output, CIntegration**** integration, CGe
 
   /*--- Solve the Euler, Navier-Stokes or Reynolds-averaged Navier-Stokes (RANS) equations (one iteration) ---*/
 
-  integration[iZone][iInst][FLOW_SOL]->MultiGridIteration(geometry, solver, numerics, config, RUNTIME_FLOW_SYS, iZone,
-                                                          iInst);
+  integration[iZone][iInst][FLOW_SOL]->MultiGridIteration(geometry, solver, config, RUNTIME_FLOW_SYS, iZone, iInst);
 
   /*--- Whether the Full-MG startup is still ramping the finest grid's CFL. ---*/
 
   const bool fmgCflRamp = integration[iZone][iInst][FLOW_SOL]->GetFullMGCFLRamp();
 
   /*--- If the flow integration is not fully coupled, run the various single grid integrations. ---*/
-  CommonAuxiliarySolvers(integration, geometry, solver, numerics, config, iZone, iInst, mainSolver, frozenVisc);
+  CommonAuxiliarySolvers(integration, geometry, solver, config, iZone, iInst, mainSolver, frozenVisc);
 
   /*--- Adapt the CFL number using an exponential progression with under-relaxation approach.
         The Full-MG startup owns the CFL while it ramps, so leave it alone until then. ---*/
@@ -113,28 +112,27 @@ void CFluidIteration::Iterate(COutput* output, CIntegration**** integration, CGe
 }
 
 void CFluidIteration::CommonAuxiliarySolvers(CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-                                             CNumerics****** numerics, CConfig** config, unsigned short iZone,
-                                             unsigned short iInst, MainSolver mainSolver, bool frozenVisc) {
+                                             CConfig** config, unsigned short iZone, unsigned short iInst,
+                                             MainSolver mainSolver, bool frozenVisc) {
   if (config[iZone]->GetKindTurbModel() != TurbModel::NONE && !frozenVisc) {
     /*--- Solve transition model ---*/
 
     if (config[iZone]->GetKindTransModel() == TurbTransModel::LM) {
       config[iZone]->SetGlobalParam(mainSolver, RUNTIME_TRANS_SYS);
-      integration[iZone][iInst][TRANS_SOL]->SingleGridIteration(geometry, solver, numerics, config, RUNTIME_TRANS_SYS,
-                                                                iZone, iInst);
+      integration[iZone][iInst][TRANS_SOL]->SingleGridIteration(geometry, solver, config, RUNTIME_TRANS_SYS, iZone,
+                                                                iInst);
     }
 
     /*--- Solve the turbulence model ---*/
 
     config[iZone]->SetGlobalParam(mainSolver, RUNTIME_TURB_SYS);
-    integration[iZone][iInst][TURB_SOL]->SingleGridIteration(geometry, solver, numerics, config, RUNTIME_TURB_SYS,
-                                                             iZone, iInst);
+    integration[iZone][iInst][TURB_SOL]->SingleGridIteration(geometry, solver, config, RUNTIME_TURB_SYS, iZone, iInst);
   }
 
   if (config[iZone]->GetKindSpeciesModel() != SpeciesModel::NONE) {
     config[iZone]->SetGlobalParam(mainSolver, RUNTIME_SPECIES_SYS);
-    integration[iZone][iInst][SPECIES_SOL]->SingleGridIteration(geometry, solver, numerics, config, RUNTIME_SPECIES_SYS,
-                                                                iZone, iInst);
+    integration[iZone][iInst][SPECIES_SOL]->SingleGridIteration(geometry, solver, config, RUNTIME_SPECIES_SYS, iZone,
+                                                                iInst);
 
     // This only applies if mixture properties are used. But this also doesn't hurt if done w/out mixture properties.
     // In case of turbulence, the Turb-Post computes the correct eddy viscosity based on mixture-density and
@@ -152,22 +150,20 @@ void CFluidIteration::CommonAuxiliarySolvers(CIntegration**** integration, CGeom
 
   if (config[iZone]->GetWeaklyCoupledHeat()) {
     config[iZone]->SetGlobalParam(mainSolver, RUNTIME_HEAT_SYS);
-    integration[iZone][iInst][HEAT_SOL]->SingleGridIteration(geometry, solver, numerics, config, RUNTIME_HEAT_SYS,
-                                                             iZone, iInst);
+    integration[iZone][iInst][HEAT_SOL]->SingleGridIteration(geometry, solver, config, RUNTIME_HEAT_SYS, iZone, iInst);
   }
 
   /*--- Incorporate a weakly-coupled radiation model to the analysis ---*/
   if (config[iZone]->AddRadiation()) {
     config[iZone]->SetGlobalParam(mainSolver, RUNTIME_RADIATION_SYS);
-    integration[iZone][iInst][RAD_SOL]->SingleGridIteration(geometry, solver, numerics, config, RUNTIME_RADIATION_SYS,
-                                                            iZone, iInst);
+    integration[iZone][iInst][RAD_SOL]->SingleGridIteration(geometry, solver, config, RUNTIME_RADIATION_SYS, iZone,
+                                                            iInst);
   }
 }
 
 void CFluidIteration::Update(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-                             CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
-                             CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
-                             unsigned short iInst) {
+                             CConfig** config, CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
+                             CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {
   SU2_ZONE_SCOPED
 
   /*--- Dual time stepping strategy ---*/
@@ -220,9 +216,9 @@ void CFluidIteration::Update(COutput* output, CIntegration**** integration, CGeo
 }
 
 bool CFluidIteration::Monitor(COutput* output, CIntegration**** integration, CGeometry**** geometry,
-                              CSolver***** solver, CNumerics****** numerics, CConfig** config,
-                              CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
-                              CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {
+                              CSolver***** solver, CConfig** config, CSurfaceMovement** surfaceMovement,
+                              CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
+                              unsigned short iInst) {
   SU2_ZONE_SCOPED
 
   stopTime = SU2_MPI::Wtime();
@@ -383,9 +379,9 @@ void CFluidIteration::UpdateRamps(CGeometry**** geometryContainer, CConfig** con
 }
 
 void CFluidIteration::Postprocess(COutput* output, CIntegration**** integration, CGeometry**** geometry,
-                                  CSolver***** solver, CNumerics****** numerics, CConfig** config,
-                                  CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
-                                  CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {
+                                  CSolver***** solver, CConfig** config, CSurfaceMovement** surfaceMovement,
+                                  CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
+                                  unsigned short iInst) {
   SU2_ZONE_SCOPED
 
   /*--- Temporary: enable only for single-zone driver. This should be removed eventually when generalized. ---*/
@@ -396,9 +392,8 @@ void CFluidIteration::Postprocess(COutput* output, CIntegration**** integration,
 }
 
 void CFluidIteration::Solve(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-                            CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
-                            CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
-                            unsigned short iInst) {
+                            CConfig** config, CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
+                            CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {
   SU2_ZONE_SCOPED
 
   /*--- Boolean to determine if we are running a static or dynamic case ---*/
@@ -413,8 +408,7 @@ void CFluidIteration::Solve(COutput* output, CIntegration**** integration, CGeom
   startTime = SU2_MPI::Wtime();
 
   /*--- Preprocess the solver ---*/
-  Preprocess(output, integration, geometry, solver, numerics, config, surfaceMovement, gridMovement, ffdBox, iZone,
-             INST_0);
+  Preprocess(output, integration, geometry, solver, config, surfaceMovement, gridMovement, ffdBox, iZone, INST_0);
 
   /*--- For steady-state flow simulations, we need to loop over ExtIter for the number of time steps ---*/
   /*--- However, ExtIter is the number of FSI iterations, so nIntIter is used in this case ---*/
@@ -423,16 +417,14 @@ void CFluidIteration::Solve(COutput* output, CIntegration**** integration, CGeom
     config[iZone]->SetInnerIter(innerIter);
 
     /*--- Run a single iteration of the solver ---*/
-    Iterate(output, integration, geometry, solver, numerics, config, surfaceMovement, gridMovement, ffdBox, iZone,
-            INST_0);
+    Iterate(output, integration, geometry, solver, config, surfaceMovement, gridMovement, ffdBox, iZone, INST_0);
 
     /*--- Postprocessing Step ---*/
-    Postprocess(output, integration, geometry, solver, numerics, config, surfaceMovement, gridMovement, ffdBox, iZone,
-                iInst);
+    Postprocess(output, integration, geometry, solver, config, surfaceMovement, gridMovement, ffdBox, iZone, iInst);
 
     /*--- Monitor the pseudo-time ---*/
-    stopCalc = Monitor(output, integration, geometry, solver, numerics, config, surfaceMovement, gridMovement, ffdBox,
-                       iZone, INST_0);
+    stopCalc =
+        Monitor(output, integration, geometry, solver, config, surfaceMovement, gridMovement, ffdBox, iZone, INST_0);
 
     /*--- Output files at intermediate iterations if the problem is single zone ---*/
 

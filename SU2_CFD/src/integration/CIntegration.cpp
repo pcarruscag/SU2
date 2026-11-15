@@ -34,9 +34,8 @@ CIntegration::CIntegration() {
   size = SU2_MPI::GetSize();
 }
 
-void CIntegration::SpaceIntegration(CGeometry* geometry, CSolver** solverContainer, CNumerics** numerics,
-                                    CConfig* config, unsigned short iMesh, unsigned short iRKStep,
-                                    unsigned short runTimeEqSystem) {
+void CIntegration::SpaceIntegration(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                    unsigned short iMesh, unsigned short iRKStep, unsigned short runTimeEqSystem) {
   SU2_ZONE_SCOPED
 
   unsigned short iMarker, kindBC;
@@ -49,18 +48,18 @@ void CIntegration::SpaceIntegration(CGeometry* geometry, CSolver** solverContain
 
   switch (config->GetKindConvNumScheme()) {
     case SPACE_CENTERED:
-      solverContainer[mainSolver]->CenteredResidual(geometry, solverContainer, numerics, config, iMesh, iRKStep);
+      solverContainer[mainSolver]->CenteredResidual(geometry, solverContainer, config, iMesh, iRKStep);
       break;
     case SPACE_UPWIND:
-      solverContainer[mainSolver]->UpwindResidual(geometry, solverContainer, numerics, config, iMesh);
+      solverContainer[mainSolver]->UpwindResidual(geometry, solverContainer, config, iMesh);
       break;
   }
 
   /*--- Compute viscous residuals ---*/
-  solverContainer[mainSolver]->ViscousResidual(geometry, solverContainer, numerics, config, iMesh, iRKStep);
+  solverContainer[mainSolver]->ViscousResidual(geometry, solverContainer, config, iMesh, iRKStep);
 
   /*--- Compute source term residuals ---*/
-  solverContainer[mainSolver]->SourceResidual(geometry, solverContainer, numerics, config, iMesh);
+  solverContainer[mainSolver]->SourceResidual(geometry, solverContainer, config, iMesh);
 
   /*--- Add viscous and convective residuals, and compute the Dual Time Source term ---*/
 
@@ -68,26 +67,20 @@ void CIntegration::SpaceIntegration(CGeometry* geometry, CSolver** solverContain
     solverContainer[mainSolver]->SetResidualDualTime(geometry, solverContainer, config, iRKStep, iMesh,
                                                      runTimeEqSystem);
 
-  /*--- Pick convective and viscous numerics objects for the current thread. ---*/
-
-  CNumerics* convBoundNumerics = numerics[CONV_BOUND_TERM + omp_get_thread_num() * MAX_TERMS];
-  CNumerics* viscBoundNumerics = numerics[VISC_BOUND_TERM + omp_get_thread_num() * MAX_TERMS];
-
   /*--- Pause preaccumulation in boundary conditions for hybrid parallel AD. ---*/
   /// TODO: Check if this is really needed.
   // const auto pausePreacc = (omp_get_num_threads() > 1) && AD::PausePreaccumulation();
 
   /*--- Boundary conditions that depend on other boundaries (they require MPI sincronization)---*/
 
-  solverContainer[mainSolver]->BCFluidInterface(geometry, solverContainer, convBoundNumerics, viscBoundNumerics,
-                                                config);
+  solverContainer[mainSolver]->BCFluidInterface(geometry, solverContainer, config);
 
   /*--- Compute Fourier Transformations for markers where NRBC_BOUNDARY is applied.
    Turbomachinery span-wise data structures are only initialized on the fine grid. ---*/
 
   if (iMesh == MESH_0 && config->GetBoolGiles() && config->GetSpatialFourier()) {
-    solverContainer[mainSolver]->PreprocessBCGiles(geometry, config, convBoundNumerics, INFLOW);
-    solverContainer[mainSolver]->PreprocessBCGiles(geometry, config, convBoundNumerics, OUTFLOW);
+    solverContainer[mainSolver]->PreprocessBCGiles(geometry, config, INFLOW);
+    solverContainer[mainSolver]->PreprocessBCGiles(geometry, config, OUTFLOW);
   }
 
   /*--- Weak boundary conditions ---*/
@@ -96,57 +89,45 @@ void CIntegration::SpaceIntegration(CGeometry* geometry, CSolver** solverContain
     kindBC = config->GetMarkerAllKindBC(iMarker);
     switch (kindBC) {
       case ACTDISK_INLET:
-        solverContainer[mainSolver]->BCActDiskInlet(geometry, solverContainer, convBoundNumerics, viscBoundNumerics,
-                                                    config, iMarker);
+        solverContainer[mainSolver]->BCActDiskInlet(geometry, solverContainer, config, iMarker);
         break;
       case ENGINE_INFLOW:
-        solverContainer[mainSolver]->BCEngineInflow(geometry, solverContainer, convBoundNumerics, viscBoundNumerics,
-                                                    config, iMarker);
+        solverContainer[mainSolver]->BCEngineInflow(geometry, solverContainer, config, iMarker);
         break;
       case INLET_FLOW:
-        solverContainer[mainSolver]->BCInlet(geometry, solverContainer, convBoundNumerics, viscBoundNumerics, config,
-                                             iMarker);
+        solverContainer[mainSolver]->BCInlet(geometry, solverContainer, config, iMarker);
         break;
       case ACTDISK_OUTLET:
-        solverContainer[mainSolver]->BCActDiskOutlet(geometry, solverContainer, convBoundNumerics, viscBoundNumerics,
-                                                     config, iMarker);
+        solverContainer[mainSolver]->BCActDiskOutlet(geometry, solverContainer, config, iMarker);
         break;
       case ENGINE_EXHAUST:
-        solverContainer[mainSolver]->BCEngineExhaust(geometry, solverContainer, convBoundNumerics, viscBoundNumerics,
-                                                     config, iMarker);
+        solverContainer[mainSolver]->BCEngineExhaust(geometry, solverContainer, config, iMarker);
         break;
       case SUPERSONIC_INLET:
-        solverContainer[mainSolver]->BCSupersonicInlet(geometry, solverContainer, convBoundNumerics, viscBoundNumerics,
-                                                       config, iMarker);
+        solverContainer[mainSolver]->BCSupersonicInlet(geometry, solverContainer, config, iMarker);
         break;
       case OUTLET_FLOW:
-        solverContainer[mainSolver]->BCOutlet(geometry, solverContainer, convBoundNumerics, viscBoundNumerics, config,
-                                              iMarker);
+        solverContainer[mainSolver]->BCOutlet(geometry, solverContainer, config, iMarker);
         break;
       case SUPERSONIC_OUTLET:
-        solverContainer[mainSolver]->BCSupersonicOutlet(geometry, solverContainer, convBoundNumerics, viscBoundNumerics,
-                                                        config, iMarker);
+        solverContainer[mainSolver]->BCSupersonicOutlet(geometry, solverContainer, config, iMarker);
         break;
       case GILES_BOUNDARY:
         /*--- Giles BC uses turbo geometry data only available on the fine grid. ---*/
         if (iMesh == MESH_0) {
-          solverContainer[mainSolver]->BCGiles(geometry, solverContainer, convBoundNumerics, viscBoundNumerics, config,
-                                               iMarker);
+          solverContainer[mainSolver]->BCGiles(geometry, solverContainer, config, iMarker);
         }
         break;
       case RIEMANN_BOUNDARY:
         /*--- TurboRiemann uses turbo geometry data only available on the fine grid. ---*/
         if (config->GetBoolTurbomachinery() && iMesh == MESH_0) {
-          solverContainer[mainSolver]->BCTurboRiemann(geometry, solverContainer, convBoundNumerics, viscBoundNumerics,
-                                                      config, iMarker);
+          solverContainer[mainSolver]->BCTurboRiemann(geometry, solverContainer, config, iMarker);
         } else {
-          solverContainer[mainSolver]->BCRiemann(geometry, solverContainer, convBoundNumerics, viscBoundNumerics,
-                                                 config, iMarker);
+          solverContainer[mainSolver]->BCRiemann(geometry, solverContainer, config, iMarker);
         }
         break;
       case FAR_FIELD:
-        solverContainer[mainSolver]->BCFarField(geometry, solverContainer, convBoundNumerics, viscBoundNumerics, config,
-                                                iMarker);
+        solverContainer[mainSolver]->BCFarField(geometry, solverContainer, config, iMarker);
         break;
     }
   }
@@ -158,19 +139,16 @@ void CIntegration::SpaceIntegration(CGeometry* geometry, CSolver** solverContain
 
   for (iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) switch (config->GetMarkerAllKindBC(iMarker)) {
       case ISOTHERMAL:
-        solverContainer[mainSolver]->BCIsothermalWall(geometry, solverContainer, convBoundNumerics, viscBoundNumerics,
-                                                      config, iMarker);
+        solverContainer[mainSolver]->BCIsothermalWall(geometry, solverContainer, config, iMarker);
         break;
       case HEAT_FLUX:
-        solverContainer[mainSolver]->BCHeatFluxWall(geometry, solverContainer, convBoundNumerics, viscBoundNumerics,
-                                                    config, iMarker);
+        solverContainer[mainSolver]->BCHeatFluxWall(geometry, solverContainer, config, iMarker);
         break;
       case HEAT_TRANSFER:
         solverContainer[mainSolver]->BCHeatTransferWall(geometry, config, iMarker);
         break;
       case CUSTOM_BOUNDARY:
-        solverContainer[mainSolver]->BCCustom(geometry, solverContainer, convBoundNumerics, viscBoundNumerics, config,
-                                              iMarker);
+        solverContainer[mainSolver]->BCCustom(geometry, solverContainer, config, iMarker);
         break;
       case CHT_WALL_INTERFACE:
 
@@ -178,16 +156,13 @@ void CIntegration::SpaceIntegration(CGeometry* geometry, CSolver** solverContain
             (mainSolver == SPECIES_SOL) || (mainSolver == HEAT_SOL) ||
             ((mainSolver == FLOW_SOL) &&
              ((config->GetKindRegime() == EnumRegime::COMPRESSIBLE) || config->GetEnergyEquation()))) {
-          solverContainer[mainSolver]->BCConjugateHeatInterface(geometry, solverContainer, convBoundNumerics, config,
-                                                                iMarker);
+          solverContainer[mainSolver]->BCConjugateHeatInterface(geometry, solverContainer, config, iMarker);
         } else {
-          solverContainer[mainSolver]->BCHeatFluxWall(geometry, solverContainer, convBoundNumerics, viscBoundNumerics,
-                                                      config, iMarker);
+          solverContainer[mainSolver]->BCHeatFluxWall(geometry, solverContainer, config, iMarker);
         }
         break;
       case SMOLUCHOWSKI_MAXWELL:
-        solverContainer[mainSolver]->BCSmoluchowskiMaxwell(geometry, solverContainer, convBoundNumerics,
-                                                           viscBoundNumerics, config, iMarker);
+        solverContainer[mainSolver]->BCSmoluchowskiMaxwell(geometry, solverContainer, config, iMarker);
         break;
     }
 
@@ -197,16 +172,14 @@ void CIntegration::SpaceIntegration(CGeometry* geometry, CSolver** solverContain
    accumulated correctly during the communications. ---*/
 
   if (config->GetnMarkerPeriodic() > 0) {
-    solverContainer[mainSolver]->BCPeriodic(geometry, solverContainer, convBoundNumerics, config);
+    solverContainer[mainSolver]->BCPeriodic(geometry, solverContainer, config);
   }
 
   for (iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
     if (config->GetMarkerAllKindBC(iMarker) == SYMMETRY_PLANE)
-      solverContainer[mainSolver]->BCSymPlane(geometry, solverContainer, convBoundNumerics, viscBoundNumerics, config,
-                                              iMarker);
+      solverContainer[mainSolver]->BCSymPlane(geometry, solverContainer, config, iMarker);
     else if (config->GetMarkerAllKindBC(iMarker) == EULER_WALL)
-      solverContainer[mainSolver]->BCEulerWall(geometry, solverContainer, convBoundNumerics, viscBoundNumerics, config,
-                                               iMarker);
+      solverContainer[mainSolver]->BCEulerWall(geometry, solverContainer, config, iMarker);
   }
   // AD::ResumePreaccumulation(pausePreacc);
 }

@@ -294,8 +294,8 @@ void CHeatSolver::LoadRestart(CGeometry** geometry, CSolver*** solver, CConfig* 
   END_SU2_OMP_SAFE_GLOBAL_ACCESS
 }
 
-void CHeatSolver::UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
-                                 CConfig* config, unsigned short iMesh) {
+void CHeatSolver::UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                 unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
   /*--- Only reached for the weakly coupled energy equation on a fluid zone: solid conduction has
@@ -315,8 +315,8 @@ void CHeatSolver::BoundaryFlux(CGeometry* geometry, CSolver** solverContainer, C
   });
 }
 
-void CHeatSolver::ViscousResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics**, CConfig* config,
-                                  unsigned short iMesh, unsigned short) {
+void CHeatSolver::ViscousResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh,
+                                  unsigned short) {
   SU2_ZONE_SCOPED
   /*--- Called unconditionally by CIntegration::Space_Integration, unlike Upwind_Residual. For a
    * fluid zone the diffusion term was already computed together with convection above. ---*/
@@ -330,8 +330,8 @@ void CHeatSolver::ViscousResidual(CGeometry* geometry, CSolver** solverContainer
   });
 }
 
-void CHeatSolver::SourceResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
-                                 CConfig* config, unsigned short iMesh) {
+void CHeatSolver::SourceResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                 unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
   /*--- Regular source terms go here. ---*/
@@ -339,7 +339,7 @@ void CHeatSolver::SourceResidual(CGeometry* geometry, CSolver** solverContainer,
 
   /*--- Custom user defined source term (from the python wrapper) ---*/
   if (config->GetPyCustomSource()) {
-    CustomSourceResidual(geometry, solverContainer, numericsContainer, config, iMesh);
+    CustomSourceResidual(geometry, solverContainer, config, iMesh);
   }
 }
 
@@ -398,8 +398,8 @@ void CHeatSolver::SetHeatfluxAreas(CGeometry* geometry, CConfig* config) {
   END_SU2_OMP_SAFE_GLOBAL_ACCESS
 }
 
-void CHeatSolver::BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                   CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CHeatSolver::BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                   unsigned short marker) {
   SU2_ZONE_SCOPED
 
   const auto markerTag = config->GetMarkerAllTagBound(marker);
@@ -416,8 +416,8 @@ void CHeatSolver::BCIsothermalWall(CGeometry* geometry, CSolver** solverContaine
   END_SU2_OMP_FOR
 }
 
-void CHeatSolver::BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                 CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CHeatSolver::BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                 unsigned short marker) {
   SU2_ZONE_SCOPED
   const auto markerTag = config->GetMarkerAllTagBound(marker);
   const bool isPyCustom = config->GetMarkerAllPyCustom(marker);
@@ -444,8 +444,7 @@ void CHeatSolver::BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer,
   END_SU2_OMP_FOR
 }
 
-void CHeatSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                          CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CHeatSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
   if (!flow) return;
 
@@ -472,8 +471,7 @@ void CHeatSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CNumer
   BoundaryFlux(geometry, solverContainer, config, ScalarFluxOptions::BoundaryConvective(*config, false), marker);
 }
 
-void CHeatSolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                           CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CHeatSolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
   if (!flow) return;
 
@@ -492,8 +490,7 @@ void CHeatSolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, CNume
   BoundaryFlux(geometry, solverContainer, config, ScalarFluxOptions::BoundaryConvective(*config, false), marker);
 }
 
-void CHeatSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                             CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CHeatSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
   if (!flow) return;
 
@@ -510,8 +507,7 @@ void CHeatSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer, CNu
   BoundaryFlux(geometry, solverContainer, config, ScalarFluxOptions::BoundaryConvective(*config, false), marker);
 }
 
-void CHeatSolver::BCFluidInterface(CGeometry* geometry, CSolver** solverContainer, CNumerics*, CNumerics*,
-                                   CConfig* config) {
+void CHeatSolver::BCFluidInterface(CGeometry* geometry, CSolver** solverContainer, CConfig* config) {
   SU2_ZONE_SCOPED
 
   if (solverContainer[FLOW_SOL] == nullptr) return;
@@ -529,8 +525,8 @@ void CHeatSolver::BCFluidInterface(CGeometry* geometry, CSolver** solverContaine
   });
 }
 
-void CHeatSolver::BCConjugateHeatInterface(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics,
-                                           CConfig* config, unsigned short marker) {
+void CHeatSolver::BCConjugateHeatInterface(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                           unsigned short marker) {
   SU2_ZONE_SCOPED
 
   const bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);

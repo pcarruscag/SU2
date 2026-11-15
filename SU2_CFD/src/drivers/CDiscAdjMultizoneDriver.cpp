@@ -177,8 +177,8 @@ void CDiscAdjMultizoneDriver::Preprocess(unsigned long valTimeIter) {
     /*--- Preprocess the iteration of each zone. ---*/
 
     iterationContainer[iZone][INST_0]->Preprocess(outputContainer[iZone], integrationContainer, geometryContainer,
-                                                  solverContainer, numericsContainer, configContainer, surfaceMovement,
-                                                  gridMovement, ffdBox, iZone, INST_0);
+                                                  solverContainer, configContainer, surfaceMovement, gridMovement,
+                                                  ffdBox, iZone, INST_0);
   }
 
   if (valTimeIter) {
@@ -423,8 +423,8 @@ bool CDiscAdjMultizoneDriver::Iterate(unsigned short iZone, unsigned long iInner
   /*--- Print out the convergence data to screen and history file. ---*/
 
   return iterationContainer[iZone][INST_0]->Monitor(outputContainer[iZone], integrationContainer, geometryContainer,
-                                                    solverContainer, numericsContainer, configContainer,
-                                                    surfaceMovement, gridMovement, ffdBox, iZone, INST_0);
+                                                    solverContainer, configContainer, surfaceMovement, gridMovement,
+                                                    ffdBox, iZone, INST_0);
 }
 
 void CDiscAdjMultizoneDriver::KrylovInnerIters(unsigned short iZone) {
@@ -734,8 +734,8 @@ void CDiscAdjMultizoneDriver::EvaluateSensitivities(unsigned long iter, bool for
       solvers[idxSol]->SetSensitivity(geometry, config);
 
     iterationContainer[iZone][INST_0]->Postprocess(outputContainer[iZone], integrationContainer, geometryContainer,
-                                                   solverContainer, numericsContainer, configContainer, surfaceMovement,
-                                                   gridMovement, ffdBox, iZone, INST_0);
+                                                   solverContainer, configContainer, surfaceMovement, gridMovement,
+                                                   ffdBox, iZone, INST_0);
   }
 
   /*--- Clear the stored adjoint information to be ready for a new evaluation. ---*/
@@ -822,8 +822,8 @@ void CDiscAdjMultizoneDriver::SetRecording(RECORDING kindRecording, KindTape tap
     /*--- If in tape debug mode, set the zone-specific tag for computations in this zone. ---*/
     AD::SetTag(AD::ComputeTag(iZone));
 
-    iterationContainer[iZone][INST_0]->SetDependencies(solverContainer, geometryContainer, numericsContainer,
-                                                       configContainer, iZone, INST_0, kindRecording);
+    iterationContainer[iZone][INST_0]->SetDependencies(solverContainer, geometryContainer, configContainer, iZone,
+                                                       INST_0, kindRecording);
   }
 
   AD::PushTapePosition();  /// DEPENDENCIES
@@ -839,8 +839,8 @@ void CDiscAdjMultizoneDriver::SetRecording(RECORDING kindRecording, KindTape tap
       AD::SetTag(AD::ComputeTag(iZone));
 
       if (hasDeformation(iZone)) {
-        iterationContainer[iZone][INST_0]->SetDependencies(solverContainer, geometryContainer, numericsContainer,
-                                                           configContainer, iZone, INST_0, kindRecording);
+        iterationContainer[iZone][INST_0]->SetDependencies(solverContainer, geometryContainer, configContainer, iZone,
+                                                           INST_0, kindRecording);
       }
     }
     SetObjFunction(kindRecording);
@@ -892,13 +892,13 @@ void CDiscAdjMultizoneDriver::DirectIteration(unsigned short iZone, RECORDING ki
 
   /*--- Do one iteration of the direct solver ---*/
   directIteration[iZone][INST_0]->Preprocess(outputContainer[iZone], integrationContainer, geometryContainer,
-                                             solverContainer, numericsContainer, configContainer, surfaceMovement,
-                                             gridMovement, ffdBox, iZone, INST_0);
+                                             solverContainer, configContainer, surfaceMovement, gridMovement, ffdBox,
+                                             iZone, INST_0);
 
   /*--- Iterate the zone as a block a single time ---*/
   directIteration[iZone][INST_0]->Iterate(outputContainer[iZone], integrationContainer, geometryContainer,
-                                          solverContainer, numericsContainer, configContainer, surfaceMovement,
-                                          gridMovement, ffdBox, iZone, INST_0);
+                                          solverContainer, configContainer, surfaceMovement, gridMovement, ffdBox,
+                                          iZone, INST_0);
 }
 
 void CDiscAdjMultizoneDriver::SetObjFunction(RECORDING kindRecording) {
@@ -949,7 +949,7 @@ void CDiscAdjMultizoneDriver::SetObjFunction(RECORDING kindRecording) {
         if (config->GetWeaklyCoupledHeat()) {
           solvers[HEAT_SOL]->HeatFluxes(geometry, solvers, config);
         }
-        solvers[FEA_SOL]->Postprocessing(geometry, config, numericsContainer[iZone][INST_0][MESH_0][FEA_SOL], true);
+        solvers[FEA_SOL]->Postprocessing(geometry, config, true);
         directOutput[iZone]->SetObjectiveFunctionValues(geometry, solvers, config);
         objFunc += solvers[FEA_SOL]->GetTotalComboObj();
         break;

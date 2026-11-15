@@ -656,45 +656,34 @@ class CSolver {
   inline virtual void InstantiateNumerics(const CGeometry* geometry, CConfig* config, unsigned short iMesh) {}
 
   /*!
-   * \brief Numerics object of the solver for a term and a thread.
-   * \param[in] term - Position of the term (CONV_TERM, VISC_TERM, ...).
-   * \param[in] thread - Thread.
-   * \return The object, or nullptr if the solver has none for the term.
+   * \brief A virtual member.
+   * \param[in] geometry - Geometrical definition of the problem.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] config - Definition of the particular problem.
+   * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  inline virtual CNumerics* GetNumerics(unsigned short term, int thread) const { return nullptr; }
+  inline virtual void ProcessTaskListDG(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                        unsigned short iMesh) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  inline virtual void ProcessTaskListDG(CGeometry* geometry, CSolver** solverContainer, CNumerics** numerics,
-                                        CConfig* config, unsigned short iMesh) {}
+  inline virtual void ADERSpaceTimeIntegration(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                               unsigned short iMesh, unsigned short runTimeEqSystem) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  inline virtual void ADERSpaceTimeIntegration(CGeometry* geometry, CSolver** solverContainer, CNumerics** numerics,
-                                               CConfig* config, unsigned short iMesh, unsigned short runTimeEqSystem) {}
-
-  /*!
-   * \brief A virtual member.
-   * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numerics - Description of the numerical method.
-   * \param[in] config - Definition of the particular problem.
-   * \param[in] iMesh - Index of the mesh in multigrid computations.
-   */
-  inline virtual void ComputeSpatialJacobian(CGeometry* geometry, CSolver** solverContainer, CNumerics** numerics,
-                                             CConfig* config, unsigned short iMesh, unsigned short runTimeEqSystem) {}
+  inline virtual void ComputeSpatialJacobian(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                             unsigned short iMesh, unsigned short runTimeEqSystem) {}
 
   /*!
    * \brief A virtual member.
@@ -710,34 +699,30 @@ class CSolver {
    * \brief A virtual member, overloaded.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] numerics - Implementation of numerical method.
    * \param[in] ofCompMode - Mode to compute just the objective function.
    */
-  inline virtual void Postprocessing(CGeometry* geometry, CConfig* config, CNumerics** numerics,
-                                     bool ofCompMode = false) {}
+  inline virtual void Postprocessing(CGeometry* geometry, CConfig* config, bool ofCompMode = false) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numericsContainer - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
    */
-  inline virtual void CenteredResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
-                                       CConfig* config, unsigned short iMesh, unsigned short iRKStep) {}
+  inline virtual void CenteredResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                       unsigned short iMesh, unsigned short iRKStep) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numericsContainer - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  inline virtual void UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
-                                     CConfig* config, unsigned short iMesh) {}
+  inline virtual void UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                     unsigned short iMesh) {}
 
   /*!
    * \brief A virtual member.
@@ -751,20 +736,6 @@ class CSolver {
   inline virtual void Preprocessing(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
                                     unsigned short iMesh, unsigned short iRKStep, unsigned short runTimeEqSystem,
                                     bool output) {}
-
-  /*!
-   * \brief A virtual member overloaded.
-   * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numerics - Container vector of the numerics of the problem.
-   * \param[in] config - Definition of the particular problem.
-   * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
-   * \param[in] runTimeEqSystem - System of equations which is going to be solved.
-   * \param[in] output - boolean to determine whether to print output.
-   */
-  inline virtual void Preprocessing(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
-                                    CNumerics** numerics, unsigned short iMesh, unsigned long iteration,
-                                    unsigned short runTimeEqSystem, bool output) {}
 
   /*!
    * \brief A virtual member.
@@ -803,13 +774,11 @@ class CSolver {
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCEulerWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                  CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
+  inline virtual void BCEulerWall(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                  unsigned short marker) {}
 
   /*!
    * \brief Enforce Euler wall BC on a restricted or prolongated multigrid solution by
@@ -890,70 +859,57 @@ class CSolver {
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void BCPeriodic(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics, CConfig* config) {
-  }
+  inline virtual void BCPeriodic(CGeometry* geometry, CSolver** solverContainer, CConfig* config) {}
 
   /*!
    * \brief Impose the interface state across sliding meshes.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void BCFluidInterface(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                       CNumerics* viscNumerics, CConfig* config) {}
+  inline virtual void BCFluidInterface(CGeometry* geometry, CSolver** solverContainer, CConfig* config) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCActDiskInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                     CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
+  inline virtual void BCActDiskInlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                     unsigned short marker) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCActDiskOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                      CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
+  inline virtual void BCActDiskOutlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                      unsigned short marker) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                       CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
+  inline virtual void BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                       unsigned short marker) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                     CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
+  inline virtual void BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                     unsigned short marker) {}
 
   /*!
    * \brief Impose a heat flux by prescribing a heat transfer coefficient and a temperature at infinity.
@@ -968,49 +924,41 @@ class CSolver {
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCFarField(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                 CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
+  inline virtual void BCFarField(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                 unsigned short marker) {}
 
   /*!
    * \brief Impose via the residual the Euler boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCSymPlane(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                 CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
+  inline virtual void BCSymPlane(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                 unsigned short marker) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCRiemann(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
+  inline virtual void BCRiemann(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                unsigned short marker) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCTurboRiemann(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                     CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
+  inline virtual void BCTurboRiemann(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                     unsigned short marker) {}
 
   /*!
    * \brief It computes Fourier transformation for the needed quantities along the pitch for each span in turbomachinery
@@ -1018,20 +966,16 @@ class CSolver {
    * vector with all the solutions. \param[in] config - Definition of the particular problem. \param[in] markerFlag -
    * Surface marker flag where the function is applied.
    */
-  inline virtual void PreprocessBCGiles(CGeometry* geometry, CConfig* config, CNumerics* convNumerics,
-                                        unsigned short markerFlag) {}
+  inline virtual void PreprocessBCGiles(CGeometry* geometry, CConfig* config, unsigned short markerFlag) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCGiles(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                              CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
+  inline virtual void BCGiles(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) {}
 
   inline virtual std::shared_ptr<CTurboOutput> GetTurboBladePerformance() const {
     return std::shared_ptr<CTurboOutput>(nullptr);
@@ -1041,131 +985,109 @@ class CSolver {
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                              CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
+  inline virtual void BCInlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCInletTurbo(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                   CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
+  inline virtual void BCInletTurbo(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                   unsigned short marker) {}
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCInletMixingPlane(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                         CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
+  inline virtual void BCInletMixingPlane(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                         unsigned short marker) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCSupersonicInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                        CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
+  inline virtual void BCSupersonicInlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                        unsigned short marker) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCSupersonicOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                         CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
+  inline virtual void BCSupersonicOutlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                         unsigned short marker) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry         - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics    - Description of the convective numerical method.
-   * \param[in] viscNumerics    - Description of the viscous numerical method.
    * \param[in] config           - Definition of the particular problem.
    * \param[in] marker       - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCCustom(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                               CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
+  inline virtual void BCCustom(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) {
+  }
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                               CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
+  inline virtual void BCOutlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) {
+  }
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCEngineInflow(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                     CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
+  inline virtual void BCEngineInflow(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                     unsigned short marker) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCEngineExhaust(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                      CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
+  inline virtual void BCEngineExhaust(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                      unsigned short marker) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCConjugateHeatInterface(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics,
-                                               CConfig* config, unsigned short marker) {}
+  inline virtual void BCConjugateHeatInterface(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                               unsigned short marker) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCSmoluchowskiMaxwell(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                            CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
+  inline virtual void BCSmoluchowskiMaxwell(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                            unsigned short marker) {}
   /*!
    * \brief Virtual function to apply something like a strong BC to the whole domain.
    * \details Overridden in CTurbSolver to impose fixed values to turbulence quantities
@@ -1340,11 +1262,9 @@ class CSolver {
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] numerics - Numerical methods.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void ImplicitNewmarkIteration(const CGeometry* geometry, CNumerics** numerics, const CConfig* config) {
-  }
+  inline virtual void ImplicitNewmarkIteration(const CGeometry* geometry, const CConfig* config) {}
 
   /*!
    * \brief A virtual member.
@@ -1365,11 +1285,9 @@ class CSolver {
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] numerics - Numerical methods.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void GeneralizedAlphaIteration(const CGeometry* geometry, CNumerics** numerics,
-                                                const CConfig* config) {}
+  inline virtual void GeneralizedAlphaIteration(const CGeometry* geometry, const CConfig* config) {}
 
   /*!
    * \brief A virtual member.
@@ -1444,24 +1362,22 @@ class CSolver {
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numericsContainer - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
    */
-  inline virtual void ViscousResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
-                                      CConfig* config, unsigned short iMesh, unsigned short iRKStep) {}
+  inline virtual void ViscousResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                      unsigned short iMesh, unsigned short iRKStep) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numericsContainer - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  inline virtual void SourceResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
-                                     CConfig* config, unsigned short iMesh) {}
+  inline virtual void SourceResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                     unsigned short iMesh) {}
 
   /*!
    * \brief A virtual member.
@@ -2817,51 +2733,44 @@ class CSolver {
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void ComputeStiffMatrix(CGeometry* geometry, CNumerics** numerics, const CConfig* config) {}
+  inline virtual void ComputeStiffMatrix(CGeometry* geometry, const CConfig* config) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void ComputeStiffMatrixNodalStressRes(CGeometry* geometry, CNumerics** numerics,
-                                                       const CConfig* config) {}
+  inline virtual void ComputeStiffMatrixNodalStressRes(CGeometry* geometry, const CConfig* config) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void ComputeMassMatrix(const CGeometry* geometry, CNumerics** numerics, const CConfig* config) {}
+  inline virtual void ComputeMassMatrix(const CGeometry* geometry, const CConfig* config) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void ComputeMassRes(const CGeometry* geometry, CNumerics** numerics, const CConfig* config) {}
+  inline virtual void ComputeMassRes(const CGeometry* geometry, const CConfig* config) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void ComputeNodalStressRes(CGeometry* geometry, CNumerics** numerics, const CConfig* config) {}
+  inline virtual void ComputeNodalStressRes(CGeometry* geometry, const CConfig* config) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void ComputeBodyForces(CGeometry* geometry, CNumerics** numerics, const CConfig* config) {}
+  inline virtual void ComputeBodyForces(CGeometry* geometry, const CConfig* config) {}
 
   /*!
    * \brief A virtual member. Set the volumetric heat source
@@ -3050,14 +2959,14 @@ class CSolver {
    * \param[in] config - Definition of the particular problem.
    * \param[in] referenceCoord - Determine if the mesh is deformed from the reference or from the current coordinates.
    */
-  inline virtual void DeformMesh(CGeometry** geometry, CNumerics** numerics, CConfig* config) {}
+  inline virtual void DeformMesh(CGeometry** geometry, CConfig* config) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] config - Definition of the particular problem.
    * \param[in] referenceCoord - Determine if the mesh is deformed from the reference or from the current coordinates.
    */
-  inline virtual void SetMeshStiffness(CNumerics** numerics, CConfig* config) {}
+  inline virtual void SetMeshStiffness(CConfig* config) {}
 
   /*!
    * \brief A virtual member.
@@ -3274,8 +3183,8 @@ class CSolver {
     END_SU2_OMP_FOR
   }
 
-  inline void CustomSourceResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
-                                   CConfig* config, unsigned short iMesh) {
+  inline void CustomSourceResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                   unsigned short iMesh) {
     AD::StartNoSharedReading();
 
     SU2_OMP_FOR_STAT(roundUpDiv(nPointDomain, 2 * omp_get_max_threads()))

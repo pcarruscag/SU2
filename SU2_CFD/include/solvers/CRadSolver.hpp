@@ -58,16 +58,6 @@ class CRadSolver : public CSolver {
   ~CRadSolver(void) override = default;
 
   /*!
-   * \brief Numerics object of the solver for a term and a thread.
-   * \param[in] term - Position of the term (CONV_TERM, VISC_TERM, ...).
-   * \param[in] thread - Thread.
-   * \return The object, or nullptr if the solver has none for the term.
-   */
-  inline CNumerics* GetNumerics(unsigned short term, int thread) const final {
-    return numericsContainer.Get(term, thread);
-  }
-
-  /*!
    * \brief Constructor of the class.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.

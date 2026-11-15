@@ -1995,15 +1995,15 @@ void CEulerSolver::SetTimeStep(CGeometry* geometry, CSolver** solverContainer, C
   SetTimeStepImpl(soundSpeed, lambdaVisc, geometry, solverContainer, config, iMesh, iteration);
 }
 
-void CEulerSolver::CenteredResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
-                                    CConfig* config, unsigned short iMesh, unsigned short iRKStep) {
+void CEulerSolver::CenteredResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                    unsigned short iMesh, unsigned short iRKStep) {
   SU2_ZONE_SCOPED
 
   EdgeFluxResidual(geometry, solverContainer, config);
 }
 
-void CEulerSolver::UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
-                                  CConfig* config, unsigned short iMesh) {
+void CEulerSolver::UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                  unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
   const bool idealGas = (config->GetKindFluidModel() == STANDARD_AIR) || (config->GetKindFluidModel() == IDEAL_GAS);
@@ -2038,7 +2038,7 @@ void CEulerSolver::UpwindResidual(CGeometry* geometry, CSolver** solverContainer
   END_SU2_OMP_MASTER
 
   /*--- Pick one numerics object per thread. ---*/
-  CNumerics* numerics = numericsContainer[CONV_TERM + omp_get_thread_num() * MAX_TERMS];
+  CNumerics* numerics = numericsContainer.Get(CONV_TERM);
 
   /*--- Static arrays of MUSCL-reconstructed primitives and secondaries (thread safety). ---*/
   su2double primitiveI[MAXNVAR] = {0.0}, primitiveJ[MAXNVAR] = {0.0};
@@ -2202,8 +2202,8 @@ void CEulerSolver::UpwindResidual(CGeometry* geometry, CSolver** solverContainer
 
       /*--- Viscous contribution, returns its Jacobians so that the matrix is updated once. ---*/
 
-      const auto viscResidual = Viscous_Residual(
-          iEdge, geometry, solverContainer, numericsContainer[VISC_TERM + omp_get_thread_num() * MAX_TERMS], config);
+      const auto viscResidual =
+          Viscous_Residual(iEdge, geometry, solverContainer, numericsContainer.Get(VISC_TERM), config);
 
       if (implicit) UpdateJacobian(iEdge, iPoint, jPoint, convResidual, viscResidual);
     }
@@ -2270,8 +2270,8 @@ void CEulerSolver::LowMachPrimitiveCorrection(CFluidModel* valFluidModel, unsign
       valFluidModel->GetStaticEnergy() + primitiveJ[nDim + 1] / primitiveJ[nDim + 2] + 0.5 * velocity2J;
 }
 
-void CEulerSolver::SourceResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
-                                  CConfig* config, unsigned short iMesh) {
+void CEulerSolver::SourceResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                  unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
   const bool implicit = config->GetKindTimeIntScheme() == EULER_IMPLICIT;
@@ -2286,7 +2286,7 @@ void CEulerSolver::SourceResidual(CGeometry* geometry, CSolver** solverContainer
   const bool rans = (config->GetKindTurbModel() != TurbModel::NONE);
 
   /*--- Pick one numerics object per thread. ---*/
-  CNumerics* numerics = numericsContainer[SOURCE_FIRST_TERM + omp_get_thread_num() * MAX_TERMS];
+  CNumerics* numerics = numericsContainer.Get(SOURCE_FIRST_TERM);
 
   if (bodyForce) {
     /*--- Loop over all points ---*/
@@ -2428,7 +2428,7 @@ void CEulerSolver::SourceResidual(CGeometry* geometry, CSolver** solverContainer
   }
 
   if (vorticityConfinement) {
-    CNumerics* secondNumerics = numericsContainer[SOURCE_SECOND_TERM + omp_get_thread_num() * MAX_TERMS];
+    CNumerics* secondNumerics = numericsContainer.Get(SOURCE_SECOND_TERM);
 
     /*--- calculate and set the average volume ---*/
     const su2double avgVolume = config->GetDomainVolume() / geometry->GetGlobalNPointDomain();
@@ -2495,7 +2495,7 @@ void CEulerSolver::SourceResidual(CGeometry* geometry, CSolver** solverContainer
 
   /*--- Custom user defined source term (from the python wrapper) ---*/
   if (config->GetPyCustomSource()) {
-    CustomSourceResidual(geometry, solverContainer, numericsContainer, config, iMesh);
+    CustomSourceResidual(geometry, solverContainer, config, iMesh);
   }
 }
 
@@ -5167,9 +5167,11 @@ void CEulerSolver::EvaluateObjFunc(const CConfig* config, CSolver**) {
   }
 }
 
-void CEulerSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                              CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CEulerSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
+
+  CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
+  CNumerics* viscNumerics = numericsContainer.Get(VISC_BOUND_TERM);
 
   unsigned short iDim;
   unsigned long iVertex, iPoint, pointNormal;
@@ -5410,9 +5412,11 @@ void CEulerSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer, CN
   delete[] normal;
 }
 
-void CEulerSolver::BCRiemann(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                             CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CEulerSolver::BCRiemann(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
+
+  CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
+  CNumerics* viscNumerics = numericsContainer.Get(VISC_BOUND_TERM);
 
   const string markerTag = config->GetMarkerAllTagBound(marker);
   const bool viscous = config->GetViscous(), implicit = config->GetKindTimeIntScheme() == EULER_IMPLICIT,
@@ -5825,9 +5829,12 @@ void CEulerSolver::BCRiemann(CGeometry* geometry, CSolver** solverContainer, CNu
   delete[] invPTensor;
 }
 
-void CEulerSolver::BCTurboRiemann(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                  CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CEulerSolver::BCTurboRiemann(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                  unsigned short marker) {
   SU2_ZONE_SCOPED
+
+  CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
+  CNumerics* viscNumerics = numericsContainer.Get(VISC_BOUND_TERM);
 
   unsigned short iDim, iVar, jVar, kVar, iSpan;
   unsigned long iPoint, pointNormal, oldVertex, iVertex;
@@ -6321,8 +6328,9 @@ void CEulerSolver::BCTurboRiemann(CGeometry* geometry, CSolver** solverContainer
   delete[] valJacobianI;
 }
 
-void CEulerSolver::PreprocessBCGiles(CGeometry* geometry, CConfig* config, CNumerics* convNumerics,
-                                     unsigned short markerFlag) {
+void CEulerSolver::PreprocessBCGiles(CGeometry* geometry, CConfig* config, unsigned short markerFlag) {
+  CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
+
   /* Implementation of Fourier Transformations for non-reflecting BC will come soon */
   su2double cjInf, cjOut1, cjOut2, densityI, pressureI, *turboNormal, *turboVelocity, *velocityI, averageSoundSpeed;
   su2double *deltaprim, *cj, twoPiThetaFreqPitch, pitch, theta, deltaTheta;
@@ -6489,9 +6497,11 @@ void CEulerSolver::PreprocessBCGiles(CGeometry* geometry, CConfig* config, CNume
   delete[] cj;
 }
 
-void CEulerSolver::BCGiles(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                           CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CEulerSolver::BCGiles(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
+
+  CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
+  CNumerics* viscNumerics = numericsContainer.Get(VISC_BOUND_TERM);
 
   unsigned short iDim, iVar, jVar, iSpan;
   unsigned long iPoint, pointNormal, oldVertex, k, kend, kendMax, iVertex;
@@ -7244,9 +7254,10 @@ void CEulerSolver::BCGiles(CGeometry* geometry, CSolver** solverContainer, CNume
   delete[] turboVelocity;
 }
 
-void CEulerSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                           CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CEulerSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
+  CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
+
   unsigned short iDim;
   su2double pTotal, tTotal, velocity[MAXNDIM], velocity2, hTotal, temperature, riemann, pressure, density, energy,
       flowDir[MAXNDIM], mach2, soundSpeed2, soundSpeedTotal2, velMag, alpha, aa, bb, cc, dd, area, unitNormal[MAXNDIM],
@@ -7510,9 +7521,11 @@ void CEulerSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CNume
   END_SU2_OMP_FOR
 }
 
-void CEulerSolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                            CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CEulerSolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
+  CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
+  CNumerics* viscNumerics = numericsContainer.Get(VISC_BOUND_TERM);
+
   unsigned short iVar, iDim;
   unsigned long iVertex, iPoint;
   su2double pressure, pExit, velocity[3], velocity2, entropy, density, energy, riemann, vn, soundSpeed, machExit,
@@ -7677,9 +7690,11 @@ void CEulerSolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, CNum
   delete[] normal;
 }
 
-void CEulerSolver::BCSupersonicInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                     CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CEulerSolver::BCSupersonicInlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                     unsigned short marker) {
   SU2_ZONE_SCOPED
+  CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
+
   const su2double gasConstant = config->GetGasConstantND();
   const bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
   const auto markerTag = config->GetMarkerAllTagBound(marker);
@@ -7759,9 +7774,12 @@ void CEulerSolver::BCSupersonicInlet(CGeometry* geometry, CSolver** solverContai
   END_SU2_OMP_FOR
 }
 
-void CEulerSolver::BCSupersonicOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                      CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CEulerSolver::BCSupersonicOutlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                      unsigned short marker) {
   SU2_ZONE_SCOPED
+  CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
+  CNumerics* viscNumerics = numericsContainer.Get(VISC_BOUND_TERM);
+
   unsigned short iDim;
   unsigned long iVertex, iPoint;
   su2double *vOutlet, *vDomain;
@@ -7873,9 +7891,12 @@ void CEulerSolver::BCSupersonicOutlet(CGeometry* geometry, CSolver** solverConta
   delete[] normal;
 }
 
-void CEulerSolver::BCEngineInflow(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                  CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CEulerSolver::BCEngineInflow(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                  unsigned short marker) {
   SU2_ZONE_SCOPED
+
+  CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
+  CNumerics* viscNumerics = numericsContainer.Get(VISC_BOUND_TERM);
 
   unsigned short iDim;
   unsigned long iVertex, iPoint;
@@ -8100,9 +8121,12 @@ void CEulerSolver::BCEngineInflow(CGeometry* geometry, CSolver** solverContainer
   delete[] normal;
 }
 
-void CEulerSolver::BCEngineExhaust(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                   CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CEulerSolver::BCEngineExhaust(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                   unsigned short marker) {
   SU2_ZONE_SCOPED
+
+  CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
+  CNumerics* viscNumerics = numericsContainer.Get(VISC_BOUND_TERM);
 
   unsigned short iDim;
   unsigned long iVertex, iPoint;
@@ -8342,35 +8366,38 @@ void CEulerSolver::BCEngineExhaust(CGeometry* geometry, CSolver** solverContaine
   delete[] normal;
 }
 
-void CEulerSolver::BCActDiskInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                  CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CEulerSolver::BCActDiskInlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                  unsigned short marker) {
   SU2_ZONE_SCOPED
 
   unsigned short kindActDisk = config->GetKindActDisk();
 
   if (kindActDisk == VARIABLE_LOAD || kindActDisk == BLADE_ELEMENT) {
-    BCActDiskVariableLoad(geometry, solverContainer, convNumerics, viscNumerics, config, marker, true);
+    BCActDiskVariableLoad(geometry, solverContainer, config, marker, true);
   } else {
-    BCActDisk(geometry, solverContainer, convNumerics, viscNumerics, config, marker, true);
+    BCActDisk(geometry, solverContainer, config, marker, true);
   }
 }
 
-void CEulerSolver::BCActDiskOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                   CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CEulerSolver::BCActDiskOutlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                   unsigned short marker) {
   SU2_ZONE_SCOPED
 
   unsigned short kindActDisk = config->GetKindActDisk();
 
   if (kindActDisk == VARIABLE_LOAD || kindActDisk == BLADE_ELEMENT) {
-    BCActDiskVariableLoad(geometry, solverContainer, convNumerics, viscNumerics, config, marker, false);
+    BCActDiskVariableLoad(geometry, solverContainer, config, marker, false);
   } else {
-    BCActDisk(geometry, solverContainer, convNumerics, viscNumerics, config, marker, false);
+    BCActDisk(geometry, solverContainer, config, marker, false);
   }
 }
 
-void CEulerSolver::BCActDisk(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                             CNumerics* viscNumerics, CConfig* config, unsigned short marker, bool inletSurface) {
+void CEulerSolver::BCActDisk(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker,
+                             bool inletSurface) {
   SU2_ZONE_SCOPED
+
+  CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
+  CNumerics* viscNumerics = numericsContainer.Get(VISC_BOUND_TERM);
 
   unsigned short iDim;
   unsigned long iVertex, iPoint, globalIndexDonor, globalIndex;
@@ -8768,10 +8795,11 @@ void CEulerSolver::BCActDisk(CGeometry* geometry, CSolver** solverContainer, CNu
   delete[] flowDir;
 }
 
-void CEulerSolver::BCActDiskVariableLoad(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                         CNumerics* viscNumerics, CConfig* config, unsigned short marker,
-                                         bool inletSurface) {
+void CEulerSolver::BCActDiskVariableLoad(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                         unsigned short marker, bool inletSurface) {
   SU2_ZONE_SCOPED
+
+  CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
 
   /*!
    * \function BC_ActDisk_VariableLoad

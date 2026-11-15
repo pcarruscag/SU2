@@ -291,7 +291,7 @@ void CTurbSSTSolver::Postprocessing(CGeometry* geometry, CSolver** solverContain
   AD::EndNoSharedReading();
 }
 
-void CTurbSSTSolver::UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics**, CConfig* config,
+void CTurbSSTSolver::UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
                                     unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
@@ -310,8 +310,8 @@ void CTurbSSTSolver::BoundaryFlux(CGeometry* geometry, CSolver** solverContainer
   });
 }
 
-void CTurbSSTSolver::SourceResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
-                                    CConfig* config, unsigned short iMesh) {
+void CTurbSSTSolver::SourceResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                    unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
   bool axisymmetric = config->GetAxisymmetric();
@@ -321,7 +321,7 @@ void CTurbSSTSolver::SourceResidual(CGeometry* geometry, CSolver** solverContain
   auto* flowNodes = su2staticcast_p<CFlowVariable*>(solverContainer[FLOW_SOL]->GetNodes());
 
   /*--- Pick one numerics object per thread. ---*/
-  auto* numerics = numericsContainer[SOURCE_FIRST_TERM + omp_get_thread_num() * MAX_TERMS];
+  auto* numerics = numericsContainer.Get(SOURCE_FIRST_TERM);
 
   /*--- Loop over all points. ---*/
 
@@ -399,12 +399,12 @@ void CTurbSSTSolver::SourceResidual(CGeometry* geometry, CSolver** solverContain
 
   /*--- Custom user defined source term (from the python wrapper) ---*/
   if (config->GetPyCustomSource()) {
-    CustomSourceResidual(geometry, solverContainer, numericsContainer, config, iMesh);
+    CustomSourceResidual(geometry, solverContainer, config, iMesh);
   }
 }
 
-void CTurbSSTSolver::BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                    CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CTurbSSTSolver::BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                    unsigned short marker) {
   SU2_ZONE_SCOPED
 
   const bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
@@ -582,15 +582,14 @@ void CTurbSSTSolver::SetTurbVarsWF(CGeometry* geometry, CSolver** solverContaine
   }
 }
 
-void CTurbSSTSolver::BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                      CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CTurbSSTSolver::BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                      unsigned short marker) {
   SU2_ZONE_SCOPED
 
-  BCHeatFluxWall(geometry, solverContainer, convNumerics, viscNumerics, config, marker);
+  BCHeatFluxWall(geometry, solverContainer, config, marker);
 }
 
-void CTurbSSTSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics*, CNumerics*, CConfig* config,
-                             unsigned short marker) {
+void CTurbSSTSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
   auto* flowSolver = solverContainer[FLOW_SOL];
@@ -646,8 +645,7 @@ void CTurbSSTSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CNu
                ScalarFluxOptions::BoundaryConvective(*config, config->GetBoundedTurb()), marker);
 }
 
-void CTurbSSTSolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics*, CNumerics*, CConfig* config,
-                              unsigned short marker) {
+void CTurbSSTSolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
   auto* flowSolver = solverContainer[FLOW_SOL];
@@ -670,7 +668,7 @@ void CTurbSSTSolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, CN
                ScalarFluxOptions::BoundaryConvective(*config, config->GetBoundedTurb()), marker);
 }
 
-void CTurbSSTSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer, CNumerics*, CNumerics*, CConfig* config,
+void CTurbSSTSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
                                 unsigned short marker) {
   SU2_ZONE_SCOPED
 
@@ -690,8 +688,8 @@ void CTurbSSTSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer, 
                ScalarFluxOptions::BoundaryConvective(*config, config->GetBoundedTurb()), marker);
 }
 
-void CTurbSSTSolver::BCInletMixingPlane(CGeometry* geometry, CSolver** solverContainer, CNumerics*, CNumerics*,
-                                        CConfig* config, unsigned short marker) {
+void CTurbSSTSolver::BCInletMixingPlane(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                        unsigned short marker) {
   SU2_ZONE_SCOPED
 
   auto* flowSolver = solverContainer[FLOW_SOL];
@@ -738,8 +736,8 @@ void CTurbSSTSolver::BCInletMixingPlane(CGeometry* geometry, CSolver** solverCon
   BoundaryFlux(geometry, solverContainer, config, ScalarFluxOptions::BoundaryFull(*config), marker);
 }
 
-void CTurbSSTSolver::BCInletTurbo(CGeometry* geometry, CSolver** solverContainer, CNumerics*, CNumerics*,
-                                  CConfig* config, unsigned short marker) {
+void CTurbSSTSolver::BCInletTurbo(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                  unsigned short marker) {
   SU2_ZONE_SCOPED
 
   auto* flowSolver = solverContainer[FLOW_SOL];
@@ -804,8 +802,7 @@ void CTurbSSTSolver::BCInletTurbo(CGeometry* geometry, CSolver** solverContainer
   BoundaryFlux(geometry, solverContainer, config, ScalarFluxOptions::BoundaryFull(*config), marker);
 }
 
-void CTurbSSTSolver::BCFluidInterface(CGeometry* geometry, CSolver** solverContainer, CNumerics*, CNumerics*,
-                                      CConfig* config) {
+void CTurbSSTSolver::BCFluidInterface(CGeometry* geometry, CSolver** solverContainer, CConfig* config) {
   SU2_ZONE_SCOPED
 
   if (solverContainer[FLOW_SOL] == nullptr) return;

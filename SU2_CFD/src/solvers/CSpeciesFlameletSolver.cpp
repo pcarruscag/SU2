@@ -421,8 +421,8 @@ void CSpeciesFlameletSolver::SetPreconditioner(CGeometry* geometry, CSolver** so
   END_SU2_OMP_FOR
 }
 
-void CSpeciesFlameletSolver::SourceResidual(CGeometry* geometry, CSolver** solverContainer,
-                                            CNumerics** numericsContainer, CConfig* config, unsigned short iMesh) {
+void CSpeciesFlameletSolver::SourceResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                            unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
   const bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
@@ -452,18 +452,18 @@ void CSpeciesFlameletSolver::SourceResidual(CGeometry* geometry, CSolver** solve
   END_SU2_OMP_FOR
 
   /*--- call the species solver for the shared sources (axisymmetric and custom python source term) ---*/
-  CSpeciesSolver::SourceResidual(geometry, solverContainer, numericsContainer, config, iMesh);
+  CSpeciesSolver::SourceResidual(geometry, solverContainer, config, iMesh);
 }
 
-void CSpeciesFlameletSolver::BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                            CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CSpeciesFlameletSolver::BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                            unsigned short marker) {
   SU2_ZONE_SCOPED
 
   /*--- In FLOW_MARKERS mode: read MARKER_HEATFLUX.
    In SPECIES_MARKERS mode: read flux/value from MARKER_WALL_SPECIES. ---*/
 
   if (config->GetFlameletEnthalpyBC() != FlameletEnthalpyBc::FLOW_MARKERS) {
-    CSpeciesSolver::BCHeatFluxWall(geometry, solverContainer, convNumerics, viscNumerics, config, marker);
+    CSpeciesSolver::BCHeatFluxWall(geometry, solverContainer, config, marker);
     return;
   }
 
@@ -493,8 +493,8 @@ void CSpeciesFlameletSolver::BCHeatFluxWall(CGeometry* geometry, CSolver** solve
   END_SU2_OMP_FOR
 }
 
-void CSpeciesFlameletSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                     CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CSpeciesFlameletSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                     unsigned short marker) {
   SU2_ZONE_SCOPED
   string markerTag = config->GetMarkerAllTagBound(marker);
 
@@ -519,11 +519,10 @@ void CSpeciesFlameletSolver::BCInlet(CGeometry* geometry, CSolver** solverContai
   END_SU2_OMP_FOR
 
   /*--- Call the general inlet boundary condition implementation. ---*/
-  CSpeciesSolver::BCInlet(geometry, solverContainer, convNumerics, viscNumerics, config, marker);
+  CSpeciesSolver::BCInlet(geometry, solverContainer, config, marker);
 }
 
-void CSpeciesFlameletSolver::BCIsothermalWallGeneric(CGeometry* geometry, CSolver** solverContainer,
-                                                     CNumerics* convNumerics, CNumerics* viscNumerics, CConfig* config,
+void CSpeciesFlameletSolver::BCIsothermalWallGeneric(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
                                                      unsigned short marker, bool chtMode) {
   SU2_ZONE_SCOPED
   const bool implicit = config->GetKindTimeIntSchemeFlow() == EULER_IMPLICIT;
@@ -607,8 +606,8 @@ void CSpeciesFlameletSolver::BCIsothermalWallGeneric(CGeometry* geometry, CSolve
   }
 }
 
-void CSpeciesFlameletSolver::BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                              CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+void CSpeciesFlameletSolver::BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                              unsigned short marker) {
   SU2_ZONE_SCOPED
 
   /*--- In FLOW_MARKERS mode: temperature comes from MARKER_ISOTHERMAL and is
@@ -617,17 +616,17 @@ void CSpeciesFlameletSolver::BCIsothermalWall(CGeometry* geometry, CSolver** sol
    handled by the base class BC_Wall_Generic. ---*/
 
   if (config->GetFlameletEnthalpyBC() != FlameletEnthalpyBc::FLOW_MARKERS) {
-    CSpeciesSolver::BCIsothermalWall(geometry, solverContainer, convNumerics, viscNumerics, config, marker);
+    CSpeciesSolver::BCIsothermalWall(geometry, solverContainer, config, marker);
     return;
   }
 
-  BCIsothermalWallGeneric(geometry, solverContainer, convNumerics, viscNumerics, config, marker);
+  BCIsothermalWallGeneric(geometry, solverContainer, config, marker);
 }
 
-void CSpeciesFlameletSolver::BCConjugateHeatInterface(CGeometry* geometry, CSolver** solverContainer,
-                                                      CNumerics* convNumerics, CConfig* config, unsigned short marker) {
+void CSpeciesFlameletSolver::BCConjugateHeatInterface(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                                      unsigned short marker) {
   SU2_ZONE_SCOPED
-  BCIsothermalWallGeneric(geometry, solverContainer, convNumerics, nullptr, config, marker, true);
+  BCIsothermalWallGeneric(geometry, solverContainer, config, marker, true);
 }
 
 unsigned long CSpeciesFlameletSolver::SetScalarSources(const CConfig* config, CFluidModel* fluidModelLocal,
@@ -695,8 +694,8 @@ unsigned long CSpeciesFlameletSolver::SetPreferentialDiffusionScalars(CFluidMode
   return misses;
 }
 
-void CSpeciesFlameletSolver::UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics**,
-                                            CConfig* config, unsigned short iMesh) {
+void CSpeciesFlameletSolver::UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                            unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
   const auto opt = ScalarFluxOptions::Interior(*config, config->GetBoundedSpecies());

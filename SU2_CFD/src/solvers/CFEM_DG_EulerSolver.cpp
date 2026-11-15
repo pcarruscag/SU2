@@ -3540,8 +3540,8 @@ void CFEMDGEulerSolver::Preprocessing(CGeometry* geometry, CSolver** solverConta
 void CFEMDGEulerSolver::Postprocessing(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
                                        unsigned short iMesh) {}
 
-void CFEMDGEulerSolver::ComputeSpatialJacobian(CGeometry* geometry, CSolver** solverContainer, CNumerics** numerics,
-                                               CConfig* config, unsigned short iMesh, unsigned short runTimeEqSystem) {
+void CFEMDGEulerSolver::ComputeSpatialJacobian(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                               unsigned short iMesh, unsigned short runTimeEqSystem) {
   SU2_ZONE_SCOPED
 
   /* Write a message that the valJacobian is being computed. */
@@ -3598,7 +3598,7 @@ void CFEMDGEulerSolver::ComputeSpatialJacobian(CGeometry* geometry, CSolver** so
       }
 
       /* Carry out all the tasks to compute the residual. */
-      ProcessTaskListDG(geometry, solverContainer, numerics, config, iMesh);
+      ProcessTaskListDG(geometry, solverContainer, config, iMesh);
 
       /* Loop over all the locally owned DOFs. */
       for (unsigned long i = 0; i < nDOFsLocOwned; ++i) {
@@ -3891,8 +3891,8 @@ void CFEMDGEulerSolver::CheckTimeSynchronization(CConfig* config, const su2doubl
     syncTimeReached = false;
 }
 
-void CFEMDGEulerSolver::ProcessTaskListDG(CGeometry* geometry, CSolver** solverContainer, CNumerics** numerics,
-                                          CConfig* config, unsigned short iMesh) {
+void CFEMDGEulerSolver::ProcessTaskListDG(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                          unsigned short iMesh) {
   SU2_ZONE_SCOPED
   /* Easier storage of the number of time levels.. */
   const unsigned short nTimeLevels = config->GetnLevelsTimeAccurateLTS();
@@ -4056,7 +4056,7 @@ void CFEMDGEulerSolver::ProcessTaskListDG(CGeometry* geometry, CSolver** solverC
               const unsigned short level = tasksList[i].timeLevel;
               unsigned long indResFaces = startLocResInternalFacesLocalElem[level];
               ResidualFaces(config, nMatchingInternalFacesLocalElem[level], nMatchingInternalFacesLocalElem[level + 1],
-                            indResFaces, numerics[CONV_TERM], workArray);
+                            indResFaces, workArray);
               taskCarriedOut = taskCompleted[i] = true;
               break;
             }
@@ -4066,7 +4066,7 @@ void CFEMDGEulerSolver::ProcessTaskListDG(CGeometry* geometry, CSolver** solverC
               const unsigned short level = tasksList[i].timeLevel;
               unsigned long indResFaces = startLocResInternalFacesWithHaloElem[level];
               ResidualFaces(config, nMatchingInternalFacesWithHaloElem[level],
-                            nMatchingInternalFacesWithHaloElem[level + 1], indResFaces, numerics[CONV_TERM], workArray);
+                            nMatchingInternalFacesWithHaloElem[level + 1], indResFaces, workArray);
               taskCarriedOut = taskCompleted[i] = true;
               break;
             }
@@ -4074,7 +4074,7 @@ void CFEMDGEulerSolver::ProcessTaskListDG(CGeometry* geometry, CSolver** solverC
             case CTaskDefinition::BOUNDARY_CONDITIONS_DEPEND_ON_OWNED: {
               /*--- Apply the boundary conditions that only depend on data
                     of owned elements. ---*/
-              BoundaryConditions(tasksList[i].timeLevel, config, numerics, false, workArray);
+              BoundaryConditions(tasksList[i].timeLevel, config, false, workArray);
               taskCarriedOut = taskCompleted[i] = true;
               break;
             }
@@ -4082,7 +4082,7 @@ void CFEMDGEulerSolver::ProcessTaskListDG(CGeometry* geometry, CSolver** solverC
             case CTaskDefinition::BOUNDARY_CONDITIONS_DEPEND_ON_HALO: {
               /*--- Apply the boundary conditions that also depend on data
                     of halo elements. ---*/
-              BoundaryConditions(tasksList[i].timeLevel, config, numerics, true, workArray);
+              BoundaryConditions(tasksList[i].timeLevel, config, true, workArray);
               taskCarriedOut = taskCompleted[i] = true;
               break;
             }
@@ -4156,16 +4156,15 @@ void CFEMDGEulerSolver::ProcessTaskListDG(CGeometry* geometry, CSolver** solverC
   }
 }
 
-void CFEMDGEulerSolver::ADERSpaceTimeIntegration(CGeometry* geometry, CSolver** solverContainer, CNumerics** numerics,
-                                                 CConfig* config, unsigned short iMesh,
-                                                 unsigned short runTimeEqSystem) {
+void CFEMDGEulerSolver::ADERSpaceTimeIntegration(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                                 unsigned short iMesh, unsigned short runTimeEqSystem) {
   SU2_ZONE_SCOPED
   /* Preprocessing. */
   Preprocessing(geometry, solverContainer, config, iMesh, 0, runTimeEqSystem, false);
   TolerancesADERPredictorStep();
 
   /* Process the tasks list to carry out one ADER space time integration step. */
-  ProcessTaskListDG(geometry, solverContainer, numerics, config, iMesh);
+  ProcessTaskListDG(geometry, solverContainer, config, iMesh);
 
   /* Postprocessing. */
   Postprocessing(geometry, solverContainer, config, iMesh);
@@ -6113,9 +6112,11 @@ void CFEMDGEulerSolver::VolumeResidual(CConfig* config, const unsigned long elem
   }
 }
 
-void CFEMDGEulerSolver::BoundaryConditions(const unsigned short timeLevel, CConfig* config, CNumerics** numerics,
+void CFEMDGEulerSolver::BoundaryConditions(const unsigned short timeLevel, CConfig* config,
                                            const bool haloInfoNeededForBC, su2double* workArray) {
   SU2_ZONE_SCOPED
+
+  CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
 
   /* Loop over all boundaries. */
   for (unsigned short iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
@@ -6137,44 +6138,38 @@ void CFEMDGEulerSolver::BoundaryConditions(const unsigned short timeLevel, CConf
         /* Apply the appropriate boundary condition. */
         switch (config->GetMarkerAllKindBC(iMarker)) {
           case EULER_WALL:
-            BC_Euler_Wall(config, surfElemBeg, surfElemEnd, surfElem, resFaces, numerics[CONV_BOUND_TERM], workArray);
+            BC_Euler_Wall(config, surfElemBeg, surfElemEnd, surfElem, resFaces, convNumerics, workArray);
             break;
           case FAR_FIELD:
-            BC_Far_Field(config, surfElemBeg, surfElemEnd, surfElem, resFaces, numerics[CONV_BOUND_TERM], workArray);
+            BC_Far_Field(config, surfElemBeg, surfElemEnd, surfElem, resFaces, convNumerics, workArray);
             break;
           case SYMMETRY_PLANE:
-            BC_Sym_Plane(config, surfElemBeg, surfElemEnd, surfElem, resFaces, numerics[CONV_BOUND_TERM], workArray);
+            BC_Sym_Plane(config, surfElemBeg, surfElemEnd, surfElem, resFaces, convNumerics, workArray);
             break;
           case SUPERSONIC_INLET: /* Use far field for this. When a more detailed state
                                     needs to be specified, use a Riemann boundary. */
-            BC_Far_Field(config, surfElemBeg, surfElemEnd, surfElem, resFaces, numerics[CONV_BOUND_TERM], workArray);
+            BC_Far_Field(config, surfElemBeg, surfElemEnd, surfElem, resFaces, convNumerics, workArray);
             break;
           case SUPERSONIC_OUTLET:
-            BC_Supersonic_Outlet(config, surfElemBeg, surfElemEnd, surfElem, resFaces, numerics[CONV_BOUND_TERM],
-                                 workArray);
+            BC_Supersonic_Outlet(config, surfElemBeg, surfElemEnd, surfElem, resFaces, convNumerics, workArray);
             break;
           case INLET_FLOW:
-            BC_Inlet(config, surfElemBeg, surfElemEnd, surfElem, resFaces, numerics[CONV_BOUND_TERM], iMarker,
-                     workArray);
+            BC_Inlet(config, surfElemBeg, surfElemEnd, surfElem, resFaces, convNumerics, iMarker, workArray);
             break;
           case OUTLET_FLOW:
-            BC_Outlet(config, surfElemBeg, surfElemEnd, surfElem, resFaces, numerics[CONV_BOUND_TERM], iMarker,
-                      workArray);
+            BC_Outlet(config, surfElemBeg, surfElemEnd, surfElem, resFaces, convNumerics, iMarker, workArray);
             break;
           case ISOTHERMAL:
-            BC_Isothermal_Wall(config, surfElemBeg, surfElemEnd, surfElem, resFaces, numerics[CONV_BOUND_TERM], iMarker,
-                               workArray);
+            BC_Isothermal_Wall(config, surfElemBeg, surfElemEnd, surfElem, resFaces, convNumerics, iMarker, workArray);
             break;
           case HEAT_FLUX:
-            BC_HeatFlux_Wall(config, surfElemBeg, surfElemEnd, surfElem, resFaces, numerics[CONV_BOUND_TERM], iMarker,
-                             workArray);
+            BC_HeatFlux_Wall(config, surfElemBeg, surfElemEnd, surfElem, resFaces, convNumerics, iMarker, workArray);
             break;
           case RIEMANN_BOUNDARY:
-            BC_Riemann(config, surfElemBeg, surfElemEnd, surfElem, resFaces, numerics[CONV_BOUND_TERM], iMarker,
-                       workArray);
+            BC_Riemann(config, surfElemBeg, surfElemEnd, surfElem, resFaces, convNumerics, iMarker, workArray);
             break;
           case CUSTOM_BOUNDARY:
-            BC_Custom(config, surfElemBeg, surfElemEnd, surfElem, resFaces, numerics[CONV_BOUND_TERM], workArray);
+            BC_Custom(config, surfElemBeg, surfElemEnd, surfElem, resFaces, convNumerics, workArray);
             break;
           case PERIODIC_BOUNDARY:  // Nothing to be done for a periodic boundary.
             break;
@@ -6187,8 +6182,10 @@ void CFEMDGEulerSolver::BoundaryConditions(const unsigned short timeLevel, CConf
 }
 
 void CFEMDGEulerSolver::ResidualFaces(CConfig* config, const unsigned long indFaceBeg, const unsigned long indFaceEnd,
-                                      unsigned long& indResFaces, CNumerics* numerics, su2double* workArray) {
+                                      unsigned long& indResFaces, su2double* workArray) {
   SU2_ZONE_SCOPED
+
+  CNumerics* numerics = numericsContainer.Get(CONV_TERM);
 
   /* Determine the number of faces that are treated simultaneously
      in the matrix products to obtain good gemm performance. */

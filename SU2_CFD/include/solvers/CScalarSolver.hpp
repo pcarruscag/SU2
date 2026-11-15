@@ -128,14 +128,14 @@ class CScalarSolver : public CSolver {
    * \note The functor has to implement (iPoint)
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
   template <class SolverSpecificNumericsFunc>
   void BCFluidInterfaceImpl(const SolverSpecificNumericsFunc& solverSpecificNumerics, CGeometry* geometry,
-                            CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
-                            CConfig* config) {
+                            CSolver** solverContainer, CConfig* config) {
+    CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
+    CNumerics* viscNumerics = numericsContainer.Get(VISC_BOUND_TERM);
+
     if (solverContainer[FLOW_SOL] == nullptr) return;
 
     const auto nPrimVar = solverContainer[FLOW_SOL]->GetnPrimVar();
@@ -421,16 +421,6 @@ class CScalarSolver : public CSolver {
 
  public:
   /*!
-   * \brief Numerics object of the solver for a term and a thread.
-   * \param[in] term - Position of the term (CONV_TERM, VISC_TERM, ...).
-   * \param[in] thread - Thread.
-   * \return The object, or nullptr if the solver has none for the term.
-   */
-  inline CNumerics* GetNumerics(unsigned short term, int thread) const final {
-    return numericsContainer.Get(term, thread);
-  }
-
-  /*!
    * \brief Destructor of the class.
    */
   ~CScalarSolver() override;
@@ -449,25 +439,20 @@ class CScalarSolver : public CSolver {
    * \brief Impose the Far Field boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCFarField(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
-                  CConfig* config, unsigned short marker) override;
+  void BCFarField(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Impose the Symmetry Plane boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline void BCSymPlane(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                         CNumerics* viscNumerics, CConfig* config, unsigned short marker) override {
+  inline void BCSymPlane(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                         unsigned short marker) override {
     /*--- Convective and viscous fluxes across symmetry plane are equal to zero. ---*/
   }
 
@@ -475,13 +460,11 @@ class CScalarSolver : public CSolver {
    * \brief Impose via the residual the Euler wall boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline void BCEulerWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                          CNumerics* viscNumerics, CConfig* config, unsigned short marker) final {
+  inline void BCEulerWall(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                          unsigned short marker) final {
     /*--- Convective fluxes across euler wall are equal to zero. ---*/
   }
 
@@ -489,50 +472,43 @@ class CScalarSolver : public CSolver {
    * \brief Impose the boundary condition using characteristic recostruction.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] valMarker - Surface marker where the boundary condition is applied.
    */
-  void BCRiemann(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
-                 CConfig* config, unsigned short valMarker) final;
+  void BCRiemann(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short valMarker) final;
 
   /*!
    * \brief Impose the supersonic inlet boundary condition (same as inlet, see BC_Inlet).
    */
-  void BCSupersonicInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                         CNumerics* viscNumerics, CConfig* config, unsigned short marker) final {
-    BCInlet(geometry, solverContainer, convNumerics, viscNumerics, config, marker);
+  void BCSupersonicInlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) final {
+    BCInlet(geometry, solverContainer, config, marker);
   }
 
   /*!
    * \brief Impose the supersonic outlet boundary condition (same as outlet, see BC_Outlet).
    */
-  void BCSupersonicOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                          CNumerics* viscNumerics, CConfig* config, unsigned short marker) final {
-    BCOutlet(geometry, solverContainer, convNumerics, viscNumerics, config, marker);
+  void BCSupersonicOutlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                          unsigned short marker) final {
+    BCOutlet(geometry, solverContainer, config, marker);
   }
 
   /*!
    * \brief Impose a periodic boundary condition by summing contributions from the complete control volume.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  void BCPeriodic(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics, CConfig* config) final;
+  void BCPeriodic(CGeometry* geometry, CSolver** solverContainer, CConfig* config) final;
 
   /*!
    * \brief Impose the fluid interface boundary condition using transfer data.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] convNumerics - Description of the numerical method.
-   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  void BCFluidInterface(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                        CNumerics* viscNumerics, CConfig* config) override {
+  void BCFluidInterface(CGeometry* geometry, CSolver** solverContainer, CConfig* config) override {
     /*--- By default instantiate the generic implementation w/o extra variables, derived solvers can override. ---*/
-    BCFluidInterfaceImpl([](unsigned long) {}, geometry, solverContainer, convNumerics, viscNumerics, config);
+    BCFluidInterfaceImpl([](unsigned long) {}, geometry, solverContainer, config);
   }
 
   /*!

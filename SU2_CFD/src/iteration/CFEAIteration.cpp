@@ -29,9 +29,8 @@
 #include "../../include/output/COutput.hpp"
 
 void CFEAIteration::Iterate(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-                            CNumerics****** numerics, CConfig** config, CSurfaceMovement** surface_movement,
-                            CVolumetricMovement*** grid_movement, CFreeFormDefBox*** FFDBox, unsigned short iZone,
-                            unsigned short valIInst) {
+                            CConfig** config, CSurfaceMovement** surface_movement, CVolumetricMovement*** grid_movement,
+                            CFreeFormDefBox*** FFDBox, unsigned short iZone, unsigned short valIInst) {
   SU2_ZONE_SCOPED
   bool StopCalc = false;
   unsigned long intIter = 0;
@@ -81,8 +80,8 @@ void CFEAIteration::Iterate(COutput* output, CIntegration**** integration, CGeom
     }
 
     config[iZone]->SetGlobalParam(MainSolver::HEAT_EQUATION, RUNTIME_HEAT_SYS);
-    integration[iZone][valIInst][HEAT_SOL]->SingleGridIteration(geometry, solver, numerics, config, RUNTIME_HEAT_SYS,
-                                                                iZone, valIInst);
+    integration[iZone][valIInst][HEAT_SOL]->SingleGridIteration(geometry, solver, config, RUNTIME_HEAT_SYS, iZone,
+                                                                valIInst);
 
     /*--- Restore the coordinates for the FEA solver. ---*/
     if (nonlinear) {
@@ -104,11 +103,11 @@ void CFEAIteration::Iterate(COutput* output, CIntegration**** integration, CGeom
 
     /*--- FEA equations. ---*/
     config[iZone]->SetGlobalParam(MainSolver::FEM_ELASTICITY, RUNTIME_FEA_SYS);
-    feaIntegration->StructuralIteration(geometry, solver, numerics, config, RUNTIME_FEA_SYS, iZone, valIInst);
+    feaIntegration->StructuralIteration(geometry, solver, config, RUNTIME_FEA_SYS, iZone, valIInst);
 
     if (!disc_adj_fem) {
-      StopCalc = Monitor(output, integration, geometry, solver, numerics, config, surface_movement, grid_movement,
-                         FFDBox, iZone, INST_0);
+      StopCalc = Monitor(output, integration, geometry, solver, config, surface_movement, grid_movement, FFDBox, iZone,
+                         INST_0);
     }
   };
 
@@ -195,9 +194,8 @@ void CFEAIteration::Iterate(COutput* output, CIntegration**** integration, CGeom
 }
 
 void CFEAIteration::Update(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-                           CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
-                           CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
-                           unsigned short iInst) {
+                           CConfig** config, CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
+                           CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {
   SU2_ZONE_SCOPED
   CSolver* feaSolver = solver[iZone][iInst][MESH_0][FEA_SOL];
 
@@ -216,9 +214,9 @@ void CFEAIteration::Update(COutput* output, CIntegration**** integration, CGeome
 }
 
 void CFEAIteration::Predictor(COutput* output, CIntegration**** integration, CGeometry**** geometry,
-                              CSolver***** solver, CNumerics****** numerics, CConfig** config,
-                              CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
-                              CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {
+                              CSolver***** solver, CConfig** config, CSurfaceMovement** surfaceMovement,
+                              CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
+                              unsigned short iInst) {
   SU2_ZONE_SCOPED
   CSolver* feaSolver = solver[iZone][iInst][MESH_0][FEA_SOL];
 
@@ -226,9 +224,9 @@ void CFEAIteration::Predictor(COutput* output, CIntegration**** integration, CGe
 }
 
 void CFEAIteration::Relaxation(COutput* output, CIntegration**** integration, CGeometry**** geometry,
-                               CSolver***** solver, CNumerics****** numerics, CConfig** config,
-                               CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
-                               CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {
+                               CSolver***** solver, CConfig** config, CSurfaceMovement** surfaceMovement,
+                               CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
+                               unsigned short iInst) {
   SU2_ZONE_SCOPED
   CSolver* feaSolver = solver[iZone][iInst][MESH_0][FEA_SOL];
 
@@ -244,9 +242,8 @@ void CFEAIteration::Relaxation(COutput* output, CIntegration**** integration, CG
 }
 
 bool CFEAIteration::Monitor(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-                            CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
-                            CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
-                            unsigned short iInst) {
+                            CConfig** config, CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
+                            CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {
   SU2_ZONE_SCOPED
   stopTime = SU2_MPI::Wtime();
 
@@ -259,12 +256,11 @@ bool CFEAIteration::Monitor(COutput* output, CIntegration**** integration, CGeom
 }
 
 void CFEAIteration::Solve(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-                          CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
-                          CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
-                          unsigned short iInst) {
+                          CConfig** config, CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
+                          CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {
   SU2_ZONE_SCOPED
   /*------------------ Structural subiteration ----------------------*/
-  Iterate(output, integration, geometry, solver, numerics, config, surfaceMovement, gridMovement, ffdBox, iZone, iInst);
+  Iterate(output, integration, geometry, solver, config, surfaceMovement, gridMovement, ffdBox, iZone, iInst);
 
   if (multizone && !config[iZone]->GetTimeDomain()) {
     Output(output, geometry, solver, config, config[iZone]->GetOuterIter(), false, iZone, iInst);

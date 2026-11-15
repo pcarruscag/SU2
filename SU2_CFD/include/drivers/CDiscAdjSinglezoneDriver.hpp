@@ -52,7 +52,6 @@ class CDiscAdjSinglezoneDriver : public CSinglezoneDriver {
   CGeometry* geometry;        /*!< \brief Geometrical definition of the problem. */
   CSolver** solver;           /*!< \brief Container vector with all the solutions. */
   COutput* directOutput;
-  CNumerics*** numerics; /*!< \brief Container vector with all the numerics. */
 
   /*!
    * \brief Returns true if the objective function does not depend on the main variables. In which case,
