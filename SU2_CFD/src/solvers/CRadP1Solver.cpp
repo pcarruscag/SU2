@@ -213,7 +213,7 @@ void CRadP1Solver::ViscousResidual(CGeometry* geometry, CSolver** solverContaine
                                    unsigned short iMesh, unsigned short iRKStep) {
   SU2_ZONE_SCOPED
 
-  CNumerics* numerics = numericsContainer.Get(VISC_TERM);
+  auto* numerics = numericsContainer.Get(VISC_TERM);
 
   unsigned long iEdge, iPoint, jPoint;
 
@@ -249,7 +249,7 @@ void CRadP1Solver::SourceResidual(CGeometry* geometry, CSolver** solverContainer
                                   unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
-  CNumerics* numerics = numericsContainer.Get(SOURCE_FIRST_TERM);
+  auto* numerics = numericsContainer.Get(SOURCE_FIRST_TERM);
 
   for (unsigned long iPoint = 0; iPoint < nPointDomain; iPoint++) {
     /*--- Conservative variables w/o reconstruction ---*/

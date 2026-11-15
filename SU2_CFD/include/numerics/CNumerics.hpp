@@ -37,7 +37,6 @@
 #include "../../../Common/include/linear_algebra/blas_structure.hpp"
 #include "../../../Common/include/toolboxes/geometry_toolbox.hpp"
 
-class CElement;
 class CFluidModel;
 
 /*!
@@ -1490,78 +1489,6 @@ class CNumerics {
   }
 
   /*!
-   * \brief A virtual member to compute the tangent matrix in structural problems
-   * \param[in] elementContainer - Element structure for the particular element integrated.
-   */
-  inline virtual void ComputeTangentMatrix(CElement* elementContainer, const CConfig* config) {}
-
-  /*!
-   * \brief A virtual member to compute the nodal stress term in non-linear structural problems
-   * \param[in] elementContainer - Definition of the particular element integrated.
-   */
-  inline virtual void ComputeNodalStressTerm(CElement* elementContainer, const CConfig* config) {}
-
-  /*!
-   * \brief Set the element-based local Young's modulus in mesh problems
-   * \param[in] iElem - Element index.
-   * \param[in] e - Value of elasticity modulus.
-   */
-  inline virtual void SetMeshElasticProperties(unsigned long iElem, su2double e) {}
-
-  /*!
-   * \brief A virtual member to set the value of the design variables
-   * \param[in] iDV - Index of the design variable.
-   * \param[in] dv - Value of the design variable
-   */
-  inline virtual void SetDVVal(unsigned short iDV, su2double dv) {}
-
-  /*!
-   * \brief A virtual member to retrieve the value of the design variables
-   * \param[in] iDV - Index of the design variable.
-   */
-  inline virtual su2double GetDVVal(unsigned short iDV) const { return 0.0; }
-
-  /*!
-   * \brief A virtual member to set the electric field
-   * \param[in] EField_DV - New electric field computed by adjoint methods.
-   */
-  inline virtual void SetElectricField(unsigned short iDV, su2double eField) {}
-
-  /*!
-   * \brief A virtual member to set the material properties
-   * \param[in] iVal - Index of the region of concern
-   * \param[in] e - Value of the Young Modulus.
-   * \param[in] nu - Value of the Poisson's ratio.
-   */
-  inline virtual void SetMaterialProperties(unsigned short iVal, su2double e, su2double nu) {}
-
-  /*!
-   * \brief A virtual member to set the material properties
-   * \param[in] iVal - Index of the region of concern
-   * \param[in] rho - Value of the density (inertial effects).
-   * \param[in] rhoDL - Value of the density (dead load effects).
-   */
-  inline virtual void SetMaterialDensity(unsigned short iVal, su2double rho, su2double rhoDL) {}
-
-  /*!
-   * \brief A virtual member to compute the mass matrix
-   * \param[in] elementContainer - Element structure for the particular element integrated.
-   */
-  inline virtual void ComputeMassMatrix(CElement* elementContainer, const CConfig* config) {}
-
-  /*!
-   * \brief A virtual member to compute the residual component due to body forces.
-   * \param[in] elementContainer - Element structure for the particular element integrated.
-   */
-  inline virtual void ComputeBodyForces(CElement* elementContainer, const CConfig* config) {}
-
-  /*!
-   * \brief A virtual member to compute the averaged nodal stresses
-   * \param[in] elementContainer - Element structure for the particular element integrated.
-   */
-  inline virtual su2double ComputeAveragedNodalStress(CElement* elementContainer, const CConfig* config) { return 0; }
-
-  /*!
    * \brief Computes a basis of orthogonal vectors from a supplied vector
    * \param[in] config - Normal vector
    */
@@ -1591,21 +1518,6 @@ class CNumerics {
    */
   su2double GetRoeDissipation(const su2double dissipationI, const su2double dissipationJ, const su2double sensorI,
                               const su2double sensorJ, const CConfig* config) const;
-
-  /*!
-   * \brief Set the value of the radiation variable.
-   * \param[in] radvarI - Value of the turbulent variable at point i.
-   * \param[in] radvarJ - Value of the turbulent variable at point j.
-   */
-  inline virtual void SetRadVar(const su2double* radvarI, const su2double* radvarJ) {}
-
-  /*!
-   * \brief Set the gradient of the radiation variables.
-   * \param[in] radvarGradI - Gradient of the turbulent variable at point i.
-   * \param[in] radvarGradJ - Gradient of the turbulent variable at point j.
-   */
-  inline virtual void SetRadVarGradient(CMatrixView<const su2double> radvarGradI,
-                                        CMatrixView<const su2double> radvarGradJ) {}
 
   /*!
    * \brief Set the gradient of the radiation variables.

@@ -56,7 +56,7 @@ class CNumericsRadiation : public CNumerics {
    * \param[in] radvarI - Value of the turbulent variable at point i.
    * \param[in] radvarJ - Value of the turbulent variable at point j.
    */
-  inline void SetRadVar(const su2double* radvarI, const su2double* radvarJ) final {
+  inline void SetRadVar(const su2double* radvarI, const su2double* radvarJ) {
     radVarI = radvarI;
     radVarJ = radvarJ;
   }
@@ -66,8 +66,7 @@ class CNumericsRadiation : public CNumerics {
    * \param[in] radvarGradI - Gradient of the turbulent variable at point i.
    * \param[in] radvarGradJ - Gradient of the turbulent variable at point j.
    */
-  inline void SetRadVarGradient(CMatrixView<const su2double> radvarGradI,
-                                CMatrixView<const su2double> radvarGradJ) final {
+  inline void SetRadVarGradient(CMatrixView<const su2double> radvarGradI, CMatrixView<const su2double> radvarGradJ) {
     radVarGradI = radvarGradI;
     radVarGradJ = radvarGradJ;
   }

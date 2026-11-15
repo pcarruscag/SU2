@@ -100,7 +100,7 @@ class CFEAElasticity : public CNumerics {
    * \param[in] valE - Value of the elasticity (Young) modulus.
    * \param[in] valNu - Value of the Poisson ratio.
    */
-  inline void SetMaterialProperties(unsigned short iVal, su2double valE, su2double valNu) final {
+  inline void SetMaterialProperties(unsigned short iVal, su2double valE, su2double valNu) {
     eI[iVal] = valE;
     nuI[iVal] = valNu;
   }
@@ -111,7 +111,7 @@ class CFEAElasticity : public CNumerics {
    * \param[in] rho - Material density.
    * \param[in] rhoDL - Density for gravity (dead) loads.
    */
-  inline void SetMaterialDensity(unsigned short iVal, su2double rho, su2double rhoDL) final {
+  inline void SetMaterialDensity(unsigned short iVal, su2double rho, su2double rhoDL) {
     rhoSI[iVal] = rho;
     rhoSDLI[iVal] = rhoDL;
   }
@@ -121,56 +121,63 @@ class CFEAElasticity : public CNumerics {
    * \param[in] iDV - Index of the variable.
    * \param[in] eField - Value of the field.
    */
-  inline void SetElectricField(unsigned short iDV, su2double eField) override {}
+  inline virtual void SetElectricField(unsigned short iDV, su2double eField) {}
 
   /*!
    * \brief Set the element-based local Young's modulus in mesh problems
    * \param[in] iElem - Element index.
    * \param[in] valE - Value of elasticity modulus.
    */
-  inline void SetMeshElasticProperties(unsigned long iElem, su2double valE) override {}
+  inline virtual void SetMeshElasticProperties(unsigned long iElem, su2double valE) {}
 
   /*!
    * \brief Set the value of a design variable.
    * \param[in] iDV - Index of the variable.
    * \param[in] dv - Value of the variable.
    */
-  inline void SetDVVal(unsigned short iDV, su2double dv) final { dvVal[iDV] = dv; }
+  inline void SetDVVal(unsigned short iDV, su2double dv) { dvVal[iDV] = dv; }
 
   /*!
    * \brief Get the value of a design variable.
    * \param[in] iDV - Index of the variable.
    * \return Value of the variable.
    */
-  inline su2double GetDVVal(unsigned short iDV) const final { return dvVal[iDV]; }
+  inline su2double GetDVVal(unsigned short iDV) const { return dvVal[iDV]; }
 
   /*!
    * \brief Build the mass matrix of an element.
    * \param[in,out] elementContainer - Element whose mass matrix is being built.
    * \param[in] config - Definition of the problem.
    */
-  void ComputeMassMatrix(CElement* elementContainer, const CConfig* config) final;
+  void ComputeMassMatrix(CElement* elementContainer, const CConfig* config);
 
   /*!
    * \brief Compute the nodal inertial loads for an element.
    * \param[in,out] elementContainer - The element for which the inertial loads are computed.
    * \param[in] config - Definition of the problem.
    */
-  void ComputeBodyForces(CElement* elementContainer, const CConfig* config) final;
+  void ComputeBodyForces(CElement* elementContainer, const CConfig* config);
 
   /*!
    * \brief Build the tangent stiffness matrix of an element.
    * \param[in,out] elementContainer - Element whose tangent matrix is being built.
    * \param[in] config - Definition of the problem.
    */
-  inline void ComputeTangentMatrix(CElement* elementContainer, const CConfig* config) override{};
+  inline virtual void ComputeTangentMatrix(CElement* elementContainer, const CConfig* config) {}
+
+  /*!
+   * \brief Compute the nodal stress term of an element (nonlinear problems).
+   * \param[in,out] elementContainer - The finite element.
+   * \param[in] config - Definition of the problem.
+   */
+  inline virtual void ComputeNodalStressTerm(CElement* elementContainer, const CConfig* config) {}
 
   /*!
    * \brief Compute averaged nodal stresses (for post processing).
    * \param[in,out] elementContainer - The finite element.
    * \param[in] config - Definition of the problem.
    */
-  inline su2double ComputeAveragedNodalStress(CElement* elementContainer, const CConfig* config) override { return 0; };
+  inline virtual su2double ComputeAveragedNodalStress(CElement* elementContainer, const CConfig* config) { return 0; }
 
   /*!
    * \brief Compute VonMises stress from components Sxx Syy Sxy Szz Sxz Syz.

@@ -417,7 +417,7 @@ void CMeshSolver::SetMeshStiffness(CConfig* config) {
   /*--- All threads must execute the entire loop (no worksharing),
    *    each sets the stiffnesses for its numerics instance. ---*/
   SU2_OMP_PARALLEL {
-    CNumerics* myNumerics = numericsContainer.Get(FEA_TERM);
+    auto* myNumerics = numericsContainer.Get(FEA_TERM);
 
     switch (config->GetDeformStiffnessType()) {
       /*--- Stiffness inverse of the volume of the element. ---*/
