@@ -28,6 +28,8 @@
 #include "../../include/solvers/CFEASolver.hpp"
 #include "../../include/variables/CFEABoundVariable.hpp"
 #include "../../include/numerics/elasticity/CFEAElasticity.hpp"
+#include "../../include/numerics/elasticity/CFEALinearElasticity.hpp"
+#include "../../include/numerics/elasticity/nonlinear_models.hpp"
 #include "../../../Common/include/toolboxes/printing_toolbox.hpp"
 #include "../../../Common/include/toolboxes/geometry_toolbox.hpp"
 #include "../../include/solvers/CHeatSolver.hpp"
@@ -211,6 +213,63 @@ CFEASolver::CFEASolver(CGeometry* geometry, CConfig* config) : CFEASolverBase(ge
 
   /*--- Add the solver name. ---*/
   solverName = "FEA";
+}
+
+void CFEASolver::InstantiateNumerics(const CGeometry*, CConfig* config, unsigned short iMesh) {
+  /*--- The structural problem is only solved on the finest mesh. ---*/
+  if (iMesh != MESH_0) return;
+
+  /*--- The material model, the only term for most of the cases. ---*/
+  switch (config->GetGeometricConditions()) {
+    case StructDeformation::SMALL:
+      if (config->GetMaterialModel() != StructModel::LINEAR_ELASTIC) {
+        SU2_MPI::Error("Material model does not correspond to geometric conditions.", CURRENT_FUNCTION);
+      }
+      numericsContainer.Set(FEA_TERM, [&]() { return new CFEALinearElasticity(nDim, nVar, config); });
+      break;
+
+    case StructDeformation::LARGE:
+      switch (config->GetMaterialModel()) {
+        case StructModel::LINEAR_ELASTIC:
+          SU2_MPI::Error("Material model does not correspond to geometric conditions.", CURRENT_FUNCTION);
+          break;
+        case StructModel::NEO_HOOKEAN:
+          if (config->GetMaterialCompressibility() != StructCompress::COMPRESSIBLE) {
+            SU2_MPI::Error("Material model not implemented.", CURRENT_FUNCTION);
+          }
+          numericsContainer.Set(FEA_TERM, [&]() { return new CFEMNeoHookeanComp(nDim, nVar, config); });
+          break;
+        case StructModel::KNOWLES:
+          if (config->GetMaterialCompressibility() != StructCompress::NEARLY_INCOMP) {
+            SU2_MPI::Error("Material model not implemented.", CURRENT_FUNCTION);
+          }
+          numericsContainer.Set(FEA_TERM, [&]() { return new CFEMKnowlesNearInc(nDim, nVar, config); });
+          break;
+        case StructModel::IDEAL_DE:
+          if (config->GetMaterialCompressibility() != StructCompress::NEARLY_INCOMP) {
+            SU2_MPI::Error("Material model not implemented.", CURRENT_FUNCTION);
+          }
+          numericsContainer.Set(FEA_TERM, [&]() { return new CFEMIdealDE(nDim, nVar, config); });
+          break;
+      }
+      break;
+  }
+
+  /*--- The following terms only make sense for a nonlinear problem. ---*/
+  if (config->GetGeometricConditions() != StructDeformation::LARGE) return;
+
+  /*--- The electromechanical effects. ---*/
+  if (config->GetDEEffects()) {
+    numericsContainer.Set(DE_TERM, [&]() { return new CFEMDielectricElastomer(nDim, nVar, config); });
+  }
+
+  /*--- With a properties file, the elements can use any of these material models. ---*/
+  ifstream propertiesFile(config->GetFEAFileName());
+  if (!propertiesFile.fail()) {
+    numericsContainer.Set(MAT_NHCOMP, [&]() { return new CFEMNeoHookeanComp(nDim, nVar, config); });
+    numericsContainer.Set(MAT_IDEALDE, [&]() { return new CFEMIdealDE(nDim, nVar, config); });
+    numericsContainer.Set(MAT_KNOWLES, [&]() { return new CFEMKnowlesNearInc(nDim, nVar, config); });
+  }
 }
 
 CFEASolver::~CFEASolver() {

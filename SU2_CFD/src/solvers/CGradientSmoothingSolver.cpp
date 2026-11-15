@@ -157,6 +157,10 @@ CGradientSmoothingSolver::CGradientSmoothingSolver(CGeometry* geometry, CConfig*
   /*--- vector for the parameter gradient ---*/
   deltaP.resize(config->GetnDVTotal(), 0.0);
 
+  /*--- The numerics of the smoothing equation, on the surface or in the volume. ---*/
+  const unsigned short dim = config->GetSmoothOnSurface() ? geometry->GetnDim() - 1 : geometry->GetnDim();
+  numerics = std::make_unique<CGradSmoothing>(dim, config);
+
   /*--- set the solver name for output purposes ---*/
   solverName = "SOBOLEV";
 }
@@ -167,8 +171,7 @@ CGradientSmoothingSolver::~CGradientSmoothingSolver() {
   delete nodes;
 }
 
-void CGradientSmoothingSolver::ApplyGradientSmoothingVolume(CGeometry* geometry, CNumerics* numerics,
-                                                            const CConfig* config) {
+void CGradientSmoothingSolver::ApplyGradientSmoothingVolume(CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
   /*--- current dimension if we run consecutive on each dimension ---*/
   unsigned int iDim = 0;
@@ -179,7 +182,7 @@ void CGradientSmoothingSolver::ApplyGradientSmoothingVolume(CGeometry* geometry,
   jacobian.SetValZero();
 
   /*--- Compute the stiffness matrix for the smoothing operator. ---*/
-  Compute_StiffMatrix(geometry, numerics, config);
+  Compute_StiffMatrix(geometry, config);
 
   /*--- Impose boundary conditions to the RHS and solve the system. ---*/
   if (config->GetSmoothSepDim()) {
@@ -209,8 +212,7 @@ void CGradientSmoothingSolver::ApplyGradientSmoothingVolume(CGeometry* geometry,
   }
 }
 
-void CGradientSmoothingSolver::ApplyGradientSmoothingSurface(CGeometry* geometry, CNumerics* numerics,
-                                                             const CConfig* config) {
+void CGradientSmoothingSolver::ApplyGradientSmoothingSurface(CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
   /*--- Set vector and sparse matrix to 0 ---*/
   linSysSol.SetValZero();
@@ -222,7 +224,7 @@ void CGradientSmoothingSolver::ApplyGradientSmoothingSurface(CGeometry* geometry
   for (unsigned short iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
     if (config->GetMarkerAllDV(iMarker) == YES) {
       /*--- Compute the stiffness matrix for the smoothing operator. ---*/
-      ComputeSurfaceStiffMatrix(geometry, numerics, config, iMarker);
+      ComputeSurfaceStiffMatrix(geometry, config, iMarker);
 
       ComputeSurfaceResidual(geometry, config, iMarker);
 
@@ -241,8 +243,7 @@ void CGradientSmoothingSolver::ApplyGradientSmoothingSurface(CGeometry* geometry
   WriteSensitivity(geometry, config);
 }
 
-void CGradientSmoothingSolver::ApplyGradientSmoothingDV(CGeometry* geometry, CNumerics* numerics,
-                                                        CSurfaceMovement* surfaceMovement,
+void CGradientSmoothingSolver::ApplyGradientSmoothingDV(CGeometry* geometry, CSurfaceMovement* surfaceMovement,
                                                         CVolumetricMovement* gridMovement, CConfig* config,
                                                         su2double** gradient) {
   SU2_ZONE_SCOPED
@@ -267,7 +268,7 @@ void CGradientSmoothingSolver::ApplyGradientSmoothingDV(CGeometry* geometry, CNu
   /*--- Compute the full Sobolev Hessian approximation column by column. ---*/
   if (rank == MASTER_NODE) cout << " computing the system matrix line by line" << endl;
 
-  auto matVec = GetStiffnessMatrixVectorProduct<su2mixedfloat>(geometry, numerics, config);
+  auto matVec = GetStiffnessMatrixVectorProduct<su2mixedfloat>(geometry, config);
 
   for (column = 0; column < nDVtotal; column++) {
     if (rank == MASTER_NODE) cout << "    working in column " << column << endl;
@@ -358,7 +359,7 @@ void CGradientSmoothingSolver::ApplyGradientSmoothingDV(CGeometry* geometry, CNu
   OutputDVGradient(config);
 }
 
-void CGradientSmoothingSolver::Compute_StiffMatrix(CGeometry* geometry, CNumerics* numerics, const CConfig* config) {
+void CGradientSmoothingSolver::Compute_StiffMatrix(CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
   unsigned long iElem, iNode;
   unsigned int iDim, nNodes = 0, nelNodes, jNode;
@@ -411,9 +412,8 @@ void CGradientSmoothingSolver::Compute_StiffMatrix(CGeometry* geometry, CNumeric
   }
 }
 
-void CGradientSmoothingSolver::ComputeSurfaceStiffMatrix(CGeometry* geometry, CNumerics* numerics,
-                                                         const CConfig* config, unsigned long marker,
-                                                         unsigned int nSurfDim) {
+void CGradientSmoothingSolver::ComputeSurfaceStiffMatrix(CGeometry* geometry, const CConfig* config,
+                                                         unsigned long marker, unsigned int nSurfDim) {
   SU2_ZONE_SCOPED
   unsigned long iElem, iPoint, iVertex, iDim, iSurfDim;
   unsigned int iNode, jNode, nNodes = 0, nelNodes;
@@ -660,7 +660,6 @@ void CGradientSmoothingSolver::SolveLinearSystem(CGeometry* geometry, const CCon
 
 template <typename Scalar>
 CSysMatrixVectorProduct<Scalar> CGradientSmoothingSolver::GetStiffnessMatrixVectorProduct(CGeometry* geometry,
-                                                                                          CNumerics* numerics,
                                                                                           const CConfig* config) {
   SU2_ZONE_SCOPED
 
@@ -668,12 +667,12 @@ CSysMatrixVectorProduct<Scalar> CGradientSmoothingSolver::GetStiffnessMatrixVect
   if (config->GetSmoothOnSurface()) {
     for (unsigned int iMarker = 0; iMarker < config->GetnMarkerCfgFile(); iMarker++) {
       if (config->GetMarkerAllDV(iMarker) == YES) {
-        ComputeSurfaceStiffMatrix(geometry, numerics, config, iMarker, nDim);
+        ComputeSurfaceStiffMatrix(geometry, config, iMarker, nDim);
       }
     }
     CompleteSurfaceStiffMatrix(geometry);
   } else {
-    Compute_StiffMatrix(geometry, numerics, config);
+    Compute_StiffMatrix(geometry, config);
   }
 
   return CSysMatrixVectorProduct<Scalar>(jacobian, geometry, config);

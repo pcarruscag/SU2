@@ -28,6 +28,7 @@
 #include "../../../Common/include/adt/CADTPointsOnlyClass.hpp"
 #include "../../../Common/include/parallelization/omp_structure.hpp"
 #include "../../include/solvers/CMeshSolver.hpp"
+#include "../../include/numerics/elasticity/CFEALinearElasticity.hpp"
 #include "../../../Common/include/toolboxes/geometry_toolbox.hpp"
 
 using namespace GeometryToolbox;
@@ -391,6 +392,13 @@ void CMeshSolver::SetWallDistance(CGeometry* geometry, CConfig* config) {
     END_SU2_OMP_FOR
   }
   END_SU2_OMP_PARALLEL
+}
+
+void CMeshSolver::InstantiateNumerics(const CGeometry* geometry, CConfig* config, unsigned short iMesh) {
+  /*--- The mesh deformation is only solved on the finest mesh. ---*/
+  if (iMesh != MESH_0) return;
+
+  numericsContainer.Set(FEA_TERM, [&]() { return new CFEAMeshElasticity(nDim, nDim, geometry->GetnElem(), config); });
 }
 
 void CMeshSolver::SetMeshStiffness(CNumerics** numerics, CConfig* config) {

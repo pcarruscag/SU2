@@ -52,12 +52,6 @@
 #include "../../include/variables/CEulerVariable.hpp"
 #include "../../include/variables/CIncEulerVariable.hpp"
 
-#include "../../include/numerics/scalar/scalar_sources.hpp"
-#include "../../include/numerics/elasticity/CFEAElasticity.hpp"
-#include "../../include/numerics/elasticity/CFEALinearElasticity.hpp"
-#include "../../include/numerics/elasticity/CFEANonlinearElasticity.hpp"
-#include "../../include/numerics/elasticity/nonlinear_models.hpp"
-
 #include "../../include/integration/CIntegrationFactory.hpp"
 
 #include "../../include/iteration/CIterationFactory.hpp"
@@ -1187,15 +1181,9 @@ void CDriver::InitializeNumerics(CConfig* config, CGeometry** geometry, CSolver*
          << "------------------- Numerics Preprocessing ( Zone " << config->GetiZone() << " ) -------------------"
          << endl;
 
-  unsigned short iMGlevel, iSol, nVarFEM = 0;
+  unsigned short iMGlevel, iSol;
 
   numerics = new CNumerics***[config->GetnMGLevels() + 1]();
-
-  /*--- Only the structural solver does not create its own numerics. ---*/
-  const bool fem =
-      (config->GetKindSolver() == MainSolver::FEM_ELASTICITY) || (config->GetKindSolver() == MainSolver::DISC_ADJ_FEM);
-
-  if (fem) nVarFEM = solver[MESH_0][FEA_SOL]->GetnVar();
 
   /*--- Definition of the Class for the numerical method:
     numerics_container[INSTANCE_LEVEL][MESH_LEVEL][EQUATION][EQ_TERM] ---*/
@@ -1205,87 +1193,6 @@ void CDriver::InitializeNumerics(CConfig* config, CGeometry** geometry, CSolver*
     for (iSol = 0; iSol < MAX_SOLS; iSol++)
       numerics[iMGlevel][iSol] = new CNumerics*[MAX_TERMS * omp_get_max_threads()]();
   }
-
-  /*--- Instantiate one numerics object per thread for each required term. ---*/
-
-  for (int thread = 0; thread < omp_get_max_threads(); ++thread) {
-    const int offset = thread * MAX_TERMS;
-
-    const int feaTerm = FEA_TERM + offset;
-
-    /*--- Numerics definition for FEM-like problems. ---*/
-
-    if (fem) {
-      /*--- Initialize the container for FEA_TERM. This will be the only one for most of the cases. ---*/
-      switch (config->GetGeometricConditions()) {
-        case StructDeformation::SMALL:
-          switch (config->GetMaterialModel()) {
-            case StructModel::LINEAR_ELASTIC:
-              numerics[MESH_0][FEA_SOL][feaTerm] = new CFEALinearElasticity(nDim, nVarFEM, config);
-              break;
-            default:
-              SU2_MPI::Error("Material model does not correspond to geometric conditions.", CURRENT_FUNCTION);
-              break;
-          }
-          break;
-        case StructDeformation::LARGE:
-          switch (config->GetMaterialModel()) {
-            case StructModel::LINEAR_ELASTIC:
-              SU2_MPI::Error("Material model does not correspond to geometric conditions.", CURRENT_FUNCTION);
-              break;
-            case StructModel::NEO_HOOKEAN:
-              if (config->GetMaterialCompressibility() == StructCompress::COMPRESSIBLE) {
-                numerics[MESH_0][FEA_SOL][feaTerm] = new CFEMNeoHookeanComp(nDim, nVarFEM, config);
-              } else {
-                SU2_MPI::Error("Material model not implemented.", CURRENT_FUNCTION);
-              }
-              break;
-            case StructModel::KNOWLES:
-              if (config->GetMaterialCompressibility() == StructCompress::NEARLY_INCOMP) {
-                numerics[MESH_0][FEA_SOL][feaTerm] = new CFEMKnowlesNearInc(nDim, nVarFEM, config);
-              } else {
-                SU2_MPI::Error("Material model not implemented.", CURRENT_FUNCTION);
-              }
-              break;
-            case StructModel::IDEAL_DE:
-              if (config->GetMaterialCompressibility() == StructCompress::NEARLY_INCOMP) {
-                numerics[MESH_0][FEA_SOL][feaTerm] = new CFEMIdealDE(nDim, nVarFEM, config);
-              } else {
-                SU2_MPI::Error("Material model not implemented.", CURRENT_FUNCTION);
-              }
-              break;
-          }
-          break;
-      }
-
-      /*--- The following definitions only make sense if we have a non-linear solution. ---*/
-      if (config->GetGeometricConditions() == StructDeformation::LARGE) {
-        /*--- This allocates a container for electromechanical effects. ---*/
-
-        bool deEffects = config->GetDEEffects();
-        if (deEffects) numerics[MESH_0][FEA_SOL][DE_TERM + offset] = new CFEMDielectricElastomer(nDim, nVarFEM, config);
-
-        ifstream propertiesFile;
-
-        string filename = config->GetFEAFileName();
-
-        propertiesFile.open(filename.data(), ios::in);
-
-        /*--- In case there is a properties file, containers are allocated for a number of material models. ---*/
-
-        if (!(propertiesFile.fail())) {
-          numerics[MESH_0][FEA_SOL][MAT_NHCOMP + offset] = new CFEMNeoHookeanComp(nDim, nVarFEM, config);
-          numerics[MESH_0][FEA_SOL][MAT_IDEALDE + offset] = new CFEMIdealDE(nDim, nVarFEM, config);
-          numerics[MESH_0][FEA_SOL][MAT_KNOWLES + offset] = new CFEMKnowlesNearInc(nDim, nVarFEM, config);
-        }
-      }
-    }
-
-    /*--- Instantiate the numerics for the mesh solver. ---*/
-    if (config->GetDeformMesh())
-      numerics[MESH_0][MESH_SOL][feaTerm] = new CFEAMeshElasticity(nDim, nDim, geometry[MESH_0]->GetnElem(), config);
-
-  }  // end "per-thread" allocation loop
 
   /*--- The solvers that own their numerics create them, the container points to them. ---*/
 
@@ -1305,17 +1212,11 @@ void CDriver::InitializeNumerics(CConfig* config, CGeometry** geometry, CSolver*
   }
 }
 
-void CDriver::FinalizeNumerics(CNumerics***** numerics, CSolver*** solver, CGeometry**, CConfig* config,
+void CDriver::FinalizeNumerics(CNumerics***** numerics, CSolver***, CGeometry**, CConfig* config,
                                unsigned short valIInst) {
+  /*--- The numerics objects belong to the solvers. ---*/
   for (unsigned short iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
     for (unsigned int iSol = 0; iSol < MAX_SOLS; iSol++) {
-      const auto* sol = solver[iMGlevel][iSol];
-      for (unsigned int iTerm = 0; iTerm < MAX_TERMS * omp_get_max_threads(); iTerm++) {
-        /*--- The objects of the solvers that own their numerics are deleted by the solvers. ---*/
-        auto* obj = numerics[valIInst][iMGlevel][iSol][iTerm];
-        if (sol != nullptr && obj == sol->GetNumerics(iTerm % MAX_TERMS, iTerm / MAX_TERMS)) continue;
-        delete obj;
-      }
       delete[] numerics[valIInst][iMGlevel][iSol];
     }
     delete[] numerics[valIInst][iMGlevel];

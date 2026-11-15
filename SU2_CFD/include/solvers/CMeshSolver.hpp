@@ -122,6 +122,14 @@ class CMeshSolver final : public CFEASolver {
   CMeshSolver(CGeometry* geometry, CConfig* config);
 
   /*!
+   * \brief Creates the numerics objects of the solver, one per term and per thread.
+   * \param[in] geometry - Geometrical definition of the problem.
+   * \param[in] config - Definition of the particular problem.
+   * \param[in] iMesh - Index of the mesh in multigrid computations.
+   */
+  void InstantiateNumerics(const CGeometry* geometry, CConfig* config, unsigned short iMesh) final;
+
+  /*!
    * \brief Grid deformation using the linear elasticity equations.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] numerics - Numerics used in the solution.

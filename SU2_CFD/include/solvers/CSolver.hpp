@@ -3062,26 +3062,22 @@ class CSolver {
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition.
-   * \param[in] solver - the discrete adjoint flow solver corresponding to the problem.
-   * \param[in] numerics - the numerics for this problem.
    * \param[in] config - Definition of the particular problem.
    */
-  virtual void ApplyGradientSmoothingVolume(CGeometry* geometry, CNumerics* numerics, const CConfig* config) {}
+  virtual void ApplyGradientSmoothingVolume(CGeometry* geometry, const CConfig* config) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition.
-   * \param[in] solver - the discrete adjoint flow solver corresponding to the problem.
-   * \param[in] numerics - the numerics for this problem.
    * \param[in] config - Definition of the particular problem.
    *
    */
-  virtual void ApplyGradientSmoothingSurface(CGeometry* geometry, CNumerics* numerics, const CConfig* config) {}
+  virtual void ApplyGradientSmoothingSurface(CGeometry* geometry, const CConfig* config) {}
 
   /*!
    * \brief All steps required for smoothing the whole system on DV level in an iterative way
    */
-  virtual void ApplyGradientSmoothingDV(CGeometry* geometry, CNumerics* numerics, CSurfaceMovement* surfaceMovement,
+  virtual void ApplyGradientSmoothingDV(CGeometry* geometry, CSurfaceMovement* surfaceMovement,
                                         CVolumetricMovement* gridMovement, CConfig* config, su2double** gradient) {}
 
   /*!

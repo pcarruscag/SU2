@@ -28,7 +28,6 @@
 #include "../../include/drivers/CDeformationDriver.hpp"
 
 #include "../../../Common/include/geometry/CPhysicalGeometry.hpp"
-#include "../../../SU2_CFD/include/numerics/elasticity/CFEALinearElasticity.hpp"
 #include "../../../SU2_CFD/include/output/CMeshOutput.hpp"
 #include "../../../SU2_CFD/include/solvers/CMeshSolver.hpp"
 
@@ -243,19 +242,20 @@ void CDeformationDriver::InitializeNumerics() {
     unsigned short nInstZone = nInst[iZone];
     unsigned short nMesh = 1;
     unsigned short nSols = MAX_SOLS;
-    unsigned int nTerm = omp_get_num_threads() * MAX_TERMS;
+    unsigned int nTerm = omp_get_max_threads() * MAX_TERMS;
 
     numericsContainer[iZone] = new CNumerics****[nInstZone]();
     numericsContainer[iZone][INST_0] = new CNumerics***[nMesh]();
     numericsContainer[iZone][INST_0][MESH_0] = new CNumerics**[nSols]();
     numericsContainer[iZone][INST_0][MESH_0][MESH_SOL] = new CNumerics*[nTerm]();
 
+    /*--- The mesh solver creates its numerics, the container points to them. ---*/
+    auto* meshSolver = solverContainer[iZone][INST_0][MESH_0][MESH_SOL];
+    meshSolver->InstantiateNumerics(geometryContainer[iZone][INST_0][MESH_0], configContainer[iZone], MESH_0);
+
     for (int thread = 0; thread < omp_get_max_threads(); ++thread) {
       const int iTerm = FEA_TERM + thread * MAX_TERMS;
-      const int nDim = geometryContainer[iZone][INST_0][MESH_0]->GetnDim();
-
-      numericsContainer[iZone][INST_0][MESH_0][MESH_SOL][iTerm] = new CFEAMeshElasticity(
-          nDim, nDim, geometryContainer[iZone][INST_0][MESH_0]->GetnElem(), configContainer[iZone]);
+      numericsContainer[iZone][INST_0][MESH_0][MESH_SOL][iTerm] = meshSolver->GetNumerics(FEA_TERM, thread);
     }
   }
 }
@@ -552,10 +552,7 @@ void CDeformationDriver::Finalize() {
   if (driverConfig->GetDeformMesh()) {
     for (iZone = 0; iZone < nZone; iZone++) {
       if (numericsContainer[iZone] != nullptr) {
-        for (int thread = 0; thread < omp_get_max_threads(); thread++) {
-          const int iTerm = FEA_TERM + thread * MAX_TERMS;
-          delete numericsContainer[iZone][INST_0][MESH_0][MESH_SOL][iTerm];
-        }
+        /*--- The numerics objects belong to the mesh solver. ---*/
         delete[] numericsContainer[iZone][INST_0][MESH_0][MESH_SOL];
         delete[] numericsContainer[iZone][INST_0][MESH_0];
         delete[] numericsContainer[iZone][INST_0];

@@ -28,6 +28,8 @@
 #pragma once
 
 #include "CFEASolverBase.hpp"
+#include "../numerics/CNumericsContainer.hpp"
+#include "../numerics/elasticity/CFEAElasticity.hpp"
 
 /*!
  * \class CFEASolver
@@ -239,6 +241,8 @@ class CFEASolver : public CFEASolverBase {
    */
   void ComputeOFCompliance(CGeometry* geometry, const CConfig* config);
 
+  CNumericsContainer<CFEAElasticity> numericsContainer; /*!< \brief Numerics objects of the solver. */
+
  public:
   /*!
    * \brief Constructor of the class.
@@ -256,6 +260,24 @@ class CFEASolver : public CFEASolverBase {
    * \brief Destructor of the class.
    */
   ~CFEASolver(void) override;
+
+  /*!
+   * \brief Creates the numerics objects of the solver, one per term and per thread.
+   * \param[in] geometry - Geometrical definition of the problem.
+   * \param[in] config - Definition of the particular problem.
+   * \param[in] iMesh - Index of the mesh in multigrid computations.
+   */
+  void InstantiateNumerics(const CGeometry* geometry, CConfig* config, unsigned short iMesh) override;
+
+  /*!
+   * \brief Numerics object of the solver for a term and a thread.
+   * \param[in] term - Position of the term (FEA_TERM, DE_TERM, ...).
+   * \param[in] thread - Thread.
+   * \return The object, or nullptr if the solver has none for the term.
+   */
+  inline CNumerics* GetNumerics(unsigned short term, int thread) const final {
+    return numericsContainer.Get(term, thread);
+  }
 
   /*!
    * \brief Set residuals to zero.

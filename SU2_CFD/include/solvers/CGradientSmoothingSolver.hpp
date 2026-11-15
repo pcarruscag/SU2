@@ -31,6 +31,7 @@
 #include "../../../Common/include/toolboxes/CSquareMatrixCM.hpp"
 #include "../variables/CSobolevSmoothingVariable.hpp"
 #include "CFEASolverBase.hpp"
+#include "../numerics/CGradSmoothing.hpp"
 
 /*!
  * \brief Main class for defining a Sobolev-based gradient smoothing.
@@ -53,6 +54,8 @@ class CGradientSmoothingSolver final : public CFEASolverBase {
   std::vector<su2double> deltaP; /*!< \brief The smoothed gradient with respect to the design variables. */
 
   CSquareMatrixCM hessian; /*!< \brief The approximated Hessian with respect to the design variables. */
+
+  std::unique_ptr<CGradSmoothing> numerics; /*!< \brief Numerics object of the smoothing equation. */
 
   std::vector<bool>
       visited; /*! <\brief Stores already visited points for surface applications with multiple markers. */
@@ -82,30 +85,30 @@ class CGradientSmoothingSolver final : public CFEASolverBase {
   /*!
    * \brief Main routine for applying the solver on the volume sensitivities
    */
-  void ApplyGradientSmoothingVolume(CGeometry* geometry, CNumerics* numerics, const CConfig* config) override;
+  void ApplyGradientSmoothingVolume(CGeometry* geometry, const CConfig* config) override;
 
   /*!
    * \brief Main routine to apply the method only on the surface for mesh sensitivities
    *        Projects and smoothes only in the normal direction!
    */
-  void ApplyGradientSmoothingSurface(CGeometry* geometry, CNumerics* numerics, const CConfig* config) override;
+  void ApplyGradientSmoothingSurface(CGeometry* geometry, const CConfig* config) override;
 
   /*!
    * \brief All steps required for smoothing the whole system on DV level in an iterative way
    */
-  void ApplyGradientSmoothingDV(CGeometry* geometry, CNumerics* numerics, CSurfaceMovement* surfaceMovement,
+  void ApplyGradientSmoothingDV(CGeometry* geometry, CSurfaceMovement* surfaceMovement,
                                 CVolumetricMovement* gridMovement, CConfig* config, su2double** gradient) override;
 
  private:
   /*!
    * \brief Assemble the stiffness matrix
    */
-  void Compute_StiffMatrix(CGeometry* geometry, CNumerics* numerics, const CConfig* config);
+  void Compute_StiffMatrix(CGeometry* geometry, const CConfig* config);
 
   /*!
    * \brief Compute the stiffness matrix of the surface mesh
    */
-  void ComputeSurfaceStiffMatrix(CGeometry* geometry, CNumerics* numerics, const CConfig* config, unsigned long marker,
+  void ComputeSurfaceStiffMatrix(CGeometry* geometry, const CConfig* config, unsigned long marker,
                                  unsigned int nSurfDim = 1);
 
   /*!
@@ -143,8 +146,7 @@ class CGradientSmoothingSolver final : public CFEASolverBase {
    * \note This always applies the stiffness matrix for all dimensions independent of each other!
    */
   template <typename scalar_type>
-  CSysMatrixVectorProduct<scalar_type> GetStiffnessMatrixVectorProduct(CGeometry* geometry, CNumerics* numerics,
-                                                                       const CConfig* config);
+  CSysMatrixVectorProduct<scalar_type> GetStiffnessMatrixVectorProduct(CGeometry* geometry, const CConfig* config);
 
   /*!
    * \brief calculate the original DV gradient similar to SU2_DOT_AD

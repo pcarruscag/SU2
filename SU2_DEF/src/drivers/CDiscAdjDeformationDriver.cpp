@@ -32,7 +32,6 @@
 #include "../../../Common/include/geometry/CPhysicalGeometry.hpp"
 #include "../../../Common/include/grid_movement/CSurfaceMovement.hpp"
 #include "../../../Common/include/grid_movement/CVolumetricMovementFactory.hpp"
-#include "../../../SU2_CFD/include/numerics/CGradSmoothing.hpp"
 #include "../../../SU2_CFD/include/output/CBaselineOutput.hpp"
 #include "../../../SU2_CFD/include/solvers/CBaselineSolver.hpp"
 #include "../../../SU2_CFD/include/solvers/CGradientSmoothingSolver.hpp"
@@ -914,11 +913,9 @@ void CDiscAdjDeformationDriver::DerivativeTreatmentMeshSensitivity(CGeometry* ge
     SU2_MPI::Error("Unsupported operation modus for the Sobolev Smoothing Solver.", CURRENT_FUNCTION);
   }
 
-  /*-- Construct the smoothing solver and numerics. ---*/
+  /*-- Construct the smoothing solver. ---*/
 
   std::unique_ptr<CSolver> solver(new CGradientSmoothingSolver(geometry, config));
-  unsigned dim = (config->GetSmoothOnSurface() ? geometry->GetnDim() - 1 : geometry->GetnDim());
-  std::unique_ptr<CNumerics> numerics(new CGradSmoothing(dim, config));
 
   if (rank == MASTER_NODE) cout << "Sobolev Smoothing of derivatives is active." << endl;
 
@@ -939,7 +936,7 @@ void CDiscAdjDeformationDriver::DerivativeTreatmentMeshSensitivity(CGeometry* ge
 
       /*--- Perform the smoothing procedure on all boundaries marked as DV marker. ---*/
 
-      solver->ApplyGradientSmoothingSurface(geometry, numerics.get(), config);
+      solver->ApplyGradientSmoothingSurface(geometry, config);
 
       /*--- After applying the solver write the results back. ---*/
 
@@ -951,7 +948,7 @@ void CDiscAdjDeformationDriver::DerivativeTreatmentMeshSensitivity(CGeometry* ge
 
       solver->ReadSensFromGeometry(geometry);
 
-      solver->ApplyGradientSmoothingVolume(geometry, numerics.get(), config);
+      solver->ApplyGradientSmoothingVolume(geometry, config);
 
       /*--- After applying the solver write the results back. ---*/
 
@@ -977,11 +974,9 @@ void CDiscAdjDeformationDriver::DerivativeTreatmentGradient(CGeometry* geometry,
     SU2_MPI::Error("Unsupported operation modus for the Sobolev Smoothing Solver.", CURRENT_FUNCTION);
   }
 
-  /*-- Construct the smoothing solver and numerics. ---*/
+  /*-- Construct the smoothing solver. ---*/
 
   std::unique_ptr<CSolver> solver(new CGradientSmoothingSolver(geometry, config));
-  unsigned dim = (config->GetSmoothOnSurface() ? geometry->GetnDim() - 1 : geometry->GetnDim());
-  std::unique_ptr<CNumerics> numerics(new CGradSmoothing(dim, config));
 
   if (rank == MASTER_NODE) cout << "Sobolev Smoothing of derivatives is active." << endl;
 
@@ -991,8 +986,7 @@ void CDiscAdjDeformationDriver::DerivativeTreatmentGradient(CGeometry* geometry,
 
   /*--- Apply the smoothing procedure on the DV level. ---*/
   if (config->GetSobMode() == EnumSobolevModus::PARAM_LEVEL_COMPLETE) {
-    solver->ApplyGradientSmoothingDV(geometry, numerics.get(), valSurfaceMovement, valGridMovement, config,
-                                     valGradient);
+    solver->ApplyGradientSmoothingDV(geometry, valSurfaceMovement, valGridMovement, config, valGradient);
 
     /*--- If smoothing already took place on the mesh level, or none is requested, just do standard projection. ---*/
   } else if (config->GetSobMode() == EnumSobolevModus::ONLY_GRAD ||
