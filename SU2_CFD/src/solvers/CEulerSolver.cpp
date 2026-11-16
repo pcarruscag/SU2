@@ -435,8 +435,8 @@ void CEulerSolver::InstantiateEdgeNumerics(const CSolver* const* solverContainer
   SU2_ZONE_SCOPED
 
   BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
-    if (config->LowMachCorrection())
-      SU2_MPI::Error("Low-Mach correction is not supported with vectorization.", CURRENT_FUNCTION);
+    if (config->LowMachCorrection() && (config->GetKindConvNumSchemeFlow() == SPACE_CENTERED))
+      SU2_MPI::Error("Low-Mach correction is not supported with centered schemes.", CURRENT_FUNCTION);
 
     if (solverContainer[TURB_SOL])
       edgeNumerics = CNumericsSIMD::CreateNumerics(*config, nDim, mgLevel, solverContainer[TURB_SOL]->GetNodes());
@@ -1963,18 +1963,15 @@ void CEulerSolver::UpwindResidual(CGeometry* geometry, CSolver** solverContainer
   const bool lowMachCorr = config->LowMachCorrection();
 
   /*--- Use vectorization if the scheme supports it. ---*/
-  if (idealGas && !lowMachCorr) {
-    if (config->GetKindUpwindFlow() == UPWIND::ROE || config->GetKindUpwindFlow() == UPWIND::MSW) {
-      EdgeFluxResidual(geometry, solverContainer, config);
-      return;
-    }
+  if (EulerUpwindVectorized(config)) {
+    EdgeFluxResidual(geometry, solverContainer, config);
+    return;
   }
 
   const bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
   const bool boundedScalar = config->GetBoundedScalar();
 
   const bool msw = (config->GetKindUpwindFlow() == UPWIND::MSW);
-  const bool roeTurkel = (config->GetKindUpwindFlow() == UPWIND::TURKEL);
   const auto kindDissipation = config->GetKindRoeLowDiss();
 
   const bool muscl = (config->GetMUSCLFlow() && (iMesh == MESH_0));
@@ -2021,12 +2018,6 @@ void CEulerSolver::UpwindResidual(CGeometry* geometry, CSolver** solverContainer
 
       auto coordI = geometry->nodes->GetCoord(iPoint);
       auto coordJ = geometry->nodes->GetCoord(jPoint);
-
-      /*--- Roe Turkel preconditioning ---*/
-
-      if (roeTurkel) {
-        numerics->SetVelocity2Inf(GeometryToolbox::SquaredNorm(nDim, config->GetVelocityFreeStream()));
-      }
 
       /*--- Grid movement ---*/
 
@@ -2615,7 +2606,7 @@ void CEulerSolver::PrepareImplicitIteration(CGeometry* geometry, CSolver**, CCon
       return matrix;
     }
 
-  } precond(this, config->LowMachPreconditioning() || (config->GetKindUpwindFlow() == UPWIND::TURKEL), nVar);
+  } precond(this, config->LowMachPreconditioning(), nVar);
 
   PrepareImplicitIterationImpl(precond, geometry, config);
 }
@@ -7477,7 +7468,6 @@ void CEulerSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CConf
 void CEulerSolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
   CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
-  CNumerics* viscNumerics = numericsContainer.Get(VISC_BOUND_TERM);
 
   unsigned short iVar, iDim;
   unsigned long iVertex, iPoint;
@@ -7849,7 +7839,6 @@ void CEulerSolver::BCEngineInflow(CGeometry* geometry, CSolver** solverContainer
   SU2_ZONE_SCOPED
 
   CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
-  CNumerics* viscNumerics = numericsContainer.Get(VISC_BOUND_TERM);
 
   unsigned short iDim;
   unsigned long iVertex, iPoint;
@@ -8079,7 +8068,6 @@ void CEulerSolver::BCEngineExhaust(CGeometry* geometry, CSolver** solverContaine
   SU2_ZONE_SCOPED
 
   CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
-  CNumerics* viscNumerics = numericsContainer.Get(VISC_BOUND_TERM);
 
   unsigned short iDim;
   unsigned long iVertex, iPoint;
@@ -8350,7 +8338,6 @@ void CEulerSolver::BCActDisk(CGeometry* geometry, CSolver** solverContainer, CCo
   SU2_ZONE_SCOPED
 
   CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
-  CNumerics* viscNumerics = numericsContainer.Get(VISC_BOUND_TERM);
 
   unsigned short iDim;
   unsigned long iVertex, iPoint, globalIndexDonor, globalIndex;

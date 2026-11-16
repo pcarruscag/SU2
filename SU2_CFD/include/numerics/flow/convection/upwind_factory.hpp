@@ -53,8 +53,6 @@ inline CNumerics* CreateUpwindFlowNumerics(UPWIND scheme, unsigned short nDim, u
       return new CUpwAUSMPLUSUPFlow(nDim, nVar, config);
     case UPWIND::AUSMPLUSUP2:
       return new CUpwAUSMPLUSUP2Flow(nDim, nVar, config);
-    case UPWIND::TURKEL:
-      return new CUpwTurkelFlow(nDim, nVar, config);
     case UPWIND::L2ROE:
       return new CUpwL2RoeFlow(nDim, nVar, config);
     case UPWIND::LMROE:

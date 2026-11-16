@@ -27,8 +27,7 @@
 
 #pragma once
 
-#include "../../CNumericsSIMD.hpp"
-#include "../../util.hpp"
+#include "../../../numerics/util.hpp"
 #include "../variables.hpp"
 #include "common.hpp"
 #include "../../../variables/CEulerVariable.hpp"
@@ -39,13 +38,17 @@
  * \ingroup ConvDiscr
  * \brief Base class for Centered schemes, derived classes implement
  * the dissipation term in a const "FinalizeFlux" method.
- * \note See CRoeBase for the role of Base.
+ * \note See CUpwindBase for the role of Base.
  */
 template <class Derived, class Base>
 class CCenteredBase : public Base {
+ public:
+  using Double = typename Base::Double;
+  using Int = typename Base::Int;
+
  protected:
   using Base::N_DIM;
-  static constexpr size_t N_VAR = CCompressibleConservatives<N_DIM>::N_VAR;
+  static constexpr size_t N_VAR = CCompressibleConservatives<N_DIM, Double>::N_VAR;
   static constexpr size_t N_PRIM_VAR = Max(Base::N_PRIM_VAR, N_DIM + 5);
 
   const su2double gamma;
@@ -78,50 +81,60 @@ class CCenteredBase : public Base {
 
  public:
   /*!
-   * \brief Implementation of the base centered flux.
+   * \brief Options of the interior edges, from the configuration.
    */
-  void ComputeFlux(const Int iEdge, const CConfig& config, const CGeometry& geometry, const CVariable& solution2,
-                   const UpdateType updateType, const Double updateMask, CSysVector<su2double>& vector,
-                   SparseMatrixType& matrix, su2activevector* edgeMassFluxes) const final {
+  FORCEINLINE CFlowFluxOptions InteriorOptions(const CConfig& config) const {
+    CFlowFluxOptions opt;
+    opt.implicit = (config.GetKindTimeIntScheme() == EULER_IMPLICIT);
+    return opt;
+  }
+
+  /*!
+   * \brief Implementation of the base centered flux (see CNumericsSIMD::ComputeFlux and CUpwindBase).
+   * \note Only for interior edges, the neighbor counts of the points come from the geometry of the sides.
+   */
+  template <class Sides>
+  FORCEINLINE void ComputeFlux(const CFlowFluxOptions& opt, const Int iFace, const Sides& sides,
+                               const UpdateType updateType, const Double updateMask, CSysVector<su2double>& vector,
+                               SparseMatrixType& matrix, su2activevector* edgeMassFluxes) const {
     /*--- Start preaccumulation, inputs are registered
      *    automatically in "gatherVariables". ---*/
     AD::StartPreacc();
 
-    const bool implicit = (config.GetKindTimeIntScheme() == EULER_IMPLICIT);
-    const auto& solution = static_cast<const CEulerVariable&>(solution2);
+    const bool implicit = opt.implicit;
 
-    const auto iPoint = geometry.edges->GetNode(iEdge, 0);
-    const auto jPoint = geometry.edges->GetNode(iEdge, 1);
+    const auto iPoint = sides.PointI(iFace);
+    const auto jPoint = sides.PointJ(iFace);
 
     /*--- Geometric properties. ---*/
 
-    const auto normal = GatherVariables<N_DIM>(iEdge, geometry.edges->GetNormal());
+    const auto normal = GatherVariables<N_DIM>(iFace, sides.Normals());
     const auto area = Norm(normal);
-    VectorDbl<N_DIM> unitNormal;
+    Vector<Double, N_DIM> unitNormal;
     for (size_t iDim = 0; iDim < N_DIM; ++iDim) {
       unitNormal(iDim) = normal(iDim) / area;
     }
 
     /*--- Primitive variables. ---*/
 
-    CPair<CCompressiblePrimitives<N_DIM, N_PRIM_VAR> > v;
-    v.i.all = GatherVariables<N_PRIM_VAR>(iPoint, solution.GetPrimitive());
-    v.j.all = GatherVariables<N_PRIM_VAR>(jPoint, solution.GetPrimitive());
+    CPair<CCompressiblePrimitives<N_DIM, N_PRIM_VAR, Double> > v;
+    v.i.all = GatherVariables<N_PRIM_VAR>(iPoint, sides.NodesI().GetPrimitive());
+    v.j.all = GatherVariables<N_PRIM_VAR>(jPoint, sides.NodesJ().GetPrimitive());
 
-    CCompressiblePrimitives<N_DIM, N_PRIM_VAR> avgV;
+    CCompressiblePrimitives<N_DIM, N_PRIM_VAR, Double> avgV;
     for (size_t iVar = 0; iVar < N_PRIM_VAR; ++iVar) {
       avgV.all(iVar) = 0.5 * (v.i.all(iVar) + v.j.all(iVar));
     }
 
     /*--- Compute conservative variables. ---*/
 
-    CPair<CCompressibleConservatives<N_DIM> > u;
+    CPair<CCompressibleConservatives<N_DIM, Double> > u;
     u.i = CompressibleConservatives(v.i);
     u.j = CompressibleConservatives(v.j);
 
     auto avgU = CompressibleConservatives(avgV);
 
-    VectorDbl<N_VAR> diffU;
+    Vector<Double, N_VAR> diffU;
     for (size_t iVar = 0; iVar < N_VAR - 1; ++iVar) {
       diffU(iVar) = u.i.all(iVar) - u.j.all(iVar);
     }
@@ -131,7 +144,7 @@ class CCenteredBase : public Base {
 
     auto flux = InviscidProjFlux(avgV, avgU, normal);
 
-    MatrixDbl<N_VAR> jacI, jacJ;
+    Matrix<Double, N_VAR, N_VAR> jacI, jacJ;
     if (implicit) {
       jacI = InviscidProjJac(gamma, v.i.Velocity(), u.i.Energy(), normal, 0.5);
       jacJ = InviscidProjJac(gamma, v.j.Velocity(), u.j.Energy(), normal, 0.5);
@@ -141,9 +154,8 @@ class CCenteredBase : public Base {
 
     Double projGridVel = 0.0;
     if (dynamicGrid) {
-      const auto& gridVel = geometry.nodes->GetGridVel();
-      projGridVel = 0.5 * (Dot(GatherVariables<N_DIM>(iPoint, gridVel), normal) +
-                           Dot(GatherVariables<N_DIM>(jPoint, gridVel), normal));
+      projGridVel = 0.5 * (Dot(GatherVariables<N_DIM>(iPoint, sides.GridVelI()), normal) +
+                           Dot(GatherVariables<N_DIM>(jPoint, sides.GridVelJ()), normal));
 
       for (size_t iVar = 0; iVar < N_VAR; ++iVar) {
         flux(iVar) -= projGridVel * avgU.all(iVar);
@@ -160,13 +172,11 @@ class CCenteredBase : public Base {
 
     const auto derived = static_cast<const Derived*>(this);
 
-    derived->FinalizeFlux(flux, jacI, jacJ, implicit, area, projVel, avgV, v, diffU, iPoint, jPoint, geometry, solution,
-                          unitNormal);
+    derived->FinalizeFlux(flux, jacI, jacJ, implicit, area, projVel, avgV, v, diffU, iPoint, jPoint, sides, unitNormal);
 
-    /*--- Add the contributions from the base class (static decorator). ---*/
+    /*--- Add the contributions from the base class (static decorator), the i-j vector is computed there. ---*/
 
-    Base::ViscousTerms(iEdge, iPoint, jPoint, avgV, v, solution2, geometry, config, area, unitNormal, implicit, flux,
-                       jacI, jacJ);
+    Base::ViscousTerms(iFace, iPoint, jPoint, sides, avgV, v, nullptr, area, unitNormal, implicit, flux, jacI, jacJ);
 
     /*--- Stop preaccumulation. ---*/
 
@@ -174,11 +184,11 @@ class CCenteredBase : public Base {
 
     /*--- Update the vector and system matrix. ---*/
 
-    UpdateLinearSystem(iEdge, iPoint, jPoint, implicit, updateType, updateMask, flux, jacI, jacJ, vector, matrix);
+    UpdateLinearSystem(iFace, iPoint, jPoint, implicit, updateType, updateMask, flux, jacI, jacJ, vector, matrix);
 
     /*--- Store the mass flux (density-equation flux) for bounded-scalar transport. ---*/
 
-    UpdateEdgeMassFlux(iEdge, flux(0), edgeMassFluxes);
+    UpdateEdgeMassFlux(iFace, flux(0), edgeMassFluxes);
   }
 };
 
@@ -189,8 +199,12 @@ class CCenteredBase : public Base {
  */
 template <class Decorator>
 class CJSTScheme : public CCenteredBase<CJSTScheme<Decorator>, Decorator> {
- private:
+ public:
   using Base = CCenteredBase<CJSTScheme<Decorator>, Decorator>;
+  using Double = typename Base::Double;
+  using Int = typename Base::Int;
+
+ private:
   using Base::fixFactor;
   using Base::gamma;
   using Base::N_DIM;
@@ -211,31 +225,31 @@ class CJSTScheme : public CCenteredBase<CJSTScheme<Decorator>, Decorator> {
    * \brief Updates flux and Jacobians with JST dissipation.
    * \note "Ts" is here just in case other schemes in the family need extra args.
    */
-  template <class PrimVarType, class... Ts>
-  FORCEINLINE void FinalizeFlux(VectorDbl<N_VAR>& flux, MatrixDbl<N_VAR>& jacI, MatrixDbl<N_VAR>& jacJ,
-                                const bool implicit, const Double& area, const Double& projVel, const PrimVarType& avgV,
-                                const CPair<PrimVarType>& v, const VectorDbl<N_VAR>& diffU, const Int& iPoint,
-                                const Int& jPoint, const CGeometry& geometry, const CEulerVariable& solution,
-                                Ts&...) const {
+  template <class PrimVarType, class Sides, class... Ts>
+  FORCEINLINE void FinalizeFlux(Vector<Double, N_VAR>& flux, Matrix<Double, N_VAR, N_VAR>& jacI,
+                                Matrix<Double, N_VAR, N_VAR>& jacJ, const bool implicit, const Double& area,
+                                const Double& projVel, const PrimVarType& avgV, const CPair<PrimVarType>& v,
+                                const Vector<Double, N_VAR>& diffU, const Int& iPoint, const Int& jPoint,
+                                const Sides& sides, Ts&...) const {
     Double lambda = abs(projVel) + avgV.SpeedSound() * area;
-    lambda = CorrectedSpectralRadius(iPoint, jPoint, lambda, stretchParam, solution);
+    lambda = CorrectedSpectralRadius(iPoint, jPoint, sides, lambda, stretchParam);
 
     /*--- Compute dissipation coefficients. ---*/
 
-    const auto ni = Base::NumNeighbor(iPoint, geometry);
-    const auto nj = Base::NumNeighbor(jPoint, geometry);
+    const auto ni = Base::NumNeighbor(iPoint, sides.Geometry());
+    const auto nj = Base::NumNeighbor(jPoint, sides.Geometry());
     const Double sc2 = 3 * (ni + nj) / (ni * nj);
     const Double sc4 = 0.25 * pow(sc2, 2);
 
-    const auto si = GatherVariables(iPoint, solution.GetSensor());
-    const auto sj = GatherVariables(jPoint, solution.GetSensor());
+    const auto si = GatherVariables(iPoint, sides.NodesI().GetSensor());
+    const auto sj = GatherVariables(jPoint, sides.NodesJ().GetSensor());
     const Double eps2 = kappa2 * 0.5 * (si + sj) * sc2;
     const Double eps4 = fmax(0.0, kappa4 - eps2) * sc4;
 
     /*--- Update flux and Jacobians with dissipation terms. ---*/
 
-    const auto laplI = GatherVariables<N_VAR>(iPoint, solution.GetUndividedLaplacian());
-    const auto laplJ = GatherVariables<N_VAR>(jPoint, solution.GetUndividedLaplacian());
+    const auto laplI = GatherVariables<N_VAR>(iPoint, sides.NodesI().GetUndividedLaplacian());
+    const auto laplJ = GatherVariables<N_VAR>(jPoint, sides.NodesJ().GetUndividedLaplacian());
 
     for (size_t iVar = 0; iVar < N_VAR; ++iVar) {
       flux(iVar) += (eps2 * diffU(iVar) - eps4 * (laplI(iVar) - laplJ(iVar))) * lambda;
@@ -257,8 +271,12 @@ class CJSTScheme : public CCenteredBase<CJSTScheme<Decorator>, Decorator> {
  */
 template <class Decorator>
 class CJSTmatScheme : public CCenteredBase<CJSTmatScheme<Decorator>, Decorator> {
- private:
+ public:
   using Base = CCenteredBase<CJSTmatScheme<Decorator>, Decorator>;
+  using Double = typename Base::Double;
+  using Int = typename Base::Int;
+
+ private:
   using Base::fixFactor;
   using Base::gamma;
   using Base::N_DIM;
@@ -282,33 +300,33 @@ class CJSTmatScheme : public CCenteredBase<CJSTmatScheme<Decorator>, Decorator> 
    * \brief Updates flux and Jacobians.
    * \note "Ts" is here just in case other schemes in the family need extra args.
    */
-  template <class PrimVarType, class... Ts>
-  FORCEINLINE void FinalizeFlux(VectorDbl<N_VAR>& flux, MatrixDbl<N_VAR>& jacI, MatrixDbl<N_VAR>& jacJ,
-                                const bool implicit, const Double& area, const Double& projVel, const PrimVarType& avgV,
-                                const CPair<PrimVarType>& v, const VectorDbl<N_VAR>& diffU, const Int& iPoint,
-                                const Int& jPoint, const CGeometry& geometry, const CEulerVariable& solution,
-                                const VectorDbl<N_DIM>& unitNormal, Ts&...) const {
+  template <class PrimVarType, class Sides, class... Ts>
+  FORCEINLINE void FinalizeFlux(Vector<Double, N_VAR>& flux, Matrix<Double, N_VAR, N_VAR>& jacI,
+                                Matrix<Double, N_VAR, N_VAR>& jacJ, const bool implicit, const Double& area,
+                                const Double& projVel, const PrimVarType& avgV, const CPair<PrimVarType>& v,
+                                const Vector<Double, N_VAR>& diffU, const Int& iPoint, const Int& jPoint,
+                                const Sides& sides, const Vector<Double, N_DIM>& unitNormal, Ts&...) const {
     /*--- Compute scalar dissipation. ---*/
 
-    const auto ni = Base::NumNeighbor(iPoint, geometry);
-    const auto nj = Base::NumNeighbor(jPoint, geometry);
+    const auto ni = Base::NumNeighbor(iPoint, sides.Geometry());
+    const auto nj = Base::NumNeighbor(jPoint, sides.Geometry());
     const Double sc2 = 3 * (ni + nj) / (ni * nj);
     const Double sc4 = 0.25 * pow(sc2, 2);
 
-    const auto si = GatherVariables(iPoint, solution.GetSensor());
-    const auto sj = GatherVariables(jPoint, solution.GetSensor());
+    const auto si = GatherVariables(iPoint, sides.NodesI().GetSensor());
+    const auto sj = GatherVariables(jPoint, sides.NodesJ().GetSensor());
     const Double eps2 = kappa2 * 0.5 * (si + sj) * sc2;
     const Double eps4 = fmax(0.0, kappa4 - eps2) * sc4;
 
-    const auto laplI = GatherVariables<N_VAR>(iPoint, solution.GetUndividedLaplacian());
-    const auto laplJ = GatherVariables<N_VAR>(jPoint, solution.GetUndividedLaplacian());
+    const auto laplI = GatherVariables<N_VAR>(iPoint, sides.NodesI().GetUndividedLaplacian());
+    const auto laplJ = GatherVariables<N_VAR>(jPoint, sides.NodesJ().GetUndividedLaplacian());
 
-    VectorDbl<N_VAR> scalarDissip;
+    Vector<Double, N_VAR> scalarDissip;
     for (size_t iVar = 0; iVar < N_VAR; ++iVar) {
       scalarDissip(iVar) = eps2 * diffU(iVar) - eps4 * (laplI(iVar) - laplJ(iVar));
     }
 
-    MatrixDbl<N_VAR> scalarJac;
+    Matrix<Double, N_VAR, N_VAR> scalarJac;
     if (implicit) {
       scalarJac = Double(0.0);
       Double factor = fixFactor * (eps2 + 0.5 * eps4 * (ni + nj + 2));
@@ -325,7 +343,7 @@ class CJSTmatScheme : public CCenteredBase<CJSTmatScheme<Decorator>, Decorator> 
 
     /*--- Compute limited absolute eigenvalues (times area). ---*/
 
-    VectorDbl<N_VAR> Lambda;
+    Vector<Double, N_VAR> Lambda;
     for (size_t iDim = 0; iDim < N_DIM; ++iDim) {
       Lambda(iDim) = projVel;
     }
@@ -371,8 +389,12 @@ class CJSTmatScheme : public CCenteredBase<CJSTmatScheme<Decorator>, Decorator> 
  */
 template <class Decorator>
 class CJSTkeScheme : public CCenteredBase<CJSTkeScheme<Decorator>, Decorator> {
- private:
+ public:
   using Base = CCenteredBase<CJSTkeScheme<Decorator>, Decorator>;
+  using Double = typename Base::Double;
+  using Int = typename Base::Int;
+
+ private:
   using Base::fixFactor;
   using Base::gamma;
   using Base::N_DIM;
@@ -391,23 +413,23 @@ class CJSTkeScheme : public CCenteredBase<CJSTkeScheme<Decorator>, Decorator> {
    * \brief Updates flux and Jacobians with 2nd order dissipation.
    * \note "Ts" is here just in case other schemes in the family need extra args.
    */
-  template <class PrimVarType, class... Ts>
-  FORCEINLINE void FinalizeFlux(VectorDbl<N_VAR>& flux, MatrixDbl<N_VAR>& jacI, MatrixDbl<N_VAR>& jacJ,
-                                const bool implicit, const Double& area, const Double& projVel, const PrimVarType& avgV,
-                                const CPair<PrimVarType>& v, const VectorDbl<N_VAR>& diffU, const Int& iPoint,
-                                const Int& jPoint, const CGeometry& geometry, const CEulerVariable& solution,
-                                Ts&...) const {
+  template <class PrimVarType, class Sides, class... Ts>
+  FORCEINLINE void FinalizeFlux(Vector<Double, N_VAR>& flux, Matrix<Double, N_VAR, N_VAR>& jacI,
+                                Matrix<Double, N_VAR, N_VAR>& jacJ, const bool implicit, const Double& area,
+                                const Double& projVel, const PrimVarType& avgV, const CPair<PrimVarType>& v,
+                                const Vector<Double, N_VAR>& diffU, const Int& iPoint, const Int& jPoint,
+                                const Sides& sides, Ts&...) const {
     Double lambda = abs(projVel) + avgV.SpeedSound() * area;
-    lambda = CorrectedSpectralRadius(iPoint, jPoint, lambda, stretchParam, solution);
+    lambda = CorrectedSpectralRadius(iPoint, jPoint, sides, lambda, stretchParam);
 
     /*--- Compute dissipation coefficient. ---*/
 
-    const auto ni = Base::NumNeighbor(iPoint, geometry);
-    const auto nj = Base::NumNeighbor(jPoint, geometry);
+    const auto ni = Base::NumNeighbor(iPoint, sides.Geometry());
+    const auto nj = Base::NumNeighbor(jPoint, sides.Geometry());
     const Double sc2 = 3 * (ni + nj) / (ni * nj);
 
-    const auto si = GatherVariables(iPoint, solution.GetSensor());
-    const auto sj = GatherVariables(jPoint, solution.GetSensor());
+    const auto si = GatherVariables(iPoint, sides.NodesI().GetSensor());
+    const auto sj = GatherVariables(jPoint, sides.NodesJ().GetSensor());
     const Double dissip = kappa2 * 0.5 * (si + sj) * sc2 * lambda;
 
     /*--- Update flux and Jacobians with dissipation term. ---*/
@@ -430,8 +452,12 @@ class CJSTkeScheme : public CCenteredBase<CJSTkeScheme<Decorator>, Decorator> {
  */
 template <class Decorator>
 class CLaxScheme : public CCenteredBase<CLaxScheme<Decorator>, Decorator> {
- private:
+ public:
   using Base = CCenteredBase<CLaxScheme<Decorator>, Decorator>;
+  using Double = typename Base::Double;
+  using Int = typename Base::Int;
+
+ private:
   using Base::fixFactor;
   using Base::gamma;
   using Base::N_DIM;
@@ -450,19 +476,19 @@ class CLaxScheme : public CCenteredBase<CLaxScheme<Decorator>, Decorator> {
    * \brief Updates flux and Jacobians with 1st order scalar dissipation.
    * \note "Ts" is here just in case other schemes in the family need extra args.
    */
-  template <class PrimVarType, class... Ts>
-  FORCEINLINE void FinalizeFlux(VectorDbl<N_VAR>& flux, MatrixDbl<N_VAR>& jacI, MatrixDbl<N_VAR>& jacJ,
-                                const bool implicit, const Double& area, const Double& projVel, const PrimVarType& avgV,
-                                const CPair<PrimVarType>& v, const VectorDbl<N_VAR>& diffU, const Int& iPoint,
-                                const Int& jPoint, const CGeometry& geometry, const CEulerVariable& solution,
-                                Ts&...) const {
+  template <class PrimVarType, class Sides, class... Ts>
+  FORCEINLINE void FinalizeFlux(Vector<Double, N_VAR>& flux, Matrix<Double, N_VAR, N_VAR>& jacI,
+                                Matrix<Double, N_VAR, N_VAR>& jacJ, const bool implicit, const Double& area,
+                                const Double& projVel, const PrimVarType& avgV, const CPair<PrimVarType>& v,
+                                const Vector<Double, N_VAR>& diffU, const Int& iPoint, const Int& jPoint,
+                                const Sides& sides, Ts&...) const {
     Double lambda = abs(projVel) + avgV.SpeedSound() * area;
-    lambda = CorrectedSpectralRadius(iPoint, jPoint, lambda, stretchParam, solution);
+    lambda = CorrectedSpectralRadius(iPoint, jPoint, sides, lambda, stretchParam);
 
     /*--- Compute dissipation coefficient. ---*/
 
-    const auto ni = Base::NumNeighbor(iPoint, geometry);
-    const auto nj = Base::NumNeighbor(jPoint, geometry);
+    const auto ni = Base::NumNeighbor(iPoint, sides.Geometry());
+    const auto nj = Base::NumNeighbor(jPoint, sides.Geometry());
     const Double dissip = kappa0 * N_DIM * (ni + nj) / (ni * nj) * lambda;
 
     /*--- Update flux and Jacobians with dissipation term. ---*/

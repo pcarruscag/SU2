@@ -2289,9 +2289,7 @@ void CConfig::SetConfigOptions() {
   AddBoolOption("LOW_MACH_PREC", lowMachPrecon, false);
   /* DESCRIPTION: Post-reconstruction correction for low Mach number flows */
   AddBoolOption("LOW_MACH_CORR", lowMachCorr, false);
-  /* DESCRIPTION: Minimum value for beta for the Roe-Turkel preconditioner */
-  AddDoubleOption("MIN_ROE_TURKEL_PREC", minBetaRoeTurkel, 0.01);
-  /* DESCRIPTION: Maximum value for beta for the Roe-Turkel preconditioner */
+  /* DESCRIPTION: Maximum value for beta for the low Mach preconditioner (LOW_MACH_PREC) */
   AddDoubleOption("MAX_ROE_TURKEL_PREC", maxBetaRoeTurkel, 0.2);
   /* DESCRIPTION: Entropy fix factor */
   AddDoubleOption("ENTROPY_FIX_COEFF", entropyFixCoeff, 0.001);
@@ -3692,6 +3690,8 @@ void CConfig::SetConfigParsing(istream& configBuffer) {
         else if (!optionName.compare("INC_INLET_USENORMAL"))
           newString.append(
               "INC_INLET_USENORMAL is deprecated. Use INLET_USE_NORMAL instead (compatible with all solvers).\n\n");
+        else if (!optionName.compare("MIN_ROE_TURKEL_PREC"))
+          newString.append("MIN_ROE_TURKEL_PREC was removed with the TURKEL_PREC scheme.\n\n");
         else if (!optionName.compare("DATADRIVEN_INITIAL_ENERGY") || !optionName.compare("DATADRIVEN_INITIAL_DENSITY"))
           newString.append(
               "DATADRIVEN_INITIAL_ENERGY and DATADRIVEN_INITIAL_DENSITY are deprecated, there are no "
@@ -3781,6 +3781,9 @@ void CConfig::SetConfigParsing(istream& configBuffer) {
           if (optionValue[0] == "BC")
             errorString.append(
                 "Option KIND_TRANS_MODEL=BC is deprecated. Use KIND_TURB_MODEL=SA, SA_OPTIONS=BCM instead.\n");
+        } else if (optionValue[0] == "TURKEL_PREC") {
+          errorString.append("The TURKEL_PREC scheme was removed, for low Mach number flows consider L2ROE, LMROE, ");
+          errorString.append("or ROE with LOW_MACH_CORR= YES.\n");
         }
         errorString.append(out);
         errorString.append("\n");
@@ -8089,7 +8092,6 @@ void CConfig::SetOutput(Su2Component software, unsigned short izone) {
       if (kindConvNumSchemeFlow == SPACE_UPWIND) {
         if (kindUpwindFlow == UPWIND::ROE)
           cout << "Roe (with entropy fix = " << entropyFixCoeff << ") solver for the flow inviscid terms." << endl;
-        if (kindUpwindFlow == UPWIND::TURKEL) cout << "Roe-Turkel solver for the flow inviscid terms." << endl;
         if (kindUpwindFlow == UPWIND::AUSM) cout << "AUSM solver for the flow inviscid terms." << endl;
         if (kindUpwindFlow == UPWIND::HLLC) cout << "HLLC solver for the flow inviscid terms." << endl;
         if (kindUpwindFlow == UPWIND::SW) cout << "Steger-Warming solver for the flow inviscid terms." << endl;

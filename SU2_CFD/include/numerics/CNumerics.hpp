@@ -140,7 +140,6 @@ class CNumerics {
       volume,                                /*!< \brief Volume of the control volume around point i. */
       avgVolume; /*!< \brief Average of the control Volume around point i for vorticity confinement parameter correction
                   */
-  su2double vel2Inf;                        /*!< \brief value of the square of freestream speed. */
   const su2double *vorticityI, *vorticityJ; /*!< \brief Vorticity. */
   su2double strainMagI, strainMagJ;         /*!< \brief Strain rate magnitude. */
   su2double dissipationI, dissipationJ;     /*!< \brief Dissipation. */
@@ -220,12 +219,6 @@ class CNumerics {
    * \param[in] timestep - Value of the time step.
    */
   inline void SetTimeStep(su2double timestep) { timeStep = timestep; }
-
-  /*!
-   * \brief Set the freestream velocity square.
-   * \param[in] SetVelocity2_Inf - Value of the square of the freestream velocity.
-   */
-  inline void SetVelocity2Inf(su2double velocity2) { vel2Inf = velocity2; }
 
   /*!
    * \brief Set the value of the vorticity

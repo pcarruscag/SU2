@@ -687,8 +687,7 @@ class CConfig {
                               schemes */
   su2double geoWaterlineLocation; /*!< \brief Location of the waterline. */
 
-  su2double minBetaRoeTurkel,         /*!< \brief Minimum value of Beta for the Roe-Turkel low Mach preconditioner. */
-      maxBetaRoeTurkel;               /*!< \brief Maximum value of Beta for the Roe-Turkel low Mach preconditioner. */
+  su2double maxBetaRoeTurkel;         /*!< \brief Maximum value of Beta for the low Mach preconditioner. */
   unsigned long gridDefNonlinearIter; /*!< \brief Number of nonlinear increments for grid deformation. */
   unsigned short deformStiffnessType; /*!< \brief Type of element stiffness imposed for FEA mesh deformation. */
   bool deformMesh;                    /*!< \brief Determines whether the mesh will be deformed. */
@@ -6253,14 +6252,8 @@ class CConfig {
   unsigned short GetMoveMotionOrigin(unsigned short marker) const { return moveMotionOrigin[marker]; }
 
   /*!
-   * \brief Get the minimum value of Beta for Roe-Turkel preconditioner
-   * \return the minimum value of Beta for Roe-Turkel preconditioner
-   */
-  su2double GetminTurkelBeta() const { return minBetaRoeTurkel; }
-
-  /*!
-   * \brief Get the minimum value of Beta for Roe-Turkel preconditioner
-   * \return the minimum value of Beta for Roe-Turkel preconditioner
+   * \brief Get the maximum value of Beta for the low Mach preconditioner (LOW_MACH_PREC).
+   * \return the maximum value of Beta for the low Mach preconditioner
    */
   su2double GetmaxTurkelBeta() const { return maxBetaRoeTurkel; }
 

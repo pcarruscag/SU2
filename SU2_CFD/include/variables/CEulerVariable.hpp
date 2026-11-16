@@ -31,6 +31,11 @@
 #include "CFlowVariable.hpp"
 
 /*!
+ * \brief Returns true if the upwind scheme of the flow equations is vectorized (see CNumericsSIMD).
+ */
+bool EulerUpwindVectorized(const CConfig* config);
+
+/*!
  * \brief Returns the number of primitive variables for which to compute gradients.
  */
 unsigned long EulerNPrimVarGrad(const CConfig* config, unsigned long ndim);

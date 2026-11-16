@@ -45,7 +45,7 @@ class CVariable;
  * \class CNumericsSIMD
  * \ingroup ConvDiscr
  * \brief Base class to define the interface.
- * \note See CNumericsEmptyDecorator.
+ * \note Implemented by CNumericsSIMDKernel (CNumericsSIMDKernel.hpp), see also CNoViscousFlux.
  */
 class CNumericsSIMD {
  public:

@@ -170,54 +170,6 @@ class CUpwLMRoeFlow final : public CUpwRoeBaseFlow {
 };
 
 /*!
- * \class CUpwTurkel_Flow
- * \brief Class for solving an approximate Riemann solver of Roe with Turkel Preconditioning for the flow equations.
- * \ingroup ConvDiscr
- * \author A. K. Lonkar
- */
-class CUpwTurkelFlow final : public CNumerics {
- private:
-  bool implicit, dynamicGrid;
-  su2double* diffU;
-  su2double *velocityI, *velocityJ, *roeVelocity;
-  su2double *projFluxI, *projFluxJ;
-  su2double *lambda, *epsilon;
-  su2double **absPeJac, **invRinvPe, **rTensor, **matrix, **artVisc;
-  su2double sqVel, densityI, energyI, soundSpeedI, pressureI, enthalpyI, densityJ, energyJ, soundSpeedJ, pressureJ,
-      enthalpyJ, r, roePressure, roeDensity, roeEnthalpy, roeSoundSpeed, projVelocity, projVelocityI, projVelocityJ;
-  unsigned short iDim, iVar, jVar, kVar;
-  su2double beta, betaMin, betaMax;
-  su2double rHat, sHat, tHat, rhoB2a2, sqrOneMBetasqrLam1;
-  su2double beta2, oneMBetasqr, onePBetasqr, sqrTwoBetaCArea;
-  su2double localMach;
-
-  su2double* flux = nullptr;       /*!< \brief The flux accross the face. */
-  su2double** jacobianI = nullptr; /*!< \brief The Jacobian w.r.t. point i after computation. */
-  su2double** jacobianJ = nullptr; /*!< \brief The Jacobian w.r.t. point j after computation. */
-
- public:
-  /*!
-   * \brief Constructor of the class.
-   * \param[in] valNDim - Number of dimensions of the problem.
-   * \param[in] valNVar - Number of variables of the problem.
-   * \param[in] config - Definition of the particular problem.
-   */
-  CUpwTurkelFlow(unsigned short valNDim, unsigned short valNVar, const CConfig* config);
-
-  /*!
-   * \brief Destructor of the class.
-   */
-  ~CUpwTurkelFlow(void) override;
-
-  /*!
-   * \brief Compute the Roe's flux between two nodes i and j.
-   * \param[in] config - Definition of the particular problem.
-   * \return A lightweight const-view (read-only) of the residual/flux and Jacobians.
-   */
-  ResidualType<> ComputeResidual(const CConfig* config) override;
-};
-
-/*!
  * \class CUpwGeneralRoe_Flow
  * \brief Class for solving an approximate Riemann solver of Roe for the flow equations for a general fluid model.
  * \ingroup ConvDiscr

@@ -322,9 +322,11 @@ void CUpwL2RoeFlow::FinalizeResidual(su2double* residual, su2double** valJacobia
     deltaWave[2] = projDeltaVel + deltaP / (roeDensity * roeSoundSpeed);
     deltaWave[3] = -projDeltaVel + deltaP / (roeDensity * roeSoundSpeed);
   } else {
-    deltaWave[0] = deltaRho - deltaP / roeSoundSpeed2;
-    deltaWave[1] = (unitNormal[0] * deltaVel[2] - unitNormal[2] * deltaVel[0]) * zeta;
-    deltaWave[2] = (unitNormal[1] * deltaVel[0] - unitNormal[0] * deltaVel[1]) * zeta;
+    /*--- The first 3 columns of the P matrix combine the entropy and shear waves (weighted by the normal). ---*/
+    const su2double entropyWave = deltaRho - deltaP / roeSoundSpeed2;
+    deltaWave[0] = unitNormal[0] * entropyWave + (unitNormal[2] * deltaVel[1] - unitNormal[1] * deltaVel[2]) * zeta;
+    deltaWave[1] = unitNormal[1] * entropyWave + (unitNormal[0] * deltaVel[2] - unitNormal[2] * deltaVel[0]) * zeta;
+    deltaWave[2] = unitNormal[2] * entropyWave + (unitNormal[1] * deltaVel[0] - unitNormal[0] * deltaVel[1]) * zeta;
     deltaWave[3] = projDeltaVel + deltaP / (roeDensity * roeSoundSpeed);
     deltaWave[4] = -projDeltaVel + deltaP / (roeDensity * roeSoundSpeed);
   }
@@ -393,9 +395,11 @@ void CUpwLMRoeFlow::FinalizeResidual(su2double* residual, su2double** valJacobia
     deltaWave[2] = projDeltaVel + deltaP / (roeDensity * roeSoundSpeed);
     deltaWave[3] = -projDeltaVel + deltaP / (roeDensity * roeSoundSpeed);
   } else {
-    deltaWave[0] = deltaRho - deltaP / roeSoundSpeed2;
-    deltaWave[1] = (unitNormal[0] * deltaVel[2] - unitNormal[2] * deltaVel[0]);
-    deltaWave[2] = (unitNormal[1] * deltaVel[0] - unitNormal[0] * deltaVel[1]);
+    /*--- The first 3 columns of the P matrix combine the entropy and shear waves (weighted by the normal). ---*/
+    const su2double entropyWave = deltaRho - deltaP / roeSoundSpeed2;
+    deltaWave[0] = unitNormal[0] * entropyWave + (unitNormal[2] * deltaVel[1] - unitNormal[1] * deltaVel[2]);
+    deltaWave[1] = unitNormal[1] * entropyWave + (unitNormal[0] * deltaVel[2] - unitNormal[2] * deltaVel[0]);
+    deltaWave[2] = unitNormal[2] * entropyWave + (unitNormal[1] * deltaVel[0] - unitNormal[0] * deltaVel[1]);
     deltaWave[3] = projDeltaVel + deltaP / (roeDensity * roeSoundSpeed);
     deltaWave[4] = -projDeltaVel + deltaP / (roeDensity * roeSoundSpeed);
   }
@@ -423,240 +427,6 @@ void CUpwLMRoeFlow::FinalizeResidual(su2double* residual, su2double** valJacobia
       valJacobianJ[iVar][jVar] -= (1.0 - kappa) * projModJacTensorIj * area;
     }
   }
-}
-
-CUpwTurkelFlow::CUpwTurkelFlow(unsigned short valNDim, unsigned short valNVar, const CConfig* config)
-    : CNumerics(valNDim, valNVar, config) {
-  implicit = (config->GetKindTimeIntSchemeFlow() == EULER_IMPLICIT);
-  /* A grid is defined as dynamic if there's rigid grid movement or grid deformation AND the problem is time domain */
-  dynamicGrid = config->GetDynamicGrid();
-
-  gamma = config->GetGamma();
-  gammaMinusOne = gamma - 1.0;
-
-  betaMin = config->GetminTurkelBeta();
-  betaMax = config->GetmaxTurkelBeta();
-
-  flux = new su2double[nVar];
-  diffU = new su2double[nVar];
-  velocityI = new su2double[nDim];
-  velocityJ = new su2double[nDim];
-  roeVelocity = new su2double[nDim];
-  projFluxI = new su2double[nVar];
-  projFluxJ = new su2double[nVar];
-  lambda = new su2double[nVar];
-  epsilon = new su2double[nVar];
-  absPeJac = new su2double*[nVar];
-  invRinvPe = new su2double*[nVar];
-  rTensor = new su2double*[nVar];
-  matrix = new su2double*[nVar];
-  artVisc = new su2double*[nVar];
-  jacobianI = new su2double*[nVar];
-  jacobianJ = new su2double*[nVar];
-  for (iVar = 0; iVar < nVar; iVar++) {
-    absPeJac[iVar] = new su2double[nVar];
-    invRinvPe[iVar] = new su2double[nVar];
-    matrix[iVar] = new su2double[nVar];
-    artVisc[iVar] = new su2double[nVar];
-    rTensor[iVar] = new su2double[nVar];
-    jacobianI[iVar] = new su2double[nVar];
-    jacobianJ[iVar] = new su2double[nVar];
-  }
-}
-
-CUpwTurkelFlow::~CUpwTurkelFlow() {
-  delete[] flux;
-  delete[] diffU;
-  delete[] velocityI;
-  delete[] velocityJ;
-  delete[] roeVelocity;
-  delete[] projFluxI;
-  delete[] projFluxJ;
-  delete[] lambda;
-  delete[] epsilon;
-  for (iVar = 0; iVar < nVar; iVar++) {
-    delete[] absPeJac[iVar];
-    delete[] invRinvPe[iVar];
-    delete[] matrix[iVar];
-    delete[] artVisc[iVar];
-    delete[] rTensor[iVar];
-    delete[] jacobianI[iVar];
-    delete[] jacobianJ[iVar];
-  }
-  delete[] matrix;
-  delete[] artVisc;
-  delete[] absPeJac;
-  delete[] invRinvPe;
-  delete[] rTensor;
-  delete[] jacobianI;
-  delete[] jacobianJ;
-}
-
-CNumerics::ResidualType<> CUpwTurkelFlow::ComputeResidual(const CConfig* config) {
-  implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
-
-  su2double valUI[5] = {0.0}, valUJ[5] = {0.0};
-
-  /*--- Face area (norm or the normal vector) ---*/
-
-  area = GeometryToolbox::Norm(nDim, normal);
-
-  /*-- Unit Normal ---*/
-
-  for (iDim = 0; iDim < nDim; iDim++) unitNormal[iDim] = normal[iDim] / area;
-
-  /*--- Primitive variables at point i ---*/
-
-  for (iDim = 0; iDim < nDim; iDim++) velocityI[iDim] = vI[iDim + 1];
-  pressureI = vI[nDim + 1];
-  densityI = vI[nDim + 2];
-  enthalpyI = vI[nDim + 3];
-  energyI = enthalpyI - pressureI / densityI;
-  soundSpeedI = sqrt(fabs(pressureI * gamma / densityI));
-
-  /*--- Primitive variables at point j ---*/
-
-  for (iDim = 0; iDim < nDim; iDim++) velocityJ[iDim] = vJ[iDim + 1];
-  pressureJ = vJ[nDim + 1];
-  densityJ = vJ[nDim + 2];
-  enthalpyJ = vJ[nDim + 3];
-  energyJ = enthalpyJ - pressureJ / densityJ;
-  soundSpeedJ = sqrt(fabs(pressureJ * gamma / densityJ));
-
-  /*--- Recompute conservative variables ---*/
-
-  valUI[0] = densityI;
-  valUJ[0] = densityJ;
-  for (iDim = 0; iDim < nDim; iDim++) {
-    valUI[iDim + 1] = densityI * velocityI[iDim];
-    valUJ[iDim + 1] = densityJ * velocityJ[iDim];
-  }
-  valUI[nDim + 1] = densityI * energyI;
-  valUJ[nDim + 1] = densityJ * energyJ;
-
-  /*--- Roe-averaged variables at interface between i & j ---*/
-
-  r = sqrt(fabs(densityJ / densityI));
-  roeDensity = r * densityI;
-  sqVel = 0.0;
-  for (iDim = 0; iDim < nDim; iDim++) {
-    roeVelocity[iDim] = (r * velocityJ[iDim] + velocityI[iDim]) / (r + 1);
-    sqVel += roeVelocity[iDim] * roeVelocity[iDim];
-  }
-  roeEnthalpy = (r * enthalpyJ + enthalpyI) / (r + 1);
-  roeSoundSpeed = sqrt(fabs((gamma - 1) * (roeEnthalpy - 0.5 * sqVel)));
-  roePressure = roeDensity / gamma * roeSoundSpeed * roeSoundSpeed;
-
-  /*--- Compute ProjFlux_i ---*/
-  GetInviscidProjFlux(&densityI, velocityI, &pressureI, &enthalpyI, normal, projFluxI);
-
-  /*--- Compute ProjFlux_j ---*/
-  GetInviscidProjFlux(&densityJ, velocityJ, &pressureJ, &enthalpyJ, normal, projFluxJ);
-
-  projVelocity = 0.0;
-  projVelocityI = 0.0;
-  projVelocityJ = 0.0;
-  for (iDim = 0; iDim < nDim; iDim++) {
-    projVelocity += roeVelocity[iDim] * unitNormal[iDim];
-    projVelocityI += velocityI[iDim] * unitNormal[iDim];
-    projVelocityJ += velocityJ[iDim] * unitNormal[iDim];
-  }
-
-  /*--- Projected velocity adjustment due to mesh motion ---*/
-  if (dynamicGrid) {
-    su2double projGridVel = 0.0;
-    for (iDim = 0; iDim < nDim; iDim++) {
-      projGridVel += 0.5 * (gridVelI[iDim] + gridVelJ[iDim]) * unitNormal[iDim];
-    }
-    projVelocity -= projGridVel;
-    projVelocityI -= projGridVel;
-    projVelocityJ -= projGridVel;
-  }
-
-  /*--- First few flow eigenvalues of A.Normal with the normal---*/
-  for (iDim = 0; iDim < nDim; iDim++) lambda[iDim] = projVelocity;
-
-  localMach = sqrt(sqVel) / roeSoundSpeed;
-  beta = max(betaMin, min(localMach, betaMax));
-  beta2 = beta * beta;
-
-  oneMBetasqr = 1.0 - beta2;                                    // 1-Beta*Beta
-  onePBetasqr = 1.0 + beta2;                                    // 1+Beta*Beta
-  sqrOneMBetasqrLam1 = pow((oneMBetasqr * lambda[0]), 2);       // [(1-Beta^2)*Lambda[0]]^2
-  sqrTwoBetaCArea = pow(2.0 * beta * roeSoundSpeed * area, 2);  // [2*Beta*c*Area]^2
-
-  /*--- The rest of the flow eigenvalues of preconditioned matrix---*/
-  lambda[nVar - 2] = 0.5 * (onePBetasqr * lambda[0] + sqrt(sqrOneMBetasqrLam1 + sqrTwoBetaCArea));
-  lambda[nVar - 1] = 0.5 * (onePBetasqr * lambda[0] - sqrt(sqrOneMBetasqrLam1 + sqrTwoBetaCArea));
-
-  sHat = 1.0 / area * (lambda[nVar - 1] - lambda[0] * beta2);
-  rHat = 1.0 / area * (lambda[nVar - 2] - lambda[0] * beta2);
-  tHat = 0.5 / area * (lambda[nVar - 1] - lambda[nVar - 2]);
-  rhoB2a2 = roeDensity * beta2 * roeSoundSpeed * roeSoundSpeed;
-
-  /*--- Diference variables iPoint and jPoint and absolute value of the eigen values---*/
-  for (iVar = 0; iVar < nVar; iVar++) {
-    diffU[iVar] = valUJ[iVar] - valUI[iVar];
-    lambda[iVar] = fabs(lambda[iVar]);
-  }
-
-  /*--- Compute the absolute Preconditioned Jacobian in entropic Variables (do it with the Unitary Normal) ---*/
-  GetPrecondJacobian(beta2, rHat, sHat, tHat, rhoB2a2, lambda, unitNormal, absPeJac);
-
-  /*--- Compute the matrix from entropic variables to conserved variables ---*/
-  GetinvRinvPe(beta2, roeEnthalpy, roeSoundSpeed, roeDensity, roeVelocity, invRinvPe);
-
-  /*--- Compute the matrix from entropic variables to conserved variables ---*/
-  GetRMatrix(roePressure, roeSoundSpeed, roeDensity, roeVelocity, rTensor);
-
-  if (implicit) {
-    /*--- Jacobians of the inviscid flux, scaled by
-     0.5 because Flux ~ 0.5*(fc_i+fc_j)*Normal ---*/
-    GetInviscidProjJac(velocityI, &energyI, normal, 0.5, jacobianI);
-    GetInviscidProjJac(velocityJ, &energyJ, normal, 0.5, jacobianJ);
-  }
-
-  for (iVar = 0; iVar < nVar; iVar++) {
-    for (jVar = 0; jVar < nVar; jVar++) {
-      matrix[iVar][jVar] = 0.0;
-      for (kVar = 0; kVar < nVar; kVar++) matrix[iVar][jVar] += absPeJac[iVar][kVar] * rTensor[kVar][jVar];
-    }
-  }
-
-  for (iVar = 0; iVar < nVar; iVar++) {
-    for (jVar = 0; jVar < nVar; jVar++) {
-      artVisc[iVar][jVar] = 0.0;
-      for (kVar = 0; kVar < nVar; kVar++) artVisc[iVar][jVar] += invRinvPe[iVar][kVar] * matrix[kVar][jVar];
-    }
-  }
-
-  /*--- Roe's Flux approximation ---*/
-  for (iVar = 0; iVar < nVar; iVar++) {
-    flux[iVar] = 0.5 * (projFluxI[iVar] + projFluxJ[iVar]);
-    for (jVar = 0; jVar < nVar; jVar++) {
-      flux[iVar] -= 0.5 * artVisc[iVar][jVar] * diffU[jVar];
-      if (implicit) {
-        jacobianI[iVar][jVar] += 0.5 * artVisc[iVar][jVar];
-        jacobianJ[iVar][jVar] -= 0.5 * artVisc[iVar][jVar];
-      }
-    }
-  }
-
-  /*--- Contributions due to mesh motion---*/
-  if (dynamicGrid) {
-    projVelocity = 0.0;
-    for (iDim = 0; iDim < nDim; iDim++) projVelocity += 0.5 * (gridVelI[iDim] + gridVelJ[iDim]) * unitNormal[iDim];
-    for (iVar = 0; iVar < nVar; iVar++) {
-      flux[iVar] -= projVelocity * 0.5 * (valUI[iVar] + valUJ[iVar]);
-      /*--- Implicit terms ---*/
-      if (implicit) {
-        jacobianI[iVar][iVar] -= 0.5 * projVelocity;
-        jacobianJ[iVar][iVar] -= 0.5 * projVelocity;
-      }
-    }
-  }
-
-  return ResidualType<>(flux, jacobianI, jacobianJ);
 }
 
 CUpwGeneralRoeFlow::CUpwGeneralRoeFlow(unsigned short valNDim, unsigned short valNVar, const CConfig* config)

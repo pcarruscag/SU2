@@ -877,7 +877,6 @@ enum class UPWIND {
   HLLC,                /*!< \brief HLLC numerical method. */
   SW,                  /*!< \brief Steger-Warming method. */
   MSW,                 /*!< \brief Modified Steger-Warming method. */
-  TURKEL,              /*!< \brief Roe-Turkel's upwind numerical method. */
   SLAU,                /*!< \brief Simple Low-Dissipation AUSM numerical method. */
   CONVECTIVE_TEMPLATE, /*!< \brief Template for new numerical method . */
   L2ROE,               /*!< \brief L2ROE numerical method . */
@@ -892,12 +891,12 @@ enum class UPWIND {
   UDS                  /*!< \brief Upwind Difference Scheme used for pressure based solver. */
 };
 static const MapType<std::string, UPWIND> UPWIND_MAP = {
-    MakePair("NONE", UPWIND::NONE) MakePair("ROE", UPWIND::ROE) MakePair("TURKEL_PREC", UPWIND::TURKEL) MakePair(
-        "AUSM", UPWIND::AUSM) MakePair("AUSMPLUSUP", UPWIND::AUSMPLUSUP) MakePair("AUSMPLUSUP2", UPWIND::AUSMPLUSUP2)
-        MakePair("AUSMPLUSM", UPWIND::AUSMPLUSM) MakePair("SLAU", UPWIND::SLAU) MakePair("HLLC", UPWIND::HLLC)
-            MakePair("SW", UPWIND::SW) MakePair("MSW", UPWIND::MSW) MakePair("SCALAR_UPWIND", UPWIND::SCALAR_UPWIND)
-                MakePair("BOUNDED_SCALAR", UPWIND::BOUNDED_SCALAR)
-                    MakePair("CONVECTIVE_TEMPLATE", UPWIND::CONVECTIVE_TEMPLATE) MakePair("L2ROE", UPWIND::L2ROE)
+    MakePair("NONE", UPWIND::NONE) MakePair("ROE", UPWIND::ROE) MakePair("AUSM", UPWIND::AUSM)
+        MakePair("AUSMPLUSUP", UPWIND::AUSMPLUSUP) MakePair("AUSMPLUSUP2", UPWIND::AUSMPLUSUP2)
+            MakePair("AUSMPLUSM", UPWIND::AUSMPLUSM) MakePair("SLAU", UPWIND::SLAU) MakePair("HLLC", UPWIND::HLLC)
+                MakePair("SW", UPWIND::SW) MakePair("MSW", UPWIND::MSW) MakePair("SCALAR_UPWIND", UPWIND::SCALAR_UPWIND)
+                    MakePair("BOUNDED_SCALAR", UPWIND::BOUNDED_SCALAR) MakePair(
+                        "CONVECTIVE_TEMPLATE", UPWIND::CONVECTIVE_TEMPLATE) MakePair("L2ROE", UPWIND::L2ROE)
                         MakePair("LMROE", UPWIND::LMROE) MakePair("SLAU2", UPWIND::SLAU2) MakePair("FDS", UPWIND::FDS)
                             MakePair("LAX-FRIEDRICH", UPWIND::LAX_FRIEDRICH) MakePair("UDS", UPWIND::UDS)};
 

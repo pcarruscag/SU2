@@ -88,7 +88,7 @@ def main():
     wedge.cfg_dir   = "euler/wedge"
     wedge.cfg_file  = "inv_wedge_HLLC.cfg"
     wedge.test_iter = 20
-    wedge.test_vals = [-4.288545, 1.441358, -0.249526, 0.043953]
+    wedge.test_vals = [-4.033767, 1.690671, -0.249546, 0.043957]
     test_list.append(wedge)
 
     # ONERA M6 Wing

@@ -27,17 +27,18 @@
 
 #pragma once
 
-#include "../CNumericsSIMD.hpp"
-#include "../util.hpp"
+#include "../../numerics/util.hpp"
 
 /*!
  * \brief Type to store compressible primitive variables and access them by name.
+ * \note Double is the type of one value, either a SIMD array or a scalar.
  */
-template <size_t nDim_, size_t nVar_>
+template <size_t nDim_, size_t nVar_, class Double_>
 struct CCompressiblePrimitives {
+  using Double = Double_;
   static constexpr size_t N_DIM = nDim_;
   static constexpr size_t N_VAR = nVar_;
-  VectorDbl<N_VAR> all;
+  Vector<Double, N_VAR> all;
   FORCEINLINE Double& Temperature() { return all(0); }
   FORCEINLINE Double& Pressure() { return all(N_DIM + 1); }
   FORCEINLINE Double& Density() { return all(N_DIM + 2); }
@@ -66,11 +67,12 @@ struct CCompressiblePrimitives {
 /*!
  * \brief Type to store compressible conservative (i.e. solution) variables.
  */
-template <size_t nDim_>
+template <size_t nDim_, class Double_>
 struct CCompressibleConservatives {
+  using Double = Double_;
   static constexpr size_t N_DIM = nDim_;
   static constexpr size_t N_VAR = N_DIM + 2;
-  VectorDbl<N_VAR> all;
+  Vector<Double, N_VAR> all;
 
   FORCEINLINE Double& Density() { return all(0); }
   FORCEINLINE Double& RhoEnergy() { return all(N_DIM + 1); }
@@ -86,9 +88,10 @@ struct CCompressibleConservatives {
 /*!
  * \brief Primitive to conservative conversion.
  */
-template <size_t nDim, size_t N>
-FORCEINLINE CCompressibleConservatives<nDim> CompressibleConservatives(const CCompressiblePrimitives<nDim, N>& v) {
-  CCompressibleConservatives<nDim> u;
+template <size_t nDim, size_t N, class Double>
+FORCEINLINE CCompressibleConservatives<nDim, Double> CompressibleConservatives(
+    const CCompressiblePrimitives<nDim, N, Double>& v) {
+  CCompressibleConservatives<nDim, Double> u;
   u.Density() = v.Density();
   for (size_t iDim = 0; iDim < nDim; ++iDim) {
     u.Momentum(iDim) = v.Density() * v.Velocity(iDim);
@@ -100,10 +103,10 @@ FORCEINLINE CCompressibleConservatives<nDim> CompressibleConservatives(const CCo
 /*!
  * \brief Roe-averaged variables.
  */
-template <size_t nDim>
+template <size_t nDim, class Double>
 struct CRoeVariables {
   Double density;
-  VectorDbl<nDim> velocity;
+  Vector<Double, nDim> velocity;
   Double enthalpy;
   Double speedSound;
   Double projVel;
@@ -112,10 +115,11 @@ struct CRoeVariables {
 /*!
  * \brief Compute Roe-averaged variables from pair of primitive variables.
  */
-template <size_t nDim, class PrimVarType>
-FORCEINLINE CRoeVariables<nDim> RoeAveragedVariables(const Double& gamma, const CPair<PrimVarType>& v,
-                                                     const VectorDbl<nDim>& normal) {
-  CRoeVariables<nDim> roeAvg;
+template <size_t nDim, class PrimVarType, class Double = typename PrimVarType::Double>
+FORCEINLINE CRoeVariables<nDim, Double> RoeAveragedVariables(const CNonDeduced<Double>& gamma,
+                                                             const CPair<PrimVarType>& v,
+                                                             const Vector<Double, nDim>& normal) {
+  CRoeVariables<nDim, Double> roeAvg;
   Double r = sqrt(v.j.Density() / v.i.Density());
   Double d = 1 / (r + 1);
   roeAvg.density = r * v.i.Density();
@@ -127,3 +131,22 @@ FORCEINLINE CRoeVariables<nDim> RoeAveragedVariables(const Double& gamma, const 
   roeAvg.projVel = Dot(roeAvg.velocity, normal);
   return roeAvg;
 }
+
+/*--- The data of the two points of an edge is accessed through a "Sides" type, which provides:
+ * NodesI(), NodesJ() - The flow variables (primitives, gradients, sensors, etc.) of each point;
+ * CoordI(), CoordJ(), GridVelI(), GridVelJ() - Containers of coordinates and grid velocities;
+ * Normals() - The normals of the edges (or boundary vertices), indexed by the "face" of the flux;
+ * Geometry() - Only for interior edges (neighbor counts of the centered schemes).
+ * Interior edges use CFlowInteriorSides (CNumericsSIMDKernel.hpp), whose accessors return the solver's
+ * containers at each use, the j side of a boundary flux would be the ghost state of a marker vertex. ---*/
+
+/*!
+ * \brief Loop invariant options of a flow edge flux, the interior values come from the configuration
+ * (see the InteriorOptions of the kernels), boundaries can turn reconstruction and low dissipation off.
+ */
+struct CFlowFluxOptions {
+  bool implicit = false;      /*!< \brief Whether the Jacobians are computed. */
+  bool muscl = false;         /*!< \brief Whether the primitives are reconstructed (requires identical sides). */
+  su2double umusclRamp = 1.0; /*!< \brief MUSCL ramp times Newton-Krylov relaxation. */
+  bool lowDissipation = true; /*!< \brief Whether the low dissipation of the configuration applies. */
+};

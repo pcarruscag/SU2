@@ -774,7 +774,6 @@ void CFEMDGEulerSolver::InstantiateNumerics(const CGeometry*, CConfig* config, u
       /*--- Hard coded optimized implementation is used in the DG solver, no numerics objects are needed. ---*/
       break;
     case UPWIND::AUSM:
-    case UPWIND::TURKEL:
     case UPWIND::HLLC:
     case UPWIND::MSW:
       /*--- Riemann solver, the same for the faces and the boundaries (ideal gas versions). ---*/

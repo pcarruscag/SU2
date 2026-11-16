@@ -28,16 +28,26 @@
 #include "../../include/variables/CEulerVariable.hpp"
 #include "../../include/fluid/CFluidModel.hpp"
 
+bool EulerUpwindVectorized(const CConfig* config) {
+  const bool idealGas = config->GetKindFluidModel() == STANDARD_AIR || config->GetKindFluidModel() == IDEAL_GAS;
+  if (!idealGas) return false;
+  switch (config->GetKindUpwindFlow()) {
+    case UPWIND::ROE:
+    case UPWIND::L2ROE:
+    case UPWIND::LMROE:
+    case UPWIND::HLLC:
+    case UPWIND::MSW:
+      return true;
+    default:
+      return false;
+  }
+}
+
 unsigned long EulerNPrimVarGrad(const CConfig* config, unsigned long ndim) {
   if (config->GetKindConvNumSchemeFlow() == SPACE_CENTERED) return ndim + 1;
 
-  const bool idealGas = config->GetKindFluidModel() == STANDARD_AIR || config->GetKindFluidModel() == IDEAL_GAS;
-  const bool lowMach = config->LowMachCorrection();
-  if (idealGas && !lowMach &&
-      (config->GetKindUpwindFlow() == UPWIND::ROE || config->GetKindUpwindFlow() == UPWIND::MSW)) {
-    // Based on CRoeBase (numerics_simd).
-    return ndim + 2;
-  }
+  /*--- The vectorized schemes reconstruct temperature, velocity and pressure (see CUpwindBase). ---*/
+  if (EulerUpwindVectorized(config)) return ndim + 2;
   return ndim + 4;
 }
 

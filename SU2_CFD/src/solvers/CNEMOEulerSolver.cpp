@@ -1745,7 +1745,6 @@ void CNEMOEulerSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer
 void CNEMOEulerSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
   CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
-  CNumerics* viscNumerics = numericsContainer.Get(VISC_BOUND_TERM);
 
   SU2_MPI::Error("BC_INLET: Not operational in NEMO.", CURRENT_FUNCTION);
 
@@ -2014,7 +2013,6 @@ void CNEMOEulerSolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, 
   SU2_ZONE_SCOPED
 
   CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
-  CNumerics* viscNumerics = numericsContainer.Get(VISC_BOUND_TERM);
 
   su2double unitNormal[MAXNDIM] = {0.0};
   vector<su2double> rhos;

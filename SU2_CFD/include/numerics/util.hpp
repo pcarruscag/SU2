@@ -110,12 +110,14 @@ template <>
 struct CLaneTraits<su2double> {
   using Int = unsigned long;
   static constexpr bool IS_ARRAY = false;
+  static constexpr size_t SIZE = 1;
 };
 
 template <class Scalar_t, size_t N>
 struct CLaneTraits<simd::Array<Scalar_t, N>> {
   using Int = simd::Array<unsigned long, N>;
   static constexpr bool IS_ARRAY = true;
+  static constexpr size_t SIZE = N;
 };
 
 /*!
@@ -275,6 +277,29 @@ FORCEINLINE Double Norm(const Vector<Double, nDim>& vector) {
   return sqrt(SquaredNorm(vector));
 }
 
+/*!
+ * \brief Sign of a scalar, the counterpart of the SIMD sign for kernels that process one edge at a time.
+ */
+FORCEINLINE su2double sign(const su2double& x) { return 1 - 2 * (x < 0); }
+
+/*--- One lane of an index or of a gathered value, the whole thing when there are no lanes.
+ * Used by the kernels to process the lanes of a value one by one, whether it is SIMD or scalar. ---*/
+FORCEINLINE unsigned long Lane(unsigned long iPoint, size_t) { return iPoint; }
+template <size_t N>
+FORCEINLINE unsigned long Lane(const simd::Array<unsigned long, N>& iPoint, size_t k) {
+  return iPoint[k];
+}
+FORCEINLINE su2double& Lane(su2double& x, size_t) { return x; }
+FORCEINLINE const su2double& Lane(const su2double& x, size_t) { return x; }
+template <class T, size_t N>
+FORCEINLINE T& Lane(simd::Array<T, N>& x, size_t k) {
+  return x[k];
+}
+template <class T, size_t N>
+FORCEINLINE const T& Lane(const simd::Array<T, N>& x, size_t k) {
+  return x[k];
+}
+
 #ifndef CODI_REVERSE_TYPE
 /*!
  * \brief Gather a single variable, from column iVar (0 by default) of row iPoint of a
@@ -318,18 +343,6 @@ template <class Container, class = void>
 struct Is3D : std::false_type {};
 template <class Container>
 struct Is3D<Container, std::void_t<decltype(std::declval<const Container&>()(0ul, 0ul, 0ul))>> : std::true_type {};
-
-/*--- One lane of an index or of a gathered value, the whole thing when there are no lanes. ---*/
-FORCEINLINE unsigned long Lane(unsigned long iPoint, size_t) { return iPoint; }
-template <size_t N>
-FORCEINLINE unsigned long Lane(const simd::Array<unsigned long, N>& iPoint, size_t k) {
-  return iPoint[k];
-}
-FORCEINLINE su2double& Lane(su2double& x, size_t) { return x; }
-template <class T, size_t N>
-FORCEINLINE T& Lane(simd::Array<T, N>& x, size_t k) {
-  return x[k];
-}
 
 /*--- Register one source element as a preaccumulation input, passing it through for the copy.
  * The registration has to happen here, on the reference into the container's own storage: a
@@ -586,7 +599,12 @@ FORCEINLINE void UpdateLinearSystem(Int iEdge, Int iPoint, Int jPoint, bool impl
     vector.UpdateBlocks(iPoint, jPoint, flux, updateMask);
     if (implicit) {
       auto wasActive = AD::BeginPassive();
-      matrix.SetBlocks(iEdge, iPoint, jPoint, jacI, jacJ, updateMask);
+      if constexpr (CLaneTraits<Double>::IS_ARRAY) {
+        matrix.SetBlocks(iEdge, iPoint, jPoint, jacI, jacJ, updateMask);
+      } else {
+        /*--- Same update as the SIMD SetBlocks, the off-diagonal blocks are overwritten. ---*/
+        matrix.template UpdateBlocks<true>(iEdge, iPoint, jPoint, jacI, jacJ, updateMask);
+      }
       AD::EndPassive(wasActive);
     }
   } else {
@@ -644,5 +662,10 @@ FORCEINLINE void UpdateLinearSystem(Int iEdge, Int iPoint, Int jPoint, bool impl
  */
 template <class Double, class Int = typename CLaneTraits<Double>::Int>
 FORCEINLINE void UpdateEdgeMassFlux(Int iEdge, const Double& massFlux, su2activevector* target) {
-  if (target) massFlux.store(&(*target)[iEdge[0]]);
+  if (!target) return;
+  if constexpr (CLaneTraits<Double>::IS_ARRAY) {
+    massFlux.store(&(*target)[iEdge[0]]);
+  } else {
+    (*target)[iEdge] = massFlux;
+  }
 }

@@ -27,8 +27,7 @@
 
 #pragma once
 
-#include "../../CNumericsSIMD.hpp"
-#include "../../util.hpp"
+#include "../../../numerics/util.hpp"
 #include "../variables.hpp"
 #include "common.hpp"
 
@@ -36,17 +35,22 @@
  * \class CNoViscousFlux
  * \ingroup ViscDiscr
  * \brief Numerics classes that accept a compile-time decorator should use this
- * class template as a "do-nothing" decorator and as a link to the interface when
- * they are not being decorated.
+ * class template as a "do-nothing" decorator when they are not being decorated.
  * Compile-time decoration works by specifying the base class as a template parameter.
  * Then the class being decorated should call a method of its base class to add some
  * contribution to the flux/source and Jacobians just before writting the results to
  * CSysVector and CSysMatrix. The mechanism can be used to chain any number of classes
  * at compile-time, but its main purpose is to combine convective and viscous fluxes
  * in the most (nearly) efficient way.
+ * The decorator also defines the type of the values (Double) and indices (Int) of the
+ * kernel, a SIMD array to process several edges at once, or a scalar to process one.
  */
-template <size_t NDIM>
-class CNoViscousFlux : public CNumericsSIMD {
+template <size_t NDIM, class Double_>
+class CNoViscousFlux {
+ public:
+  using Double = Double_;
+  using Int = typename CLaneTraits<Double>::Int;
+
  protected:
   static constexpr size_t N_DIM = NDIM;
   static constexpr size_t N_PRIM_VAR = 0;
@@ -59,7 +63,7 @@ class CNoViscousFlux : public CNumericsSIMD {
    * the decorated class can pass them to avoid expensive data accesses.
    */
   template <class... Ts>
-  void ViscousTerms(Ts&...) const {}
+  void ViscousTerms(Ts&&...) const {}
 };
 
 /*!
@@ -67,8 +71,12 @@ class CNoViscousFlux : public CNumericsSIMD {
  * \ingroup ViscDiscr
  * \brief Decorator class to add viscous fluxes (compressible flow).
  */
-template <size_t NDIM, class Derived>
-class CCompressibleViscousFluxBase : public CNumericsSIMD {
+template <size_t NDIM, class Derived, class Double_>
+class CCompressibleViscousFluxBase {
+ public:
+  using Double = Double_;
+  using Int = typename CLaneTraits<Double>::Int;
+
  protected:
   static constexpr size_t N_DIM = NDIM;
   static constexpr size_t N_PRIM_VAR_GRAD = N_DIM + 1;
@@ -108,20 +116,20 @@ class CCompressibleViscousFluxBase : public CNumericsSIMD {
   /*!
    * \brief Add viscous contributions to flux and jacobians.
    */
-  template <class PrimVarType, size_t nVar>
-  FORCEINLINE void ViscousTerms(const Int& iEdge, const Int& iPoint, const Int& jPoint, const PrimVarType& avgV,
-                                const CPair<PrimVarType>& v, const CVariable& solution2,
-                                const VectorDbl<N_DIM>& vectorIj, const CGeometry& geometry, const CConfig& config,
-                                const Double& area, const VectorDbl<N_DIM>& unitNormal, bool implicit,
-                                VectorDbl<nVar>& flux, MatrixDbl<nVar>& jacI, MatrixDbl<nVar>& jacJ) const {
+  template <class Sides, class PrimVarType, size_t nVar>
+  FORCEINLINE void ViscousTerms(const Int& iEdge, const Int& iPoint, const Int& jPoint, const Sides& sides,
+                                const PrimVarType& avgV, const CPair<PrimVarType>& v,
+                                const Vector<Double, N_DIM>& vectorIj, const Double& area,
+                                const Vector<Double, N_DIM>& unitNormal, bool implicit, Vector<Double, nVar>& flux,
+                                Matrix<Double, nVar, nVar>& jacI, Matrix<Double, nVar, nVar>& jacJ) const {
     static_assert(PrimVarType::N_VAR <= Derived::N_PRIM_VAR);
 
     /*--- Pointer on which to call the "compile-time virtual" methods. ---*/
 
     const auto derived = static_cast<const Derived*>(this);
 
-    const auto& solution = static_cast<const CNSVariable&>(solution2);
-    const auto& gradient = solution.GetGradientPrimitive();
+    const auto& solI = static_cast<const CNSVariable&>(sides.NodesI());
+    const auto& solJ = static_cast<const CNSVariable&>(sides.NodesJ());
 
     /*--- Compute distance and handle zero without "ifs" by making it large. ---*/
 
@@ -131,7 +139,8 @@ class CCompressibleViscousFluxBase : public CNumericsSIMD {
 
     /*--- Compute the corrected mean gradient. ---*/
 
-    auto avgGrad = AverageGradient<N_PRIM_VAR_GRAD, N_DIM>(iPoint, jPoint, gradient);
+    auto avgGrad = AverageGradient<N_PRIM_VAR_GRAD, N_DIM>(iPoint, solI.GetGradientPrimitive(), jPoint,
+                                                           solJ.GetGradientPrimitive());
     if (correct) CorrectGradient(v, vectorIj, dist2Ij, avgGrad);
 
     /*--- Stress and heat flux tensors. ---*/
@@ -145,10 +154,10 @@ class CCompressibleViscousFluxBase : public CNumericsSIMD {
       AddPerturbedRSM(avgV, avgGrad, turbKe, tau, uqEigvalComp, uqPermute, uqDeltaB, uqUrlx);
     }
 
-    if (wallFun) AddTauWall(iPoint, jPoint, solution.GetTauWall(), unitNormal, tau);
+    if (wallFun) AddTauWall(iPoint, solI.GetTauWall(), jPoint, solJ.GetTauWall(), unitNormal, tau);
 
     Double cond = derived->thermalConductivity(avgV);
-    VectorDbl<N_DIM> heatFlux;
+    Vector<Double, N_DIM> heatFlux;
     for (size_t iDim = 0; iDim < N_DIM; ++iDim) {
       heatFlux(iDim) = cond * avgGrad(0, iDim);
     }
@@ -169,7 +178,7 @@ class CCompressibleViscousFluxBase : public CNumericsSIMD {
     auto dtau = StressTensorJacobian<nVar>(avgV, unitNormal, distIj);
 
     /*--- Energy flux Jacobian. ---*/
-    auto dEdU = derived->energyJacobian(avgV, dtau, cond, area, distIj, iPoint, jPoint, solution);
+    auto dEdU = derived->energyJacobian(avgV, dtau, cond, area, distIj, iPoint, jPoint, sides);
 
     /*--- Update momentum and energy terms ("symmetric" part). ---*/
     for (size_t iDim = 0; iDim < N_DIM; ++iDim) {
@@ -196,29 +205,30 @@ class CCompressibleViscousFluxBase : public CNumericsSIMD {
   /*!
    * \overload Average primitives if not provided yet.
    */
-  template <class PrimVarType, class... Ts>
-  FORCEINLINE void ViscousTerms(const Int& iEdge, const Int& iPoint, const Int& jPoint, const CPair<PrimVarType>& v,
-                                Ts&... args) const {
+  template <class Sides, class PrimVarType, class... Ts>
+  FORCEINLINE void ViscousTerms(const Int& iEdge, const Int& iPoint, const Int& jPoint, const Sides& sides,
+                                const CPair<PrimVarType>& v, Ts&... args) const {
     PrimVarType avgV;
     for (size_t iVar = 0; iVar < PrimVarType::N_VAR; ++iVar) {
       avgV.all(iVar) = 0.5 * (v.i.all(iVar) + v.j.all(iVar));
     }
 
     /*--- Continue calculation. ---*/
-    ViscousTerms(iEdge, iPoint, jPoint, avgV, v, args...);
+    ViscousTerms(iEdge, iPoint, jPoint, sides, avgV, v, args...);
   }
 
   /*!
-   * \overload Compute the i-j vector if not provided yet.
+   * \overload Compute the i-j vector if not provided yet (nullptr in its place), the
+   * inviscid decorator does not use it, so the caller does not compute it in general.
    */
-  template <class PrimVarType, class... Ts>
-  FORCEINLINE void ViscousTerms(const Int& iEdge, const Int& iPoint, const Int& jPoint, const PrimVarType& avgV,
-                                const CPair<PrimVarType>& v, const CVariable& solution, const CGeometry& geometry,
+  template <class Sides, class PrimVarType, class... Ts>
+  FORCEINLINE void ViscousTerms(const Int& iEdge, const Int& iPoint, const Int& jPoint, const Sides& sides,
+                                const PrimVarType& avgV, const CPair<PrimVarType>& v, std::nullptr_t,
                                 Ts&... args) const {
-    const auto vectorIj = DistanceVector<N_DIM>(iPoint, jPoint, geometry.nodes->GetCoord());
+    const auto vectorIj = DistanceVector<N_DIM>(iPoint, sides.CoordI(), jPoint, sides.CoordJ());
 
     /*--- Continue calculation. ---*/
-    ViscousTerms(iEdge, iPoint, jPoint, avgV, v, solution, vectorIj, geometry, args...);
+    ViscousTerms(iEdge, iPoint, jPoint, sides, avgV, v, vectorIj, args...);
   }
 };
 
@@ -227,11 +237,13 @@ class CCompressibleViscousFluxBase : public CNumericsSIMD {
  * \ingroup ViscDiscr
  * \brief Decorator class to add viscous fluxes (compressible flow, ideal gas).
  */
-template <size_t NDIM>
-class CCompressibleViscousFlux : public CCompressibleViscousFluxBase<NDIM, CCompressibleViscousFlux<NDIM> > {
+template <size_t NDIM, class Double_>
+class CCompressibleViscousFlux
+    : public CCompressibleViscousFluxBase<NDIM, CCompressibleViscousFlux<NDIM, Double_>, Double_> {
  public:
   static constexpr size_t N_PRIM_VAR = NDIM + 9;
-  using Base = CCompressibleViscousFluxBase<NDIM, CCompressibleViscousFlux<NDIM> >;
+  using Base = CCompressibleViscousFluxBase<NDIM, CCompressibleViscousFlux<NDIM, Double_>, Double_>;
+  using Double = typename Base::Double;
   using Base::gamma;
   using Base::gasConst;
   using Base::prandtlTurb;
@@ -254,9 +266,9 @@ class CCompressibleViscousFlux : public CCompressibleViscousFluxBase<NDIM, CComp
    * \brief Compute Jacobian of the energy flux, except the part due to the work of viscous forces.
    */
   template <size_t nVar, size_t nDim, class PrimitiveType, class... Ts>
-  FORCEINLINE VectorDbl<nVar> energyJacobian(const PrimitiveType& v, const MatrixDbl<nDim, nVar>& dtau,
-                                             const Double& thermalCond, const Double& area, const Double& distIj,
-                                             Ts&... args) const {
+  FORCEINLINE Vector<Double, nVar> energyJacobian(const PrimitiveType& v, const Matrix<Double, nDim, nVar>& dtau,
+                                                  const Double& thermalCond, const Double& area, const Double& distIj,
+                                                  Ts&... args) const {
     Double vel2 = 0.5 * SquaredNorm<nDim>(v.Velocity());
     Double phi = (gamma - 1) / v.Density();
     Double rdTdrho = phi * vel2 - v.Pressure() / pow(v.Density(), 2);
@@ -265,7 +277,7 @@ class CCompressibleViscousFlux : public CCompressibleViscousFluxBase<NDIM, CComp
     for (size_t iDim = 0; iDim < nDim; ++iDim) {
       contraction += dtau(iDim, 0) * v.Velocity(iDim);
     }
-    VectorDbl<nVar> dEdU;
+    Vector<Double, nVar> dEdU;
     dEdU(0) = area * (condOnRd * rdTdrho - contraction);
     for (size_t iDim = 0; iDim < nDim; ++iDim) {
       dEdU(iDim + 1) = area * (dtau(iDim, 0) - condOnRd * phi * v.Velocity(iDim));
@@ -281,13 +293,15 @@ class CCompressibleViscousFlux : public CCompressibleViscousFluxBase<NDIM, CComp
  * \ingroup ViscDiscr
  * \brief Decorator class to add viscous fluxes (compressible flow, real gas).
  */
-template <size_t NDIM>
+template <size_t NDIM, class Double_>
 class CGeneralCompressibleViscousFlux
-    : public CCompressibleViscousFluxBase<NDIM, CGeneralCompressibleViscousFlux<NDIM> > {
+    : public CCompressibleViscousFluxBase<NDIM, CGeneralCompressibleViscousFlux<NDIM, Double_>, Double_> {
  public:
   static constexpr size_t N_PRIM_VAR = NDIM + 9;
   static constexpr size_t N_SEC_VAR = 4;
-  using Base = CCompressibleViscousFluxBase<NDIM, CGeneralCompressibleViscousFlux<NDIM> >;
+  using Base = CCompressibleViscousFluxBase<NDIM, CGeneralCompressibleViscousFlux<NDIM, Double_>, Double_>;
+  using Double = typename Base::Double;
+  using Int = typename Base::Int;
   using Base::prandtlTurb;
 
   /*!
@@ -307,18 +321,18 @@ class CGeneralCompressibleViscousFlux
   /*!
    * \brief Compute Jacobian of the energy flux, except the part due to the work of viscous forces.
    */
-  template <size_t nVar, size_t nDim, class PrimitiveType, class VariableType>
-  FORCEINLINE VectorDbl<nVar> energyJacobian(const PrimitiveType& v, const MatrixDbl<nDim, nVar>& dtau,
-                                             const Double& thermalCond, const Double& area, const Double& distIj,
-                                             const Int& iPoint, const Int& jPoint, const VariableType& solution) const {
+  template <size_t nVar, size_t nDim, class PrimitiveType, class Sides>
+  FORCEINLINE Vector<Double, nVar> energyJacobian(const PrimitiveType& v, const Matrix<Double, nDim, nVar>& dtau,
+                                                  const Double& thermalCond, const Double& area, const Double& distIj,
+                                                  const Int& iPoint, const Int& jPoint, const Sides& sides) const {
     Double vel2 = SquaredNorm<nDim>(v.Velocity());
     Double contraction = 0.0;
     for (size_t iDim = 0; iDim < nDim; ++iDim) {
       contraction += dtau(iDim, 0) * v.Velocity(iDim);
     }
 
-    auto secVarI = GatherVariables<N_SEC_VAR>(iPoint, solution.GetSecondary());
-    auto secVarJ = GatherVariables<N_SEC_VAR>(jPoint, solution.GetSecondary());
+    auto secVarI = GatherVariables<N_SEC_VAR>(iPoint, sides.NodesI().GetSecondary());
+    auto secVarJ = GatherVariables<N_SEC_VAR>(jPoint, sides.NodesJ().GetSecondary());
 
     Double dTdrhoE = 0.5 * (secVarI(2) + secVarJ(2));
     Double dTdeRho = 0.5 * (secVarI(3) + secVarJ(3)) / v.Density();
@@ -326,7 +340,7 @@ class CGeneralCompressibleViscousFlux
     Double condOnDist = thermalCond / distIj;
     Double dTdrho = dTdrhoE + dTdeRho * (vel2 - v.Enthalpy() + v.Pressure() / v.Density());
 
-    VectorDbl<nVar> dEdU;
+    Vector<Double, nVar> dEdU;
     dEdU(0) = area * (condOnDist * dTdrho - contraction);
     for (size_t iDim = 0; iDim < nDim; ++iDim) {
       dEdU(iDim + 1) = area * (dtau(iDim, 0) - condOnDist * dTdeRho * v.Velocity(iDim));

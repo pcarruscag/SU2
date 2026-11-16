@@ -27,10 +27,11 @@
  * License along with SU2. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "CNumericsSIMD.hpp"
+/*--- The kernels are included first, so that they cannot use the SIMD types of the interface by accident. ---*/
 #include "flow/convection/upwind.hpp"
 #include "flow/convection/centered.hpp"
 #include "flow/diffusion/viscous_fluxes.hpp"
+#include "CNumericsSIMDKernel.hpp"
 
 namespace {
 
@@ -42,10 +43,15 @@ CNumericsSIMD* CreateUpwindIdealNumerics(const CConfig& config, int iMesh, const
   CNumericsSIMD* obj = nullptr;
   switch (config.GetKindUpwindFlow()) {
     case UPWIND::ROE:
-      obj = new CRoeScheme<ViscousDecorator>(config, iMesh, turbVars);
+    case UPWIND::L2ROE:
+    case UPWIND::LMROE:
+      obj = new CNumericsSIMDKernel<CRoeScheme<ViscousDecorator> >(config, iMesh, turbVars);
+      break;
+    case UPWIND::HLLC:
+      obj = new CNumericsSIMDKernel<CHLLCScheme<ViscousDecorator> >(config, iMesh, turbVars);
       break;
     case UPWIND::MSW:
-      obj = new CMSWScheme<ViscousDecorator>(config, iMesh, turbVars);
+      obj = new CNumericsSIMDKernel<CMSWScheme<ViscousDecorator> >(config, iMesh, turbVars);
       break;
     default:
       break;
@@ -71,16 +77,16 @@ CNumericsSIMD* CreateCenteredNumerics(const CConfig& config, int iMesh, const CV
     case CENTERED::NONE:
       break;
     case CENTERED::LAX:
-      obj = new CLaxScheme<ViscousDecorator>(config, iMesh, turbVars);
+      obj = new CNumericsSIMDKernel<CLaxScheme<ViscousDecorator> >(config, iMesh, turbVars);
       break;
     case CENTERED::JST:
-      obj = new CJSTScheme<ViscousDecorator>(config, iMesh, turbVars);
+      obj = new CNumericsSIMDKernel<CJSTScheme<ViscousDecorator> >(config, iMesh, turbVars);
       break;
     case CENTERED::JST_KE:
-      obj = new CJSTkeScheme<ViscousDecorator>(config, iMesh, turbVars);
+      obj = new CNumericsSIMDKernel<CJSTkeScheme<ViscousDecorator> >(config, iMesh, turbVars);
       break;
     case CENTERED::JST_MAT:
-      obj = new CJSTmatScheme<ViscousDecorator>(config, iMesh, turbVars);
+      obj = new CNumericsSIMDKernel<CJSTmatScheme<ViscousDecorator> >(config, iMesh, turbVars);
       break;
     case CENTERED::LD2:
     case CENTERED::CDS:
@@ -102,25 +108,25 @@ CNumericsSIMD* CreateNumericsNDim(const CConfig& config, int iMesh, const CVaria
     case SPACE_UPWIND:
       if (config.GetViscous()) {
         if (idealGas)
-          obj = CreateUpwindIdealNumerics<CCompressibleViscousFlux<nDim> >(config, iMesh, turbVars);
+          obj = CreateUpwindIdealNumerics<CCompressibleViscousFlux<nDim, Double> >(config, iMesh, turbVars);
         else
-          obj = CreateUpwindGeneralNumerics<CGeneralCompressibleViscousFlux<nDim> >(config, iMesh, turbVars);
+          obj = CreateUpwindGeneralNumerics<CGeneralCompressibleViscousFlux<nDim, Double> >(config, iMesh, turbVars);
       } else {
         if (idealGas)
-          obj = CreateUpwindIdealNumerics<CNoViscousFlux<nDim> >(config, iMesh, turbVars);
+          obj = CreateUpwindIdealNumerics<CNoViscousFlux<nDim, Double> >(config, iMesh, turbVars);
         else
-          obj = CreateUpwindGeneralNumerics<CNoViscousFlux<nDim> >(config, iMesh, turbVars);
+          obj = CreateUpwindGeneralNumerics<CNoViscousFlux<nDim, Double> >(config, iMesh, turbVars);
       }
       break;
 
     case SPACE_CENTERED:
       if (config.GetViscous()) {
         if (idealGas)
-          obj = CreateCenteredNumerics<CCompressibleViscousFlux<nDim> >(config, iMesh, turbVars);
+          obj = CreateCenteredNumerics<CCompressibleViscousFlux<nDim, Double> >(config, iMesh, turbVars);
         else
-          obj = CreateCenteredNumerics<CGeneralCompressibleViscousFlux<nDim> >(config, iMesh, turbVars);
+          obj = CreateCenteredNumerics<CGeneralCompressibleViscousFlux<nDim, Double> >(config, iMesh, turbVars);
       } else {
-        obj = CreateCenteredNumerics<CNoViscousFlux<nDim> >(config, iMesh, turbVars);
+        obj = CreateCenteredNumerics<CNoViscousFlux<nDim, Double> >(config, iMesh, turbVars);
       }
       break;
     default:
