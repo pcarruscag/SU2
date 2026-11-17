@@ -51,6 +51,7 @@ class CNoViscousFlux {
  public:
   using Double = Double_;
   using Int = typename CLaneTraits<Double>::Int;
+  using Scalar = CNoViscousFlux<NDIM, su2double>; /*!< \brief For schemes that compute one edge at a time. */
 
  protected:
   static constexpr size_t N_DIM = NDIM;
@@ -248,6 +249,7 @@ class CCompressibleViscousFlux
   static constexpr size_t N_PRIM_VAR = NDIM + 9;
   using Base = CCompressibleViscousFluxBase<NDIM, CCompressibleViscousFlux<NDIM, Double_>, Double_>;
   using Double = typename Base::Double;
+  using Scalar = CCompressibleViscousFlux<NDIM, su2double>;
   using Base::gamma;
   using Base::gasConst;
   using Base::prandtlTurb;
@@ -305,6 +307,7 @@ class CGeneralCompressibleViscousFlux
   static constexpr size_t N_SEC_VAR = 4;
   using Base = CCompressibleViscousFluxBase<NDIM, CGeneralCompressibleViscousFlux<NDIM, Double_>, Double_>;
   using Double = typename Base::Double;
+  using Scalar = CGeneralCompressibleViscousFlux<NDIM, su2double>;
   using Int = typename Base::Int;
   using Base::prandtlTurb;
 

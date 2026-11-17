@@ -30,6 +30,7 @@
 #include "CFVMFlowSolverBase.hpp"
 #include "../variables/CEulerVariable.hpp"
 #include "../output/CTurboOutput.hpp"
+#include "../numerics_simd/flow/sides.hpp"
 
 class CFlowBoundaryNumerics;
 
@@ -62,6 +63,7 @@ class CEulerSolver : public CFVMFlowSolverBase<CEulerVariable, EnumRegime::COMPR
   su2vector<unsigned long> ghostPoint; /*!< \brief Interior point of each vertex of the marker being imposed. */
   su2activematrix ghostNormal;         /*!< \brief Outward normals of the vertices of the marker being imposed. */
   su2activematrix ghostCoord;          /*!< \brief Interior coordinates reflected about the marker being imposed. */
+  su2activematrix ghostSecondary;      /*!< \brief Secondary variables of the ghost states (real gas only). */
   CFlowBoundaryNumerics* boundaryNumerics = nullptr; /*!< \brief Kernel of the boundary fluxes (null if none). */
   vector<vector<su2double> > actDiskDeltaP;          /*!< \brief Value of the Delta P. */
   vector<vector<su2double> > actDiskDeltaPR;         /*!< \brief Value of the DeltaP_r. */
@@ -336,7 +338,6 @@ class CEulerSolver : public CFVMFlowSolverBase<CEulerVariable, EnumRegime::COMPR
    *        of the boundary wrote into the characteristic primitives of its vertex (GetCharacPrimVar). The ghost point
    *        has no row, so only the contribution to the interior point is assembled.
    * \note The fill pass writes ghostSkip for every vertex of the marker, true where there is no flux (e.g. halos).
-   * \note The flux kernel of the scheme is used if there is one (boundaryNumerics), otherwise CNumerics.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
@@ -346,6 +347,28 @@ class CEulerSolver : public CFVMFlowSolverBase<CEulerVariable, EnumRegime::COMPR
    */
   void BoundaryFluxResidual(CGeometry* geometry, CSolver** solverContainer, const CConfig* config,
                             unsigned short marker, bool viscousTerm);
+
+  /*!
+   * \brief Write the geometry of the ghost of a vertex (interior point, outward normal, reflected coordinates),
+   *        and its secondary variables (real gas), from the ghost primitives, for the boundary kernel.
+   */
+  void SetGhostState(const CGeometry* geometry, const CConfig* config, unsigned short marker, unsigned long iVertex);
+
+  /*!
+   * \brief Replace the non-physical ghost states of a marker (non-finite, or non-positive temperature, pressure,
+   *        density, or internal energy) by the interior states.
+   */
+  void KeepPhysicalGhostStates(const CGeometry* geometry, unsigned short marker);
+
+  /*!
+   * \brief Options of the boundary fluxes: first order, no low dissipation, and no gradient correction.
+   */
+  CFlowFluxOptions BoundaryFluxOptions(const CConfig* config, bool viscous, bool convective = true) const;
+
+  /*!
+   * \brief The ghost points of a marker, for the boundary kernel.
+   */
+  CFlowBoundarySides BoundarySides(const CGeometry* geometry, unsigned short marker) const;
 
   /*!
    * \brief Set the solver nondimensionalization.
@@ -375,6 +398,17 @@ class CEulerSolver : public CFVMFlowSolverBase<CEulerVariable, EnumRegime::COMPR
    * \brief Destructor of the class.
    */
   ~CEulerSolver(void) override;
+
+  /*!
+   * \brief Whether the boundary fluxes are computed by a flux kernel (see CFVMFlowSolverBase::BoundaryKernelFlux).
+   */
+  inline bool HasBoundaryKernel() const override { return boundaryNumerics != nullptr; }
+
+  /*!
+   * \brief Flux of a boundary vertex computed by the flux kernel (see CFVMFlowSolverBase::BoundaryKernelFlux).
+   */
+  bool BoundaryKernelFlux(CGeometry* geometry, const CConfig* config, unsigned short marker, unsigned long iVertex,
+                          bool convective, bool viscous, su2double* flux, su2double* jacobian) override;
 
   /*!
    * \brief Compute the pressure at the infinity.
@@ -412,32 +446,6 @@ class CEulerSolver : public CFVMFlowSolverBase<CEulerVariable, EnumRegime::COMPR
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
   void UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh) final;
-
-  /*!
-   * \brief Recompute the extrapolated quantities, after MUSCL reconstruction,
-   *        in a more thermodynamically consistent way.
-   * \note This method is static to improve the chances of it being used in a
-   *       thread-safe manner.
-   * \param[in,out] fluidModel - The fluid model.
-   * \param[in] nDim - Number of physical dimensions.
-   * \param[in,out] primitive - Primitive variables.
-   * \param[out] secondary - Secondary variables.
-   */
-  static void ComputeConsistentExtrapolation(CFluidModel* fluidModel, unsigned short nDim, su2double* primitive,
-                                             su2double* secondary);
-
-  /*!
-   * \brief Apply low Mach number correction to the primitives at two points,
-   *        usually connected by an edge.
-   * \note This method is static to improve the chances of it being used in a
-   *       thread-safe manner.
-   * \param[in,out] fluidModel - The fluid model.
-   * \param[in] nDim - Number of physical dimensions.
-   * \param[in,out] primitiveI - Primitive variables at point i.
-   * \param[in,out] primitiveJ - Primitive variables at point j.
-   */
-  static void LowMachPrimitiveCorrection(CFluidModel* fluidModel, unsigned short nDim, su2double* primitiveI,
-                                         su2double* primitiveJ);
 
   /*!
    * \brief Source term integration.

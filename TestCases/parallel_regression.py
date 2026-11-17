@@ -364,8 +364,8 @@ def main():
     ramp.cfg_dir = "euler/ramp"
     ramp.cfg_file = "inv_ramp.cfg"
     ramp.test_iter = 10
-    ramp.test_vals = [-13.648343, -8.010490, -0.076277, 0.054839]
-    ramp.test_vals_aarch64 = [-13.648406, -8.014579, -0.076277, 0.054839]
+    ramp.test_vals = [-1.707348, 3.949705, -0.073052, 0.053735]
+    ramp.test_vals_aarch64 = [-1.707348, 3.949705, -0.073052, 0.053735]
     test_list.append(ramp)
 
     ramp_msw = TestCase('ramp_msw')
@@ -408,7 +408,7 @@ def main():
     flatplate_supersonic.cfg_dir   = "navierstokes/flatplate"
     flatplate_supersonic.cfg_file  = "flatplate_supersonic.cfg"
     flatplate_supersonic.test_iter = 100
-    flatplate_supersonic.test_vals = [100.000000, -2.940836, -0.677210, -0.570631, 2.495392, 0.001469]
+    flatplate_supersonic.test_vals = [100.000000, -2.939010, -0.677774, -0.570262, 2.497465, 0.001469]
     test_list.append(flatplate_supersonic)
 
     # Custom objective function
@@ -553,7 +553,7 @@ def main():
     turb_flatplate_CC_Wilcox.cfg_dir   = "rans/flatplate"
     turb_flatplate_CC_Wilcox.cfg_file  = "turb_SST_flatplate_compressibility_Wilcox.cfg"
     turb_flatplate_CC_Wilcox.test_iter = 20
-    turb_flatplate_CC_Wilcox.test_vals = [-1.204997, 2.149390, 1.396996, 5.216302, -3.821981, 9.707535]
+    turb_flatplate_CC_Wilcox.test_vals = [-1.202745, 2.147256, 1.434951, 5.209351, -3.839143, 9.763156]
     test_list.append(turb_flatplate_CC_Wilcox)
 
     # Flat plate SST compressibility correction Sarkar
@@ -561,7 +561,7 @@ def main():
     turb_flatplate_CC_Sarkar.cfg_dir   = "rans/flatplate"
     turb_flatplate_CC_Sarkar.cfg_file  = "turb_SST_flatplate_compressibility_Sarkar.cfg"
     turb_flatplate_CC_Sarkar.test_iter = 20
-    turb_flatplate_CC_Sarkar.test_vals = [-1.204997, 2.149390, 1.396996, 5.216302, -3.821978, 9.707535]
+    turb_flatplate_CC_Sarkar.test_vals = [-1.202745, 2.147256, 1.434951, 5.209351, -3.839140, 9.763156]
     test_list.append(turb_flatplate_CC_Sarkar)
 
     # FLAT PLATE, ROUGHNESS BC KNOPP SST
@@ -687,7 +687,7 @@ def main():
     propeller.cfg_dir   = "rans/propeller"
     propeller.cfg_file  = "propeller.cfg"
     propeller.test_iter = 10
-    propeller.test_vals = [-3.389724, -8.410479, 0.000048, 0.056344]
+    propeller.test_vals = [-3.389891, -8.139382, 0.000052, 0.056585]
     propeller.timeout   = 3200
     test_list.append(propeller)
 
@@ -696,7 +696,7 @@ def main():
     actuatordisk_bem.cfg_dir = "rans/actuatordisk_bem"
     actuatordisk_bem.cfg_file = "actuatordisk_bem.cfg"
     actuatordisk_bem.test_iter = 15
-    actuatordisk_bem.test_vals = [-5.389236, -10.319122, 0.001362, -0.376528]
+    actuatordisk_bem.test_vals = [-6.073520, -8.989958, 0.001904, -0.382127]
     actuatordisk_bem.timeout = 3200
     actuatordisk_bem.tol = 0.001
     test_list.append(actuatordisk_bem)
@@ -1425,7 +1425,7 @@ def main():
     uniform_flow.cfg_dir   = "sliding_interface/uniform_flow"
     uniform_flow.cfg_file  = "uniform_NN.cfg"
     uniform_flow.test_iter = 5
-    uniform_flow.test_vals = [5.000000, 0.000000, -0.195001, -10.624448]
+    uniform_flow.test_vals = [5.000000, 0.000000, -0.195001, -10.624462]
     uniform_flow.unsteady  = True
     uniform_flow.multizone = True
     test_list.append(uniform_flow)

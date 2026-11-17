@@ -175,11 +175,6 @@ unsigned long CNSSolver::SetPrimitiveVariables(CSolver** solverContainer, const 
   return nonPhysicalPoints;
 }
 
-CNumerics::ResidualType<> CNSSolver::Viscous_Residual(unsigned long iEdge, CGeometry* geometry,
-                                                      CSolver** solverContainer, CNumerics* numerics, CConfig* config) {
-  return ViscousResidualImpl(iEdge, geometry, solverContainer, numerics, config);
-}
-
 void CNSSolver::BuffetMonitoring(const CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
 

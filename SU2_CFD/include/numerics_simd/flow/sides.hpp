@@ -43,6 +43,7 @@ struct CFlowFluxOptions {
   bool muscl = false;          /*!< \brief Whether the primitives are reconstructed (requires identical sides). */
   su2double umusclRamp = 1.0;  /*!< \brief MUSCL ramp times Newton-Krylov relaxation. */
   bool lowDissipation = true;  /*!< \brief Whether the low dissipation of the configuration applies. */
+  bool convective = true;      /*!< \brief Whether the convective flux contributes (upwind schemes). */
   bool viscous = true;         /*!< \brief Whether the viscous decorator contributes. */
   bool correctGradient = true; /*!< \brief Whether the viscous decorator corrects the average gradient (finest grid). */
 };
@@ -118,12 +119,14 @@ class CIndirectView {
 
 /*!
  * \brief The ghost points of the vertices of a marker, whose primitives are imposed by the boundary
- * condition (see CFVMFlowSolverBase::characPrimVar), all other data mirrors the interior points.
+ * condition (see CFVMFlowSolverBase::characPrimVar), and whose secondary variables (real gas only) are
+ * those of the ghost state, all other data mirrors the interior points.
  */
 struct CFlowGhostNodes {
   const CEulerVariable& nodes;
   const su2activematrix& primitive;
-  const unsigned long* point; /*!< \brief Interior point of each vertex. */
+  const su2activematrix& secondary; /*!< \brief Indexed by vertex, not read for ideal gas. */
+  const unsigned long* point;       /*!< \brief Interior point of each vertex. */
 
   template <class Container>
   FORCEINLINE CIndirectView<Container> Map(const Container& container) const {
@@ -133,7 +136,7 @@ struct CFlowGhostNodes {
 
   FORCEINLINE const su2activematrix& GetPrimitive() const { return primitive; }
   FORCEINLINE auto GetGradientPrimitive() const { return Map(nodes.GetGradientPrimitive()); }
-  FORCEINLINE auto GetSecondary() const { return Map(nodes.GetSecondary()); }
+  FORCEINLINE const su2activematrix& GetSecondary() const { return secondary; }
   FORCEINLINE auto GetSensor() const { return Map(nodes.GetSensor()); }
   FORCEINLINE auto GetLambda() const { return Map(nodes.GetLambda()); }
   FORCEINLINE auto GetRoe_Dissipation() const { return Map(NS().GetRoe_Dissipation()); }

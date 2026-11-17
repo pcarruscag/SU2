@@ -86,18 +86,6 @@ class CNSSolver final : public CEulerSolver {
                              unsigned short kindBoundary);
 
   /*!
-   * \brief Compute the viscous contribution for a particular edge.
-   * \param[in] iEdge - Edge for which the flux and Jacobians are to be computed.
-   * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numerics - Description of the numerical method.
-   * \param[in] config - Definition of the particular problem.
-   * \return The viscous Jacobians, to be applied by the caller together with the convective part.
-   */
-  CNumerics::ResidualType<> Viscous_Residual(unsigned long iEdge, CGeometry* geometry, CSolver** solverContainer,
-                                             CNumerics* numerics, CConfig* config) override;
-
-  /*!
    * \brief Computes the wall shear stress (Tau_Wall) on the surface using a wall function.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.

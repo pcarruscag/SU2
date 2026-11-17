@@ -392,6 +392,19 @@ FORCEINLINE Double CorrectedSpectralRadius(const Int& iPoint, const Int& jPoint,
 }
 
 /*!
+ * \brief Zero flux and Jacobians, e.g. for a flux without its convective part.
+ */
+template <class Double, size_t nVar>
+FORCEINLINE void ZeroFluxAndJacobians(bool implicit, Vector<Double, nVar>& flux, Matrix<Double, nVar, nVar>& jacI,
+                                      Matrix<Double, nVar, nVar>& jacJ) {
+  for (size_t iVar = 0; iVar < nVar; ++iVar) {
+    flux(iVar) = 0.0;
+    if (!implicit) continue;
+    for (size_t jVar = 0; jVar < nVar; ++jVar) jacI(iVar, jVar) = jacJ(iVar, jVar) = 0.0;
+  }
+}
+
+/*!
  * \brief Update of a flux Jacobian due to a scalar dissipation term.
  */
 template <class VariableType, size_t nVar, class Double>

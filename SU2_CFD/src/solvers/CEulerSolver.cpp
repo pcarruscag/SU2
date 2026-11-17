@@ -36,7 +36,6 @@
 #include "../../include/fluid/CCoolProp.hpp"
 #include "../../include/numerics_simd/CNumericsSIMD.hpp"
 #include "../../include/numerics_simd/flow/sides.hpp"
-#include "../../include/numerics/flow/convection/upwind_factory.hpp"
 #include "../../include/numerics/flow/flow_diffusion.hpp"
 #include "../../include/numerics/flow/flow_sources.hpp"
 #include "../../include/limiters/CLimiterDetails.hpp"
@@ -185,6 +184,8 @@ CEulerSolver::CEulerSolver(CGeometry* geometry, CConfig* config, unsigned short 
   ghostPoint.resize(maxMarkerVertices);
   ghostNormal.resize(maxMarkerVertices, nDim);
   ghostCoord.resize(maxMarkerVertices, nDim);
+  const bool idealGas = (config->GetKindFluidModel() == STANDARD_AIR) || (config->GetKindFluidModel() == IDEAL_GAS);
+  if (!idealGas) ghostSecondary.resize(maxMarkerVertices, nSecondaryVar);
 
   /*--- Store the value of the characteristic primitive variables index at the boundaries ---*/
 
@@ -377,7 +378,6 @@ CEulerSolver::~CEulerSolver() {
 
 void CEulerSolver::InstantiateNumerics(const CGeometry*, CConfig* config, unsigned short iMesh) {
   const bool idealGas = (config->GetKindFluidModel() == STANDARD_AIR) || (config->GetKindFluidModel() == IDEAL_GAS);
-  const bool roeLowDissipation = (config->GetKindRoeLowDiss() != NO_ROELOWDISS);
 
   /*--- Definition of the convective scheme. ---*/
   switch (config->GetKindConvNumSchemeFlow()) {
@@ -386,20 +386,18 @@ void CEulerSolver::InstantiateNumerics(const CGeometry*, CConfig* config, unsign
       break;
 
     case SPACE_CENTERED:
-      /*--- CONV_TERM is not instantiated as all compressible centered schemes are vectorized. ---*/
-      numericsContainer.Set(CONV_BOUND_TERM, [&]() { return new CUpwRoeFlow(nDim, nVar, config, false); });
+      /*--- The fluxes are computed by flux kernels (CNumericsSIMD), the boundaries use the Roe kernel, CONV_BOUND_TERM
+       * only provides the methods of CNumerics used by the boundaries that compute the flux of their boundary state
+       * (e.g. Riemann). ---*/
+      numericsContainer.Set(CONV_BOUND_TERM, [&]() { return new CNumerics(nDim, nVar, config); });
       break;
 
     case SPACE_UPWIND: {
-      /*--- The boundaries use the same scheme without low dissipation. ---*/
-      const auto scheme = config->GetKindUpwindFlow();
-      numericsContainer.Set(CONV_TERM, [&]() {
-        return CreateUpwindFlowNumerics(scheme, nDim, nVar, idealGas, roeLowDissipation, config);
-      });
-      numericsContainer.Set(CONV_BOUND_TERM,
-                            [&]() { return CreateUpwindFlowNumerics(scheme, nDim, nVar, idealGas, false, config); });
-      if (numericsContainer.Get(CONV_TERM, 0) == nullptr) {
-        SU2_MPI::Error("Invalid upwind scheme or not implemented.", CURRENT_FUNCTION);
+      /*--- The fluxes are computed by flux kernels (CNumericsSIMD), CONV_BOUND_TERM only provides the methods of
+       * CNumerics used by the boundaries that compute the flux of their boundary state (e.g. Riemann). ---*/
+      numericsContainer.Set(CONV_BOUND_TERM, [&]() { return new CNumerics(nDim, nVar, config); });
+      if (!EulerUpwindImplemented(config)) {
+        SU2_MPI::Error("Invalid upwind scheme or not implemented (for this fluid model).", CURRENT_FUNCTION);
       }
       break;
     }
@@ -409,15 +407,7 @@ void CEulerSolver::InstantiateNumerics(const CGeometry*, CConfig* config, unsign
       break;
   }
 
-  /*--- Definition of the viscous scheme, with the gradient correction on the finest mesh. ---*/
-  const bool correct = (iMesh == MESH_0);
-  if (idealGas) {
-    numericsContainer.Set(VISC_TERM, [&]() { return new CAvgGradFlow(nDim, nVar, correct, config); });
-    numericsContainer.Set(VISC_BOUND_TERM, [&]() { return new CAvgGradFlow(nDim, nVar, false, config); });
-  } else {
-    numericsContainer.Set(VISC_TERM, [&]() { return new CGeneralAvgGradFlow(nDim, nVar, correct, config); });
-    numericsContainer.Set(VISC_BOUND_TERM, [&]() { return new CGeneralAvgGradFlow(nDim, nVar, false, config); });
-  }
+  /*--- The viscous fluxes are computed by the flux kernels (viscous decorators). ---*/
 
   /*--- Definition of the source terms. ---*/
   numericsContainer.Set(SOURCE_FIRST_TERM, [&]() -> CNumerics* {
@@ -448,15 +438,12 @@ void CEulerSolver::InstantiateEdgeNumerics(const CSolver* const* solverContainer
       SU2_MPI::Error("Low-Mach correction is not supported with centered schemes.", CURRENT_FUNCTION);
 
     const CVariable* turbNodes = solverContainer[TURB_SOL] ? solverContainer[TURB_SOL]->GetNodes() : nullptr;
-    edgeNumerics = CNumericsSIMD::CreateNumerics(*config, nDim, mgLevel, turbNodes);
+    edgeNumerics = CNumericsSIMD::CreateNumerics(*config, nDim, mgLevel, turbNodes, fluidModel.data());
     delete boundaryNumerics;
-    boundaryNumerics = CFlowBoundaryNumerics::CreateNumerics(*config, nDim, mgLevel, turbNodes);
+    boundaryNumerics = CFlowBoundaryNumerics::CreateNumerics(*config, nDim, mgLevel, turbNodes, fluidModel.data());
 
-    if (!edgeNumerics)
-      SU2_MPI::Error(
-          "The numerical scheme + gas model in use do not "
-          "support vectorization.",
-          CURRENT_FUNCTION);
+    if (!edgeNumerics || !boundaryNumerics)
+      SU2_MPI::Error("The numerical scheme is not implemented for the fluid model.", CURRENT_FUNCTION);
   }
   END_SU2_OMP_SAFE_GLOBAL_ACCESS
 }
@@ -1968,259 +1955,8 @@ void CEulerSolver::UpwindResidual(CGeometry* geometry, CSolver** solverContainer
                                   unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
-  const bool idealGas = (config->GetKindFluidModel() == STANDARD_AIR) || (config->GetKindFluidModel() == IDEAL_GAS);
-  const bool lowMachCorr = config->LowMachCorrection();
-
-  /*--- Use vectorization if the scheme supports it. ---*/
-  if (EulerUpwindVectorized(config)) {
-    EdgeFluxResidual(geometry, solverContainer, config);
-    return;
-  }
-
-  const bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
-  const bool boundedScalar = config->GetBoundedScalar();
-
-  const bool msw = (config->GetKindUpwindFlow() == UPWIND::MSW);
-  const auto kindDissipation = config->GetKindRoeLowDiss();
-
-  const bool muscl = (config->GetMUSCLFlow() && (iMesh == MESH_0));
-  const bool limiter = (config->GetKindSlopeLimitFlow() != LIMITER::NONE);
-  const bool vanAlbada = (config->GetKindSlopeLimitFlow() == LIMITER::VAN_ALBADA_EDGE);
-
-  const su2double kappa = config->GetMUSCLKappaFlow();
-  const su2double musclRamp = config->GetMUSCLRampValue() * config->GetNewtonKrylovRelaxation();
-
-  /*--- Non-physical counter. ---*/
-  unsigned long counterLocal = 0;
-  SU2_OMP_MASTER
-  errorCounter = 0;
-  END_SU2_OMP_MASTER
-
-  /*--- Pick one numerics object per thread. ---*/
-  CNumerics* numerics = numericsContainer.Get(CONV_TERM);
-
-  /*--- Static arrays of MUSCL-reconstructed primitives and secondaries (thread safety). ---*/
-  su2double primitiveI[MAXNVAR] = {0.0}, primitiveJ[MAXNVAR] = {0.0};
-  su2double secondaryI[MAXNVAR] = {0.0}, secondaryJ[MAXNVAR] = {0.0};
-
-  /*--- For hybrid parallel AD, pause preaccumulation if there is shared reading of
-   * variables, otherwise switch to the faster adjoint evaluation mode. ---*/
-  bool pausePreacc = false;
-  if (reducerStrategy)
-    pausePreacc = AD::PausePreaccumulation();
-  else
-    AD::StartNoSharedReading();
-
-  /*--- Loop over edge colors. ---*/
-  for (auto color : edgeColoring) {
-    /*--- Chunk size is at least OMP_MIN_SIZE and a multiple of the color group size. ---*/
-    SU2_OMP_FOR_DYN(NextMultiple(OMP_MIN_SIZE, color.groupSize))
-    for (auto k = 0ul; k < color.size; ++k) {
-      auto iEdge = color.indices[k];
-
-      /*--- Points in edge and normal vectors ---*/
-
-      auto iPoint = geometry->edges->GetNode(iEdge, 0);
-      auto jPoint = geometry->edges->GetNode(iEdge, 1);
-
-      numerics->SetNormal(geometry->edges->GetNormal(iEdge));
-
-      auto coordI = geometry->nodes->GetCoord(iPoint);
-      auto coordJ = geometry->nodes->GetCoord(jPoint);
-
-      /*--- Grid movement ---*/
-
-      if (dynamicGrid) {
-        numerics->SetGridVel(geometry->nodes->GetGridVel(iPoint), geometry->nodes->GetGridVel(jPoint));
-      }
-
-      /*--- Get primitive and secondary variables ---*/
-
-      auto vI = nodes->GetPrimitive(iPoint);
-      auto vJ = nodes->GetPrimitive(jPoint);
-
-      const su2double* sI = idealGas ? nullptr : nodes->GetSecondary(iPoint);
-      const su2double* sJ = idealGas ? nullptr : nodes->GetSecondary(jPoint);
-
-      /*--- Set them with or without high order reconstruction using MUSCL strategy. ---*/
-
-      if (!muscl) {
-        numerics->SetPrimitive(vI, vJ);
-        numerics->SetSecondary(sI, sJ);
-
-      } else {
-        /*--- Reconstruction ---*/
-
-        su2double vectorIj[MAXNDIM] = {0.0};
-        GeometryToolbox::Distance(nDim, coordJ, coordI, vectorIj);
-
-        auto gradientI = nodes->GetGradientReconstruction(iPoint);
-        auto gradientJ = nodes->GetGradientReconstruction(jPoint);
-
-        for (auto iVar = 0u; iVar < nPrimVarGrad; iVar++) {
-          const su2double vIj = vJ[iVar] - vI[iVar];
-
-          const su2double projectGradI = MUSCLReconstruction(gradientI[iVar], vectorIj, vIj, kappa, musclRamp);
-          const su2double projectGradJ = MUSCLReconstruction(gradientJ[iVar], vectorIj, vIj, kappa, musclRamp);
-
-          su2double limI = 1.0;
-          su2double limJ = 1.0;
-          if (vanAlbada) {
-            limI = LimiterHelpers<>::VanAlbadaFunction(projectGradI, vIj, EPS);
-            limJ = LimiterHelpers<>::VanAlbadaFunction(projectGradJ, vIj, EPS);
-          } else if (limiter) {
-            limI = nodes->GetLimiterPrimitive(iPoint, iVar);
-            limJ = nodes->GetLimiterPrimitive(jPoint, iVar);
-          }
-          limI *= (1 - static_cast<passivedouble>(nodes->outlierMitigation(iPoint)) /
-                           CEulerVariable::MAX_OUTLIER_MITIGATION);
-          limJ *= (1 - static_cast<passivedouble>(nodes->outlierMitigation(jPoint)) /
-                           CEulerVariable::MAX_OUTLIER_MITIGATION);
-
-          primitiveI[iVar] = vI[iVar] + 0.5 * limI * projectGradI;
-          primitiveJ[iVar] = vJ[iVar] - 0.5 * limJ * projectGradJ;
-        }
-
-        /*--- Recompute the reconstructed quantities in a thermodynamically consistent way. ---*/
-
-        if (!idealGas || lowMachCorr) {
-          ComputeConsistentExtrapolation(GetFluidModel(), nDim, primitiveI, secondaryI);
-          ComputeConsistentExtrapolation(GetFluidModel(), nDim, primitiveJ, secondaryJ);
-        }
-
-        /*--- Low-Mach number correction. ---*/
-
-        if (lowMachCorr) {
-          LowMachPrimitiveCorrection(GetFluidModel(), nDim, primitiveI, primitiveJ);
-        }
-
-        /*--- Check for non-physical solutions after reconstruction. If found, use the
-         cell-average value of the solution. This is a locally 1st order approximation,
-         which is typically only active during the start-up of a calculation. ---*/
-
-        bool negPresOrRhoI = (primitiveI[primIdx.Pressure()] < 0.0) || (primitiveI[primIdx.Density()] < 0.0);
-        bool negPresOrRhoJ = (primitiveJ[primIdx.Pressure()] < 0.0) || (primitiveJ[primIdx.Density()] < 0.0);
-
-        su2double r = sqrt(fabs(primitiveJ[primIdx.Density()] / primitiveI[primIdx.Density()]));
-        su2double sqVel = 0.0;
-        for (auto iDim = 0u; iDim < nDim; iDim++) {
-          su2double roeVelocity =
-              (r * primitiveJ[iDim + primIdx.Velocity()] + primitiveI[iDim + primIdx.Velocity()]) / (r + 1);
-          sqVel += pow(roeVelocity, 2);
-        }
-        su2double roeEnthalpy = (r * primitiveJ[primIdx.Enthalpy()] + primitiveI[primIdx.Enthalpy()]) / (r + 1);
-
-        const bool negSoundSpeed = ((gamma - 1) * (roeEnthalpy - 0.5 * sqVel) < 0.0);
-        bool badRecon = negSoundSpeed || negPresOrRhoI || negPresOrRhoJ;
-        badRecon = nodes->UpdateNonPhysicalEdgeCounter(iEdge, badRecon);
-        counterLocal += badRecon;
-
-        numerics->SetPrimitive(badRecon ? vI : primitiveI, badRecon ? vJ : primitiveJ);
-        numerics->SetSecondary(badRecon ? sI : secondaryI, badRecon ? sJ : secondaryJ);
-      }
-
-      /*--- Roe Low Dissipation Scheme ---*/
-
-      if (kindDissipation != NO_ROELOWDISS) {
-        numerics->SetDissipation(nodes->GetRoeDissipation(iPoint), nodes->GetRoeDissipation(jPoint));
-      }
-      if (msw || kindDissipation == FD_DUCROS || kindDissipation == NTS_DUCROS) {
-        numerics->SetSensor(nodes->GetSensor(iPoint), nodes->GetSensor(jPoint));
-      }
-      if (kindDissipation == NTS || kindDissipation == NTS_DUCROS) {
-        numerics->SetCoord(coordI, coordJ);
-      }
-
-      /*--- Compute the residual ---*/
-
-      auto convResidual = numerics->ComputeResidual(config);
-
-      if (boundedScalar) edgeMassFluxes[iEdge] = convResidual[0];
-
-      /*--- Set the final value of the Roe dissipation coefficient ---*/
-
-      if ((kindDissipation != NO_ROELOWDISS) && (mgLevel != MESH_0)) {
-        nodes->SetRoeDissipation(iPoint, numerics->GetDissipation());
-        nodes->SetRoeDissipation(jPoint, numerics->GetDissipation());
-      }
-
-      /*--- Update residual value ---*/
-
-      if (reducerStrategy) {
-        edgeFluxes.SetBlock(iEdge, convResidual);
-      } else {
-        linSysRes.AddBlock(iPoint, convResidual);
-        linSysRes.SubtractBlock(jPoint, convResidual);
-      }
-
-      /*--- Viscous contribution, returns its Jacobians so that the matrix is updated once. ---*/
-
-      const auto viscResidual =
-          Viscous_Residual(iEdge, geometry, solverContainer, numericsContainer.Get(VISC_TERM), config);
-
-      if (implicit) UpdateJacobian(iEdge, iPoint, jPoint, convResidual, viscResidual);
-    }
-    END_SU2_OMP_FOR
-  }  // end color loop
-
-  FinalizeResidualComputation(geometry, pausePreacc, counterLocal, config);
-}
-
-void CEulerSolver::ComputeConsistentExtrapolation(CFluidModel* valFluidModel, unsigned short nDim, su2double* primitive,
-                                                  su2double* secondary) {
-  SU2_ZONE_SCOPED
-  const CEulerVariable::CIndices<unsigned short> valPrimIdx(nDim, 0);
-  const su2double density = primitive[valPrimIdx.Density()];
-  const su2double pressure = primitive[valPrimIdx.Pressure()];
-  const su2double velocity2 = GeometryToolbox::SquaredNorm(nDim, &primitive[valPrimIdx.Velocity()]);
-
-  valFluidModel->SetTDStatePrho(pressure, density);
-
-  primitive[valPrimIdx.Temperature()] = valFluidModel->GetTemperature();
-  primitive[valPrimIdx.Enthalpy()] = valFluidModel->GetStaticEnergy() + pressure / density + 0.5 * velocity2;
-  primitive[valPrimIdx.SoundSpeed()] = valFluidModel->GetSoundSpeed();
-  secondary[0] = valFluidModel->GetdPdrhoE();
-  secondary[1] = valFluidModel->GetdPdeRho();
-}
-
-void CEulerSolver::LowMachPrimitiveCorrection(CFluidModel* valFluidModel, unsigned short nDim, su2double* primitiveI,
-                                              su2double* primitiveJ) {
-  SU2_ZONE_SCOPED
-  unsigned short iDim;
-
-  su2double velocity2I = 0.0;
-  su2double velocity2J = 0.0;
-
-  for (iDim = 0; iDim < nDim; iDim++) {
-    velocity2I += pow(primitiveI[iDim + 1], 2);
-    velocity2J += pow(primitiveJ[iDim + 1], 2);
-  }
-  su2double machI = sqrt(velocity2I) / primitiveI[nDim + 4];
-  su2double machJ = sqrt(velocity2J) / primitiveJ[nDim + 4];
-
-  su2double z = min(max(machI, machJ), 1.0);
-  velocity2I = 0.0;
-  velocity2J = 0.0;
-  for (iDim = 0; iDim < nDim; iDim++) {
-    su2double velICorr =
-        (primitiveI[iDim + 1] + primitiveJ[iDim + 1]) / 2.0 + z * (primitiveI[iDim + 1] - primitiveJ[iDim + 1]) / 2.0;
-    su2double velJCorr =
-        (primitiveI[iDim + 1] + primitiveJ[iDim + 1]) / 2.0 + z * (primitiveJ[iDim + 1] - primitiveI[iDim + 1]) / 2.0;
-
-    velocity2I += pow(velICorr, 2);
-    velocity2J += pow(velJCorr, 2);
-
-    primitiveI[iDim + 1] = velICorr;
-    primitiveJ[iDim + 1] = velJCorr;
-  }
-
-  valFluidModel->SetEnergyPrho(primitiveI[nDim + 1], primitiveI[nDim + 2]);
-  primitiveI[nDim + 3] =
-      valFluidModel->GetStaticEnergy() + primitiveI[nDim + 1] / primitiveI[nDim + 2] + 0.5 * velocity2I;
-
-  valFluidModel->SetEnergyPrho(primitiveJ[nDim + 1], primitiveJ[nDim + 2]);
-  primitiveJ[nDim + 3] =
-      valFluidModel->GetStaticEnergy() + primitiveJ[nDim + 1] / primitiveJ[nDim + 2] + 0.5 * velocity2J;
+  /*--- All upwind schemes are implemented by flux kernels. ---*/
+  EdgeFluxResidual(geometry, solverContainer, config);
 }
 
 void CEulerSolver::SourceResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
@@ -5120,95 +4856,84 @@ void CEulerSolver::EvaluateObjFunc(const CConfig* config, CSolver**) {
   }
 }
 
+void CEulerSolver::KeepPhysicalGhostStates(const CGeometry* geometry, unsigned short marker) {
+  SU2_OMP_FOR_STAT(OMP_MIN_SIZE)
+  for (auto iVertex = 0ul; iVertex < geometry->nVertex[marker]; iVertex++) {
+    if (ghostSkip[iVertex]) continue;
+    auto* vGhost = GetCharacPrimVar(marker, iVertex);
+    const su2double velocity2 = GeometryToolbox::SquaredNorm(nDim, &vGhost[primIdx.Velocity()]);
+    const su2double staticEnergy =
+        vGhost[primIdx.Enthalpy()] - 0.5 * velocity2 - vGhost[primIdx.Pressure()] / vGhost[primIdx.Density()];
+    bool physical = vGhost[primIdx.Temperature()] > 0 && vGhost[primIdx.Pressure()] > 0 &&
+                    vGhost[primIdx.Density()] > 0 && staticEnergy > 0;
+    for (auto iVar = 0u; iVar < nPrimVar; iVar++) physical &= std::isfinite(SU2_TYPE::GetValue(vGhost[iVar]));
+    if (physical) continue;
+    const auto* vDomain = nodes->GetPrimitive(geometry->vertex[marker][iVertex]->GetNode());
+    for (auto iVar = 0u; iVar < nPrimVar; iVar++) vGhost[iVar] = vDomain[iVar];
+  }
+  END_SU2_OMP_FOR
+}
+
+CFlowFluxOptions CEulerSolver::BoundaryFluxOptions(const CConfig* config, bool viscous, bool convective) const {
+  /*--- First order, no low dissipation, and no gradient correction, as the CNumerics of the boundaries. ---*/
+  CFlowFluxOptions opt;
+  opt.implicit = config->GetKindTimeIntScheme() == EULER_IMPLICIT;
+  opt.muscl = false;
+  opt.lowDissipation = false;
+  opt.convective = convective;
+  opt.viscous = viscous;
+  opt.correctGradient = false;
+  return opt;
+}
+
+CFlowBoundarySides CEulerSolver::BoundarySides(const CGeometry* geometry, unsigned short marker) const {
+  return {
+      *nodes, *geometry, {*nodes, characPrimVar[marker], ghostSecondary, ghostPoint.data()}, ghostNormal, ghostCoord};
+}
+
+void CEulerSolver::SetGhostState(const CGeometry* geometry, const CConfig* config, unsigned short marker,
+                                 unsigned long iVertex) {
+  /*--- Outward normal, and the interior point reflected about the boundary. ---*/
+  const auto* vertex = geometry->vertex[marker][iVertex];
+  const auto iPoint = vertex->GetNode();
+  ghostPoint[iVertex] = iPoint;
+  for (auto iDim = 0u; iDim < nDim; iDim++) ghostNormal(iVertex, iDim) = -vertex->GetNormal(iDim);
+  GeometryToolbox::PointPointReflect(nDim, geometry->nodes->GetCoord(vertex->GetNormalNeighbor()),
+                                     geometry->nodes->GetCoord(iPoint), ghostCoord[iVertex]);
+
+  /*--- Secondary variables of the ghost state, from the fluid model (the layout of the variables). ---*/
+  if (ghostSecondary.cols() == 0) return;
+  const auto* vGhost = GetCharacPrimVar(marker, iVertex);
+  auto* fluidModel = GetFluidModel();
+  fluidModel->SetTDStatePrho(vGhost[nDim + 1], vGhost[nDim + 2]);
+  const su2double sec[] = {fluidModel->GetdPdrhoE(), fluidModel->GetdPdeRho(), fluidModel->GetdTdrhoE(),
+                           fluidModel->GetdTdeRho()};
+  for (auto iVar = 0ul; iVar < ghostSecondary.cols(); iVar++)
+    ghostSecondary(iVertex, iVar) = iVar < 4 ? sec[iVar] : 0.0;
+}
+
+bool CEulerSolver::BoundaryKernelFlux(CGeometry* geometry, const CConfig* config, unsigned short marker,
+                                      unsigned long iVertex, bool convective, bool viscous, su2double* flux,
+                                      su2double* jacobian) {
+  if (!boundaryNumerics) SU2_MPI::Error("The boundary fluxes are computed after the edge fluxes.", CURRENT_FUNCTION);
+  SetGhostState(geometry, config, marker, iVertex);
+  boundaryNumerics->ComputeFlux(iVertex, BoundarySides(geometry, marker),
+                                BoundaryFluxOptions(config, viscous, convective), flux, jacobian);
+  return true;
+}
+
 void CEulerSolver::BoundaryFluxResidual(CGeometry* geometry, CSolver** solverContainer, const CConfig* config,
                                         unsigned short marker, bool viscousTerm) {
-  const bool implicit = config->GetKindTimeIntScheme() == EULER_IMPLICIT;
+  if (!boundaryNumerics) SU2_MPI::Error("The boundary fluxes are computed after the edge fluxes.", CURRENT_FUNCTION);
 
-  if (boundaryNumerics) {
-    /*--- First order, no low dissipation, and no gradient correction, as the CNumerics below. ---*/
-    CFlowFluxOptions opt;
-    opt.implicit = implicit;
-    opt.muscl = false;
-    opt.lowDissipation = false;
-    opt.viscous = viscousTerm;
-    opt.correctGradient = false;
-
-    const CFlowBoundarySides sides{
-        *nodes, *geometry, {*nodes, characPrimVar[marker], ghostPoint.data()}, ghostNormal, ghostCoord};
-
-    SU2_OMP_FOR_STAT(OMP_MIN_SIZE)
-    for (auto iVertex = 0ul; iVertex < geometry->nVertex[marker]; iVertex++) {
-      if (ghostSkip[iVertex]) continue;
-
-      /*--- The geometry of the ghost: outward normal, and the interior point reflected about the boundary. ---*/
-      const auto* vertex = geometry->vertex[marker][iVertex];
-      const auto iPoint = vertex->GetNode();
-      ghostPoint[iVertex] = iPoint;
-      for (auto iDim = 0u; iDim < nDim; iDim++) ghostNormal(iVertex, iDim) = -vertex->GetNormal(iDim);
-      GeometryToolbox::PointPointReflect(nDim, geometry->nodes->GetCoord(vertex->GetNormalNeighbor()),
-                                         geometry->nodes->GetCoord(iPoint), ghostCoord[iVertex]);
-
-      boundaryNumerics->ComputeResidual(iVertex, sides, opt, linSysRes, jacobian);
-    }
-    END_SU2_OMP_FOR
-    return;
-  }
-
-  /*--- Schemes without boundary kernel. ---*/
-
-  CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
-  CNumerics* viscNumerics = numericsContainer.Get(VISC_BOUND_TERM);
-  const bool idealGas = (config->GetKindFluidModel() == STANDARD_AIR) || (config->GetKindFluidModel() == IDEAL_GAS);
-  const auto* turbNodes =
-      (viscousTerm && config->GetKindTurbModel() == TurbModel::SST) ? solverContainer[TURB_SOL]->GetNodes() : nullptr;
+  const auto opt = BoundaryFluxOptions(config, viscousTerm);
+  const auto sides = BoundarySides(geometry, marker);
 
   SU2_OMP_FOR_STAT(OMP_MIN_SIZE)
   for (auto iVertex = 0ul; iVertex < geometry->nVertex[marker]; iVertex++) {
     if (ghostSkip[iVertex]) continue;
-
-    const auto iPoint = geometry->vertex[marker][iVertex]->GetNode();
-    const auto* vDomain = nodes->GetPrimitive(iPoint);
-    const auto* vGhost = GetCharacPrimVar(marker, iVertex);
-
-    /*--- Normal vector for this vertex (negate for outward convention). ---*/
-
-    su2double normal[MAXNDIM] = {0.0};
-    geometry->vertex[marker][iVertex]->GetNormal(normal);
-    for (auto iDim = 0u; iDim < nDim; iDim++) normal[iDim] = -normal[iDim];
-
-    /*--- Convective flux. ---*/
-
-    convNumerics->SetNormal(normal);
-    convNumerics->SetPrimitive(vDomain, vGhost);
-    if (dynamicGrid) {
-      convNumerics->SetGridVel(geometry->nodes->GetGridVel(iPoint), geometry->nodes->GetGridVel(iPoint));
-    }
-    auto residual = convNumerics->ComputeResidual(config);
-
-    linSysRes.AddBlock(iPoint, residual);
-    if (implicit) jacobian.AddBlock2Diag(iPoint, residual.jacobianI);
-
-    if (!viscousTerm) continue;
-
-    /*--- Viscous flux. ---*/
-
-    const auto pointNormal = geometry->vertex[marker][iVertex]->GetNormalNeighbor();
-    su2double coordReflected[MAXNDIM];
-    GeometryToolbox::PointPointReflect(nDim, geometry->nodes->GetCoord(pointNormal), geometry->nodes->GetCoord(iPoint),
-                                       coordReflected);
-
-    viscNumerics->SetNormal(normal);
-    viscNumerics->SetCoord(geometry->nodes->GetCoord(iPoint), coordReflected);
-    viscNumerics->SetPrimitive(vDomain, vGhost);
-    viscNumerics->SetPrimVarGradient(nodes->GetGradientPrimitive(iPoint), nodes->GetGradientPrimitive(iPoint));
-    if (!idealGas) viscNumerics->SetSecondary(nodes->GetSecondary(iPoint), nodes->GetSecondary(iPoint));
-    if (turbNodes) {
-      viscNumerics->SetTurbKineticEnergy(turbNodes->GetSolution(iPoint, 0), turbNodes->GetSolution(iPoint, 0));
-    }
-    const auto viscResidual = viscNumerics->ComputeResidual(config);
-
-    linSysRes.SubtractBlock(iPoint, viscResidual);
-    if (implicit) jacobian.SubtractBlock2Diag(iPoint, viscResidual.jacobianI);
+    SetGhostState(geometry, config, marker, iVertex);
+    boundaryNumerics->ComputeResidual(iVertex, sides, opt, linSysRes, jacobian);
   }
   END_SU2_OMP_FOR
 }
@@ -5408,12 +5133,10 @@ void CEulerSolver::BCRiemann(CGeometry* geometry, CSolver** solverContainer, CCo
   SU2_ZONE_SCOPED
 
   CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
-  CNumerics* viscNumerics = numericsContainer.Get(VISC_BOUND_TERM);
 
   const string markerTag = config->GetMarkerAllTagBound(marker);
   const bool viscous = config->GetViscous(), implicit = config->GetKindTimeIntScheme() == EULER_IMPLICIT,
-             gravity = config->GetGravityForce(), tkeNeeded = config->GetKindTurbModel() == TurbModel::SST,
-             idealGas = config->GetKindFluidModel() == STANDARD_AIR || config->GetKindFluidModel() == IDEAL_GAS;
+             gravity = config->GetGravityForce(), tkeNeeded = config->GetKindTurbModel() == TurbModel::SST;
 
   su2double **pTensor = new su2double *[nVar], **invPTensor = new su2double *[nVar];
   for (auto iVar = 0u; iVar < nVar; iVar++) {
@@ -5430,7 +5153,6 @@ void CEulerSolver::BCRiemann(CGeometry* geometry, CSolver** solverContainer, CCo
     /*--- Check if the node belongs to the domain (i.e., not a halo node) ---*/
     if (geometry->nodes->GetDomain(iPoint)) {
       /*--- Index of the closest interior node ---*/
-      const auto pointNormal = geometry->vertex[marker][iVertex]->GetNormalNeighbor();
 
       /*--- Normal vector for this vertex (negate for outward convention) ---*/
       su2double normal[MAXNDIM] = {0};
@@ -5444,7 +5166,6 @@ void CEulerSolver::BCRiemann(CGeometry* geometry, CSolver** solverContainer, CCo
       for (auto iDim = 0u; iDim < nDim; iDim++) unitNormal[iDim] = normal[iDim] / area;
 
       /*--- Retrieve solution at this boundary node ---*/
-      const auto vDomain = nodes->GetPrimitive(iPoint);
 
       /*--- Compute the internal state u_i ---*/
       su2double velocityI[MAXNDIM] = {0};
@@ -5758,53 +5479,16 @@ void CEulerSolver::BCRiemann(CGeometry* geometry, CSolver** solverContainer, CCo
         vBoundary[primIdx.ThermalConductivity()] = GetFluidModel()->GetThermalConductivity();
         vBoundary[primIdx.CpTotal()] = GetFluidModel()->GetCp();
 
-        /*--- Set the normal vector and the coordinates ---*/
-
-        viscNumerics->SetNormal(normal);
-        su2double coordReflected[MAXNDIM];
-        GeometryToolbox::PointPointReflect(nDim, geometry->nodes->GetCoord(pointNormal),
-                                           geometry->nodes->GetCoord(iPoint), coordReflected);
-        viscNumerics->SetCoord(geometry->nodes->GetCoord(iPoint), coordReflected);
-
-        /*--- Primitive variables, and gradient ---*/
-
-        viscNumerics->SetPrimitive(vDomain, vBoundary);
-        viscNumerics->SetPrimVarGradient(nodes->GetGradientPrimitive(iPoint), nodes->GetGradientPrimitive(iPoint));
-
-        /*--- Secondary variables ---*/
-
-        const su2double* sDomain = idealGas ? nullptr : nodes->GetSecondary(iPoint);
-
-        /*--- Compute secondary thermodynamic properties (partial derivatives...) ---*/
-        su2double sBoundary[8];
-        sBoundary[0] = GetFluidModel()->GetdPdrhoE();
-        sBoundary[1] = GetFluidModel()->GetdPdeRho();
-
-        sBoundary[2] = GetFluidModel()->GetdTdrhoE();
-        sBoundary[3] = GetFluidModel()->GetdTdeRho();
-
-        /*--- Compute secondary thermo-physical properties (partial derivatives...) ---*/
-
-        sBoundary[4] = GetFluidModel()->GetdmudrhoT();
-        sBoundary[5] = GetFluidModel()->GetdmudTRho();
-
-        sBoundary[6] = GetFluidModel()->GetdktdrhoT();
-        sBoundary[7] = GetFluidModel()->GetdktdTRho();
-
-        viscNumerics->SetSecondary(sDomain, sBoundary);
-
-        /*--- Turbulent kinetic energy ---*/
-
-        if (config->GetKindTurbModel() == TurbModel::SST)
-          viscNumerics->SetTurbKineticEnergy(solverContainer[TURB_SOL]->GetNodes()->GetSolution(iPoint, 0),
-                                             solverContainer[TURB_SOL]->GetNodes()->GetSolution(iPoint, 0));
-
-        /*--- Compute and update residual ---*/
-        auto valResidual = viscNumerics->ComputeResidual(config);
-        linSysRes.SubtractBlock(iPoint, valResidual);
-
-        /*--- Jacobian contribution for implicit integration ---*/
-        if (implicit) jacobian.SubtractBlock2Diag(iPoint, valResidual.jacobianI);
+        /*--- Viscous flux between the interior and the boundary state (the convective flux is that of the boundary
+         * state, computed above). ---*/
+        su2double viscFlux[MAXNVAR] = {}, viscJac[MAXNVAR * MAXNVAR] = {};
+        BoundaryKernelFlux(geometry, config, marker, iVertex, false, true, viscFlux, viscJac);
+        linSysRes.AddBlock(iPoint, viscFlux);
+        if (implicit) {
+          su2double* rows[MAXNVAR];
+          for (auto kVar = 0u; kVar < nVar; kVar++) rows[kVar] = &viscJac[kVar * nVar];
+          jacobian.AddBlock2Diag(iPoint, rows);
+        }
       }
       /*--- Store number of Newton iterations at BC ---*/
       if (config->GetKindFluidModel() == DATADRIVEN_FLUID)
@@ -5826,10 +5510,9 @@ void CEulerSolver::BCTurboRiemann(CGeometry* geometry, CSolver** solverContainer
   SU2_ZONE_SCOPED
 
   CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
-  CNumerics* viscNumerics = numericsContainer.Get(VISC_BOUND_TERM);
 
   unsigned short iDim, iVar, jVar, kVar, iSpan;
-  unsigned long iPoint, pointNormal, oldVertex, iVertex;
+  unsigned long iPoint, oldVertex, iVertex;
   const su2double* flowDir;
   su2double pTotal, tTotal;
   su2double *velocityB, velocity2B, enthalpyB, energyB, staticEnergyB, densityB, kappaB, chiB, pressureB, temperatureB;
@@ -5839,7 +5522,7 @@ void CEulerSolver::BCTurboRiemann(CGeometry* geometry, CSolver** solverContainer
   su2double projVelocityI;
   su2double **pTensor, **invPTensor, *lambdaI, **jacobianB, **valJacobianI, **dubDu, *dw, *uE, *uI, *uB;
   su2double *gridVel, *valResidual;
-  su2double *vBoundary, *vDomain, *sBoundary, *sDomain;
+  su2double *vBoundary, *sBoundary;
   su2double averageEnthalpy, averageEntropy;
   unsigned short iZone = config->GetiZone();
   bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
@@ -5848,7 +5531,6 @@ void CEulerSolver::BCTurboRiemann(CGeometry* geometry, CSolver** solverContainer
   bool viscous = config->GetViscous();
   bool gravity = (config->GetGravityForce());
   bool tkeNeeded = (config->GetKindTurbModel() == TurbModel::SST);
-  const bool idealGas = config->GetKindFluidModel() == STANDARD_AIR || config->GetKindFluidModel() == IDEAL_GAS;
 
   su2double *normal, *turboNormal, *unitNormal, *flowDirMix, flowDirMixMag, *turboVelocity;
   normal = new su2double[nDim];
@@ -5887,9 +5569,6 @@ void CEulerSolver::BCTurboRiemann(CGeometry* geometry, CSolver** solverContainer
       oldVertex = geometry->turbovertex[marker][iSpan][iVertex]->GetOldVertex();
       vBoundary = GetCharacPrimVar(marker, oldVertex);
 
-      /*--- Index of the closest interior node ---*/
-      pointNormal = geometry->vertex[marker][oldVertex]->GetNormalNeighbor();
-
       /*--- normal vector for this vertex (negate for outward convention),
        *    this normal is scaled with the area of the face of the element  ---*/
       geometry->vertex[marker][oldVertex]->GetNormal(normal);
@@ -5902,9 +5581,6 @@ void CEulerSolver::BCTurboRiemann(CGeometry* geometry, CSolver** solverContainer
         /*--- Normalize normal vector for this vertex (already for outward convention) ---*/
         geometry->turbovertex[marker][iSpan][iVertex]->GetNormal(unitNormal);
         geometry->turbovertex[marker][iSpan][iVertex]->GetTurboNormal(turboNormal);
-
-        /*--- Retrieve solution at this boundary node ---*/
-        vDomain = nodes->GetPrimitive(iPoint);
 
         /* --- Compute the internal state uI --- */
         velocity2I = 0;
@@ -6236,55 +5912,16 @@ void CEulerSolver::BCTurboRiemann(CGeometry* geometry, CSolver** solverContainer
           vBoundary[nDim + 7] = GetFluidModel()->GetThermalConductivity();
           vBoundary[nDim + 8] = GetFluidModel()->GetCp();
 
-          /*--- Set the normal vector and the coordinates ---*/
-
-          viscNumerics->SetNormal(normal);
-          su2double coordReflected[MAXNDIM];
-          GeometryToolbox::PointPointReflect(nDim, geometry->nodes->GetCoord(pointNormal),
-                                             geometry->nodes->GetCoord(iPoint), coordReflected);
-          viscNumerics->SetCoord(geometry->nodes->GetCoord(iPoint), coordReflected);
-
-          /*--- Primitive variables, and gradient ---*/
-
-          viscNumerics->SetPrimitive(vDomain, vBoundary);
-          viscNumerics->SetPrimVarGradient(nodes->GetGradientPrimitive(iPoint), nodes->GetGradientPrimitive(iPoint));
-
-          /*--- Secondary variables ---*/
-
-          sDomain = idealGas ? nullptr : nodes->GetSecondary(iPoint);
-
-          /*--- Compute secondary thermodynamic properties (partial derivatives...) ---*/
-
-          sBoundary[0] = GetFluidModel()->GetdPdrhoE();
-          sBoundary[1] = GetFluidModel()->GetdPdeRho();
-
-          sBoundary[2] = GetFluidModel()->GetdTdrhoE();
-          sBoundary[3] = GetFluidModel()->GetdTdeRho();
-
-          /*--- Compute secondary thermo-physical properties (partial derivatives...) ---*/
-
-          sBoundary[4] = GetFluidModel()->GetdmudrhoT();
-          sBoundary[5] = GetFluidModel()->GetdmudTRho();
-
-          sBoundary[6] = GetFluidModel()->GetdktdrhoT();
-          sBoundary[7] = GetFluidModel()->GetdktdTRho();
-
-          viscNumerics->SetSecondary(sDomain, sBoundary);
-
-          /*--- Turbulent kinetic energy ---*/
-
-          if (config->GetKindTurbModel() == TurbModel::SST)
-            viscNumerics->SetTurbKineticEnergy(solverContainer[TURB_SOL]->GetNodes()->GetSolution(iPoint, 0),
-                                               solverContainer[TURB_SOL]->GetNodes()->GetSolution(iPoint, 0));
-
-          /*--- Compute and update residual ---*/
-
-          auto residual = viscNumerics->ComputeResidual(config);
-          linSysRes.SubtractBlock(iPoint, residual);
-
-          /*--- Jacobian contribution for implicit integration ---*/
-
-          if (implicit) jacobian.SubtractBlock2Diag(iPoint, residual.jacobianI);
+          /*--- Viscous flux between the interior and the boundary state (the convective flux is that of the
+           * boundary state, computed above). ---*/
+          su2double viscFlux[MAXNVAR] = {}, viscJac[MAXNVAR * MAXNVAR] = {};
+          BoundaryKernelFlux(geometry, config, marker, oldVertex, false, true, viscFlux, viscJac);
+          linSysRes.AddBlock(iPoint, viscFlux);
+          if (implicit) {
+            su2double* rows[MAXNVAR];
+            for (auto kVar = 0u; kVar < nVar; kVar++) rows[kVar] = &viscJac[kVar * nVar];
+            jacobian.AddBlock2Diag(iPoint, rows);
+          }
         }
       }
     }
@@ -6493,21 +6130,19 @@ void CEulerSolver::BCGiles(CGeometry* geometry, CSolver** solverContainer, CConf
   SU2_ZONE_SCOPED
 
   CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
-  CNumerics* viscNumerics = numericsContainer.Get(VISC_BOUND_TERM);
 
   unsigned short iDim, iVar, jVar, iSpan;
-  unsigned long iPoint, pointNormal, oldVertex, k, kend, kendMax, iVertex;
+  unsigned long iPoint, oldVertex, k, kend, kendMax, iVertex;
   su2double *unitNormal, *turboVelocity, *turboNormal;
 
   su2double *velocityB, velocity2B, enthalpyB, energyB, densityB, pressureB, temperatureB;
   su2double *velocityI, velocity2I, energyI, staticEnergyI, densityI, pressureI;
   su2double pressureE;
-  su2double *vBoundary, *vDomain, *sBoundary, *sDomain;
+  su2double *vBoundary, *sBoundary;
   unsigned short iZone = config->GetiZone();
   bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
   string markerTag = config->GetMarkerAllTagBound(marker);
   bool viscous = config->GetViscous();
-  const bool idealGas = config->GetKindFluidModel() == STANDARD_AIR || config->GetKindFluidModel() == IDEAL_GAS;
   unsigned short nSpanWiseSections = geometry->GetnSpanWiseSections(config->GetMarkerAllTurbomachineryFlag(marker));
   su2double relfacAvgCfg = config->GetGilesRelaxFactorAverage(markerTag);
   su2double relfacFouCfg = config->GetGilesRelaxFactorFourier(markerTag);
@@ -6834,9 +6469,6 @@ void CEulerSolver::BCGiles(CGeometry* geometry, CSolver** solverContainer, CConf
       oldVertex = geometry->turbovertex[marker][iSpan][iVertex]->GetOldVertex();
       vBoundary = GetCharacPrimVar(marker, oldVertex);
 
-      /*--- Index of the closest interior node ---*/
-      pointNormal = geometry->vertex[marker][oldVertex]->GetNormalNeighbor();
-
       /*--- normal vector for this vertex (negate for outward convention),
        *    this normal is scaled with the area of the face of the element  ---*/
       geometry->vertex[marker][oldVertex]->GetNormal(normal);
@@ -6849,12 +6481,6 @@ void CEulerSolver::BCGiles(CGeometry* geometry, CSolver** solverContainer, CConf
       /*--- Normalize normal vector for this vertex (already for outward convention) ---*/
       geometry->turbovertex[marker][iSpan][iVertex]->GetNormal(unitNormal);
       geometry->turbovertex[marker][iSpan][iVertex]->GetTurboNormal(turboNormal);
-
-      /*--- Retrieve solution at this boundary node ---*/
-      vDomain = nodes->GetPrimitive(iPoint);
-
-      /*--- Retrieve domain Secondary variables ---*/
-      sDomain = idealGas ? nullptr : nodes->GetSecondary(iPoint);
 
       /*--- Compute the internal state u_i ---*/
       velocity2I = 0;
@@ -7135,79 +6761,20 @@ void CEulerSolver::BCGiles(CGeometry* geometry, CSolver** solverContainer, CConf
       sBoundary[0] = GetFluidModel()->GetdPdrhoE();
       sBoundary[1] = GetFluidModel()->GetdPdeRho();
 
-      /*--- Set various quantities in the solver class ---*/
-
-      convNumerics->SetPrimitive(vDomain, vBoundary);
-      convNumerics->SetSecondary(sDomain, sBoundary);
-
-      if (dynamicGrid)
-        convNumerics->SetGridVel(geometry->nodes->GetGridVel(iPoint), geometry->nodes->GetGridVel(iPoint));
-
-      /*--- Compute the residual using an upwind scheme ---*/
-
-      auto valResidual = convNumerics->ComputeResidual(config);
-
-      /*--- Update valResidual value ---*/
-      linSysRes.AddBlock(iPoint, valResidual);
-
-      /*--- Jacobian contribution for implicit integration ---*/
-      if (implicit) jacobian.AddBlock2Diag(iPoint, valResidual.jacobianI);
-
-      /*--- Viscous contribution ---*/
-
+      /*--- Transport properties of the boundary state, for the viscous flux. ---*/
       if (viscous) {
-        /*--- Set laminar and eddy viscosity at the infinity ---*/
-
         vBoundary[nDim + 5] = GetFluidModel()->GetLaminarViscosity();
         vBoundary[nDim + 6] = nodes->GetEddyViscosity(iPoint);
         vBoundary[nDim + 7] = GetFluidModel()->GetThermalConductivity();
         vBoundary[nDim + 8] = GetFluidModel()->GetCp();
-
-        /*--- Set the normal vector and the coordinates ---*/
-
-        viscNumerics->SetNormal(normal);
-        su2double coordReflected[MAXNDIM];
-        GeometryToolbox::PointPointReflect(nDim, geometry->nodes->GetCoord(pointNormal),
-                                           geometry->nodes->GetCoord(iPoint), coordReflected);
-        viscNumerics->SetCoord(geometry->nodes->GetCoord(iPoint), coordReflected);
-
-        /*--- Primitive variables, and gradient ---*/
-
-        viscNumerics->SetPrimitive(vDomain, vBoundary);
-        viscNumerics->SetPrimVarGradient(nodes->GetGradientPrimitive(iPoint), nodes->GetGradientPrimitive(iPoint));
-
-        /*--- Compute secondary thermodynamic properties (partial derivatives...) ---*/
-
-        sBoundary[0] = GetFluidModel()->GetdPdrhoE();
-        sBoundary[1] = GetFluidModel()->GetdPdeRho();
-
-        sBoundary[2] = GetFluidModel()->GetdTdrhoE();
-        sBoundary[3] = GetFluidModel()->GetdTdeRho();
-
-        /*--- Compute secondary thermo-physical properties (partial derivatives...) ---*/
-
-        sBoundary[4] = GetFluidModel()->GetdmudrhoT();
-        sBoundary[5] = GetFluidModel()->GetdmudTRho();
-
-        sBoundary[6] = GetFluidModel()->GetdktdrhoT();
-        sBoundary[7] = GetFluidModel()->GetdktdTRho();
-
-        viscNumerics->SetSecondary(sDomain, sBoundary);
-
-        /*--- Turbulent kinetic energy ---*/
-
-        if (config->GetKindTurbModel() == TurbModel::SST)
-          viscNumerics->SetTurbKineticEnergy(solverContainer[TURB_SOL]->GetNodes()->GetSolution(iPoint, 0),
-                                             solverContainer[TURB_SOL]->GetNodes()->GetSolution(iPoint, 0));
-
-        /*--- Compute and update valResidual ---*/
-
-        auto valResidual = viscNumerics->ComputeResidual(config);
-        linSysRes.SubtractBlock(iPoint, valResidual);
-
-        /*--- Jacobian contribution for implicit integration ---*/
-
-        if (implicit) jacobian.SubtractBlock2Diag(iPoint, valResidual.jacobianI);
+      }
+      su2double flux[MAXNVAR] = {}, fluxJac[MAXNVAR * MAXNVAR] = {};
+      BoundaryKernelFlux(geometry, config, marker, oldVertex, true, viscous, flux, fluxJac);
+      linSysRes.AddBlock(iPoint, flux);
+      if (implicit) {
+        su2double* rows[MAXNVAR];
+        for (iVar = 0; iVar < nVar; iVar++) rows[iVar] = &fluxJac[iVar * nVar];
+        jacobian.AddBlock2Diag(iPoint, rows);
       }
       /*--- Store number of Newton iterations at BC ---*/
       if (config->GetKindFluidModel() == DATADRIVEN_FLUID)
@@ -8088,8 +7655,6 @@ void CEulerSolver::BCActDisk(CGeometry* geometry, CSolver** solverContainer, CCo
                              bool inletSurface) {
   SU2_ZONE_SCOPED
 
-  CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
-
   unsigned short iDim;
   unsigned long iVertex, iPoint, globalIndexDonor, globalIndex;
   su2double pressure, velocity[3], targetPressJump, targetTempJump, velocity2, entropy, density, energy, riemann, vn,
@@ -8104,7 +7669,6 @@ void CEulerSolver::BCActDisk(CGeometry* geometry, CSolver** solverContainer, CCo
   su2double valPressureOut, valDensityOut, soundSpeedOut, velocity2Out, machOut, valPressureIn, valDensityIn,
       soundSpeedIn, velocity2In, machIn, pressureAdj, temperatureAdj;
 
-  bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
   su2double gasConstant = config->GetGasConstantND();
   bool tkeNeeded = (config->GetKindTurbModel() == TurbModel::SST);
   bool ratio = (config->GetActDiskJump() == RATIO);
@@ -8120,6 +7684,7 @@ void CEulerSolver::BCActDisk(CGeometry* geometry, CSolver** solverContainer, CCo
     iPoint = geometry->vertex[marker][iVertex]->GetNode();
     globalIndex = geometry->nodes->GetGlobalIndex(iPoint);
     globalIndexDonor = GetDonorGlobalIndex(marker, iVertex);
+    ghostSkip[iVertex] = !geometry->nodes->GetDomain(iPoint) || (globalIndex == globalIndexDonor);
 
     /*--- Check if the node belongs to the domain (i.e., not a halo node) ---*/
 
@@ -8128,7 +7693,6 @@ void CEulerSolver::BCActDisk(CGeometry* geometry, CSolver** solverContainer, CCo
 
       geometry->vertex[marker][iVertex]->GetNormal(normal);
       for (iDim = 0; iDim < nDim; iDim++) normal[iDim] = -normal[iDim];
-      convNumerics->SetNormal(normal);
 
       area = GeometryToolbox::Norm(nDim, normal);
       for (iDim = 0; iDim < nDim; iDim++) unitNormal[iDim] = normal[iDim] / area;
@@ -8140,7 +7704,9 @@ void CEulerSolver::BCActDisk(CGeometry* geometry, CSolver** solverContainer, CCo
       targetTempJump = actDiskDeltaT[marker][iVertex];
 
       if (inletSurface) {
-        vInlet = nodes->GetPrimitive(iPoint);
+        /*--- The ghost state starts as the interior state (the fictitious state is computed below). ---*/
+        vInlet = GetCharacPrimVar(marker, iVertex);
+        for (auto iVar = 0u; iVar < nPrimVar; iVar++) vInlet[iVar] = vDomain[iVar];
         vOutlet = donorPrimVar[marker][iVertex];
 
         valPressureOut = vOutlet[nDim + 1];
@@ -8178,7 +7744,8 @@ void CEulerSolver::BCActDisk(CGeometry* geometry, CSolver** solverContainer, CCo
           tStatic = vOutlet[0] - targetTempJump;
         }
       } else {
-        vOutlet = nodes->GetPrimitive(iPoint);
+        vOutlet = GetCharacPrimVar(marker, iVertex);
+        for (auto iVar = 0u; iVar < nPrimVar; iVar++) vOutlet[iVar] = vDomain[iVar];
         vInlet = donorPrimVar[marker][iVertex];
 
         valPressureOut = vOutlet[nDim + 1];
@@ -8260,7 +7827,6 @@ void CEulerSolver::BCActDisk(CGeometry* geometry, CSolver** solverContainer, CCo
         vInlet[nDim + 2] = density;
         vInlet[nDim + 3] = energy + pressure / density;
         vInlet[nDim + 4] = soundSpeed;
-        convNumerics->SetPrimitive(vDomain, vInlet);
 
       }
 
@@ -8409,73 +7975,9 @@ void CEulerSolver::BCActDisk(CGeometry* geometry, CSolver** solverContainer, CCo
         vOutlet[nDim + 2] = density;
         vOutlet[nDim + 3] = energy + pressure / density;
         vOutlet[nDim + 4] = sqrt(soundSpeed2);
-        convNumerics->SetPrimitive(vDomain, vOutlet);
       }
 
-      /*--- Grid Movement ---*/
-
-      if (dynamicGrid)
-        convNumerics->SetGridVel(geometry->nodes->GetGridVel(iPoint), geometry->nodes->GetGridVel(iPoint));
-
-      /*--- Compute the residual using an upwind scheme ---*/
-
-      auto valResidual = convNumerics->ComputeResidual(config);
-
-      /*--- Update valResidual value ---*/
-
-      linSysRes.AddBlock(iPoint, valResidual);
-
-      /*--- Jacobian contribution for implicit integration ---*/
-
-      if (implicit) jacobian.AddBlock2Diag(iPoint, valResidual.jacobianI);
-
-      //      /*--- Viscous contribution, commented out because serious convergence problems ---*/
-      //
-      //      if (viscous) {
-      //
-      //        /*--- Set laminar and eddy viscosity at the infinity ---*/
-      //
-      //        if (inletSurface) {
-      //          vInlet[nDim+5] = nodes->GetLaminarViscosity(iPoint);
-      //          vInlet[nDim+6] = nodes->GetEddyViscosity(iPoint);
-      //        }
-      //        else {
-      //          vOutlet[nDim+5] = nodes->GetLaminarViscosity(iPoint);
-      //          vOutlet[nDim+6] = nodes->GetEddyViscosity(iPoint);
-      //        }
-      //
-      //        /*--- Set the normal vector and the coordinates ---*/
-      //
-      //        viscNumerics->SetNormal(normal);
-      //        su2double Coord_Reflected[MAXNDIM];
-      //        GeometryToolbox::PointPointReflect(nDim, geometry->nodes->GetCoord(Point_Normal),
-      //                                                 geometry->nodes->GetCoord(iPoint), Coord_Reflected);
-      //        viscNumerics->SetCoord(geometry->nodes->GetCoord(iPoint), Coord_Reflected);
-      //
-      //        /*--- Primitive variables, and gradient ---*/
-      //
-      //        if (inletSurface) viscNumerics->SetPrimitive(vDomain, vInlet);
-      //        else viscNumerics->SetPrimitive(vDomain, vOutlet);
-      //
-      //        viscNumerics->SetPrimVarGradient(nodes->GetGradient_Primitive(iPoint),
-      //        nodes->GetGradient_Primitive(iPoint));
-      //
-      //        /*--- Turbulent kinetic energy ---*/
-      //
-      //        if (config->GetKind_Turb_Model() == TURB_MODEL::SST)
-      //          viscNumerics->SetTurbKineticEnergy(solverContainer[TURB_SOL]->GetNodes()->GetSolution(iPoint,0),
-      //                                              solverContainer[TURB_SOL]->GetNodes()->GetSolution(iPoint,0));
-      //
-      //        /*--- Compute and update valResidual ---*/
-      //
-      //        auto valResidual = viscNumerics->ComputeResidual(config);
-      //        LinSysRes.SubtractBlock(iPoint, valResidual);
-      //
-      //        /*--- Jacobian contribution for implicit integration ---*/
-      //
-      //        if (implicit) Jacobian.SubtractBlock2Diag(iPoint, valResidual.jacobian_i);
-      //
-      //      }
+      /*--- The viscous flux is omitted, it causes serious convergence problems. ---*/
     }
   }
   END_SU2_OMP_FOR
@@ -8484,13 +7986,17 @@ void CEulerSolver::BCActDisk(CGeometry* geometry, CSolver** solverContainer, CCo
 
   delete[] normal;
   delete[] flowDir;
+
+  /*--- The fictitious states can be non-physical (e.g. the momentum jumps of the variable load are divided by the
+   * normal momentum through the disk), the ghost then keeps the interior state (no jump at that vertex). ---*/
+  KeepPhysicalGhostStates(geometry, marker);
+
+  BoundaryFluxResidual(geometry, solverContainer, config, marker, false);
 }
 
 void CEulerSolver::BCActDiskVariableLoad(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
                                          unsigned short marker, bool inletSurface) {
   SU2_ZONE_SCOPED
-
-  CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
 
   /*!
    * \function BC_ActDisk_VariableLoad
@@ -8521,7 +8027,6 @@ void CEulerSolver::BCActDiskVariableLoad(CGeometry* geometry, CSolver** solverCo
   su2double soSextr, vnextr[MAXNDIM], vnextr2, riemannExtr, qdMnorm[MAXNDIM], qdMnorm2, appo2, soSOut;
   su2double normal[MAXNDIM];
 
-  const bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
   const auto gasConstant = config->GetGasConstantND();
   const bool tkeNeeded = (config->GetKindTurbModel() == TurbModel::SST);
 
@@ -8538,6 +8043,7 @@ void CEulerSolver::BCActDiskVariableLoad(CGeometry* geometry, CSolver** solverCo
     iPoint = geometry->vertex[marker][iVertex]->GetNode();
     globalIndex = geometry->nodes->GetGlobalIndex(iPoint);
     globalIndexDonor = GetDonorGlobalIndex(marker, iVertex);
+    ghostSkip[iVertex] = !geometry->nodes->GetDomain(iPoint) || (globalIndex == globalIndexDonor);
 
     /*--- Check if the node belongs to the domain (i.e., not a halo node) ---*/
 
@@ -8546,7 +8052,6 @@ void CEulerSolver::BCActDiskVariableLoad(CGeometry* geometry, CSolver** solverCo
 
       geometry->vertex[marker][iVertex]->GetNormal(normal);
       for (iDim = 0; iDim < nDim; iDim++) normal[iDim] = -normal[iDim];
-      convNumerics->SetNormal(normal);
 
       area = GeometryToolbox::Norm(nDim, normal);
       for (iDim = 0; iDim < nDim; iDim++) unitNormal[iDim] = normal[iDim] / area;
@@ -8570,11 +8075,14 @@ void CEulerSolver::BCActDiskVariableLoad(CGeometry* geometry, CSolver** solverCo
       }
 
       /*--- Get the primitive variables and the extrapolated variables. ---*/
+      /*--- The ghost state starts as the interior state (the fictitious state is computed below). ---*/
+      auto* vGhost = GetCharacPrimVar(marker, iVertex);
+      for (auto iVar = 0u; iVar < nPrimVar; iVar++) vGhost[iVar] = vDomain[iVar];
       if (inletSurface) {
-        vInlet = nodes->GetPrimitive(iPoint);
+        vInlet = vGhost;
         vOutlet = donorPrimVar[marker][iVertex];
       } else {
-        vOutlet = nodes->GetPrimitive(iPoint);
+        vOutlet = vGhost;
         vInlet = donorPrimVar[marker][iVertex];
       }
 
@@ -8652,7 +8160,6 @@ void CEulerSolver::BCActDiskVariableLoad(CGeometry* geometry, CSolver** solverCo
         vInlet[nDim + 2] = density;
         vInlet[nDim + 3] = energy + pressure / density;
         vInlet[nDim + 4] = soundSpeed;
-        convNumerics->SetPrimitive(vDomain, vInlet);
       } else {
         /*--- Acoustic riemann invariant extrapolation form the interior domain. ---*/
         soSextr = vDomain[nDim + 4];
@@ -8702,28 +8209,16 @@ void CEulerSolver::BCActDiskVariableLoad(CGeometry* geometry, CSolver** solverCo
         vOutlet[nDim + 2] = valDensityOut;
         vOutlet[nDim + 3] = hOut;
         vOutlet[nDim + 4] = soSOut;
-        convNumerics->SetPrimitive(vDomain, vOutlet);
       }
-
-      /*--- Grid Movement (NOT TESTED!)---*/
-
-      if (dynamicGrid)
-        convNumerics->SetGridVel(geometry->nodes->GetGridVel(iPoint), geometry->nodes->GetGridVel(iPoint));
-
-      /*--- Compute the residual using an upwind scheme ---*/
-
-      auto valResidual = convNumerics->ComputeResidual(config);
-
-      /*--- Update valResidual value ---*/
-
-      linSysRes.AddBlock(iPoint, valResidual);
-
-      /*--- Jacobian contribution for implicit integration ---*/
-
-      if (implicit) jacobian.AddBlock2Diag(iPoint, valResidual.jacobianI);
     }
   }
   END_SU2_OMP_FOR
+
+  /*--- The fictitious states can be non-physical (e.g. the momentum jumps of the variable load are divided by the
+   * normal momentum through the disk), the ghost then keeps the interior state (no jump at that vertex). ---*/
+  KeepPhysicalGhostStates(geometry, marker);
+
+  BoundaryFluxResidual(geometry, solverContainer, config, marker, false);
 }
 
 void CEulerSolver::PrintVerificationError(const CConfig* config) const {

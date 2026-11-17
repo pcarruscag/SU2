@@ -294,7 +294,7 @@ def main():
     propeller.cfg_dir   = "rans/propeller"
     propeller.cfg_file  = "propeller.cfg"
     propeller.test_iter = 10
-    propeller.test_vals = [-3.389718, -8.410477, 0.000048, 0.056343]
+    propeller.test_vals = [-3.389885, -8.139381, 0.000052, 0.056585]
     test_list.append(propeller)
 
     #######################################
@@ -648,7 +648,7 @@ def main():
     edge_PPR.cfg_dir   = "nicf/edge"
     edge_PPR.cfg_file  = "edge_PPR.cfg"
     edge_PPR.test_iter = 20
-    edge_PPR.test_vals = [-10.993286, -4.827527, -0.000034, 0.000000]
+    edge_PPR.test_vals = [-10.730322, -4.565107, -0.000034, 0.000000]
     edge_PPR.test_vals_aarch64 = [ -7.139211, -0.980821, -0.000034, 0.000000]
     test_list.append(edge_PPR)
 

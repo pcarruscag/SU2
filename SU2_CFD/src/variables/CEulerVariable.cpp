@@ -28,15 +28,22 @@
 #include "../../include/variables/CEulerVariable.hpp"
 #include "../../include/fluid/CFluidModel.hpp"
 
-bool EulerUpwindVectorized(const CConfig* config) {
+bool EulerUpwindImplemented(const CConfig* config) {
   const bool idealGas = config->GetKindFluidModel() == STANDARD_AIR || config->GetKindFluidModel() == IDEAL_GAS;
-  if (!idealGas) return false;
+  if (!idealGas) {
+    return config->GetKindUpwindFlow() == UPWIND::ROE || config->GetKindUpwindFlow() == UPWIND::HLLC;
+  }
   switch (config->GetKindUpwindFlow()) {
     case UPWIND::ROE:
     case UPWIND::L2ROE:
     case UPWIND::LMROE:
     case UPWIND::HLLC:
     case UPWIND::MSW:
+    case UPWIND::AUSM:
+    case UPWIND::AUSMPLUSUP:
+    case UPWIND::AUSMPLUSUP2:
+    case UPWIND::SLAU:
+    case UPWIND::SLAU2:
       return true;
     default:
       return false;
@@ -46,9 +53,10 @@ bool EulerUpwindVectorized(const CConfig* config) {
 unsigned long EulerNPrimVarGrad(const CConfig* config, unsigned long ndim) {
   if (config->GetKindConvNumSchemeFlow() == SPACE_CENTERED) return ndim + 1;
 
-  /*--- The vectorized schemes reconstruct temperature, velocity and pressure (see CUpwindBase). ---*/
-  if (EulerUpwindVectorized(config)) return ndim + 2;
-  return ndim + 4;
+  /*--- The ideal gas schemes reconstruct temperature, velocity and pressure (see CUpwindBase), the real gas ones
+   * also density and enthalpy (see CRealGasUpwindBase). ---*/
+  const bool idealGas = config->GetKindFluidModel() == STANDARD_AIR || config->GetKindFluidModel() == IDEAL_GAS;
+  return idealGas ? ndim + 2 : ndim + 4;
 }
 
 unsigned long EulerNSecVar(const CConfig* config) {

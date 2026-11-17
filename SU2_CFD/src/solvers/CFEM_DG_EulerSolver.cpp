@@ -32,7 +32,6 @@
 #include "../../include/fluid/CPengRobinson.hpp"
 #include "../../include/fluid/CCoolProp.hpp"
 #include "../../include/fluid/CDataDrivenFluid.hpp"
-#include "../../include/numerics/flow/convection/upwind_factory.hpp"
 
 enum { SIZE_ARR_NORM = 8 };
 
@@ -773,15 +772,8 @@ void CFEMDGEulerSolver::InstantiateNumerics(const CGeometry*, CConfig* config, u
     case UPWIND::LAX_FRIEDRICH:
       /*--- Hard coded optimized implementation is used in the DG solver, no numerics objects are needed. ---*/
       break;
-    case UPWIND::AUSM:
-    case UPWIND::HLLC:
-    case UPWIND::MSW:
-      /*--- Riemann solver, the same for the faces and the boundaries (ideal gas versions). ---*/
-      numericsContainer.Set({CONV_TERM, CONV_BOUND_TERM},
-                            [&]() { return CreateUpwindFlowNumerics(scheme, nDim, nVar, true, false, config); });
-      break;
     default:
-      SU2_MPI::Error("Riemann solver not implemented.", CURRENT_FUNCTION);
+      SU2_MPI::Error("Riemann solver not implemented, use ROE or LAX-FRIEDRICH.", CURRENT_FUNCTION);
       break;
   }
 }

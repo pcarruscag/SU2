@@ -40,6 +40,7 @@ using Int = simd::Array<unsigned long, Double::SIZE>;
 class CConfig;
 class CGeometry;
 class CVariable;
+class CFluidModel;
 
 /*!
  * \class CNumericsSIMD
@@ -76,8 +77,10 @@ class CNumericsSIMD {
    * \param[in] nDim - 2D or 3D.
    * \param[in] iMesh - Grid index.
    * \param[in] turbVars - Turbulence variables.
+   * \param[in] fluidModels - Fluid models of the solver, one per thread (only used for real gases).
    */
-  static CNumericsSIMD* CreateNumerics(const CConfig& config, int nDim, int iMesh, const CVariable* turbVars = nullptr);
+  static CNumericsSIMD* CreateNumerics(const CConfig& config, int nDim, int iMesh, const CVariable* turbVars = nullptr,
+                                       CFluidModel* const* fluidModels = nullptr);
 };
 
 /*--- Defined in flow/sides.hpp. ---*/
@@ -103,6 +106,14 @@ class CFlowBoundaryNumerics {
   virtual void ComputeResidual(unsigned long iVertex, const CFlowBoundarySides& sides, const CFlowFluxOptions& opt,
                                CSysVector<su2double>& vector, SparseMatrixType& matrix) const = 0;
 
+  /*!
+   * \brief Compute the flux of a vertex and its Jacobian w.r.t. the interior point, for boundaries that assemble them.
+   * \param[out] flux - nVar values.
+   * \param[out] jacobian - nVar x nVar values, row-major (only written if opt.implicit).
+   */
+  virtual void ComputeFlux(unsigned long iVertex, const CFlowBoundarySides& sides, const CFlowFluxOptions& opt,
+                           su2double* flux, su2double* jacobian) const = 0;
+
   /*! \brief Destructor of the class. */
   virtual ~CFlowBoundaryNumerics(void) = default;
 
@@ -112,5 +123,6 @@ class CFlowBoundaryNumerics {
    * \return nullptr if the scheme has no kernel (the boundaries then use CNumerics).
    */
   static CFlowBoundaryNumerics* CreateNumerics(const CConfig& config, int nDim, int iMesh,
-                                               const CVariable* turbVars = nullptr);
+                                               const CVariable* turbVars = nullptr,
+                                               CFluidModel* const* fluidModels = nullptr);
 };

@@ -144,7 +144,11 @@ class CUpwindBase : public Base {
     const auto derived = static_cast<const Derived*>(this);
     Vector<Double, N_VAR> flux;
     Matrix<Double, N_VAR, N_VAR> jacI, jacJ;
-    derived->FinalizeFlux(flux, jacI, jacJ, opt, area, unitNormal, normal, v, u, iPoint, jPoint, sides, nonPhysical);
+    if (opt.convective) {
+      derived->FinalizeFlux(flux, jacI, jacJ, opt, area, unitNormal, normal, v, u, iPoint, jPoint, sides, nonPhysical);
+    } else {
+      ZeroFluxAndJacobians(opt.implicit, flux, jacI, jacJ);
+    }
 
     /*--- Add the contributions from the base class (static decorator). ---*/
 
@@ -415,7 +419,12 @@ class CMSWScheme : public CUpwindBase<CMSWScheme<Decorator>, Decorator> {
                                 const Vector<Double, N_DIM>& unitNormal, const Vector<Double, N_DIM>& normal,
                                 const CPair<PrimVarType>& v, const CPair<ConsVarType>& capU, const Int& iPoint,
                                 const Int& jPoint, const Sides& sides, const Double& nonPhysical) const {
-    /*--- Weighted states for flux-vector spliting (see the non-SIMD version in fvs.cpp for notes). ---*/
+    /*--- Weighted states for flux-vector spliting. For completeness, the original formulation for the switch to
+     * unmodified Steger-Warming is: dp = fabs(pJ - pI) / fmin(pJ, pI), w = 0.5 * (1 / (pow(alpha * dp, 2) + 1)),
+     * where alpha is a tuning constant to make the scheme switch sooner (large alpha). We use a version of the switch
+     * based on the maximum "dp" over neighbors (the pressure sensor), from "Development of an Unstructured
+     * Navier-Stokes Solver For Hypersonic Nonequilibrium Aerothermodynamics". The 0.06 constant is to match our
+     * default alpha (5) to the threshold of 0.3 in the paper. ---*/
 
     const auto si = GatherVariables(iPoint, sides.NodesI().GetSensor());
     const auto sj = GatherVariables(jPoint, sides.NodesJ().GetSensor());

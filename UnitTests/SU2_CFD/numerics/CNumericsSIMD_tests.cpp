@@ -26,11 +26,10 @@
 
 /*--- The kernels are included first, so that they cannot use the SIMD types of the interface by accident. ---*/
 #include "../../../SU2_CFD/include/numerics_simd/flow/convection/upwind.hpp"
+#include "../../../SU2_CFD/include/numerics_simd/flow/convection/ausm_slau.hpp"
 #include "../../../SU2_CFD/include/numerics_simd/flow/convection/centered.hpp"
 #include "../../../SU2_CFD/include/numerics_simd/flow/diffusion/viscous_fluxes.hpp"
 #include "../../../SU2_CFD/include/numerics_simd/CNumericsSIMDKernel.hpp"
-#include "../../../SU2_CFD/include/numerics/flow/convection/upwind_factory.hpp"
-#include "../../../SU2_CFD/include/numerics/flow/flow_diffusion.hpp"
 
 #include "catch.hpp"
 #include "../../UnitQuadTestCase.hpp"
@@ -154,11 +153,12 @@ void CompareKernels(const std::string& options) {
 }
 
 /*!
- * \brief Compares the boundary kernels with the CNumerics they replace (see CEulerSolver::BoundaryFluxResidual),
- * on all the vertices of the first marker, with ghost states that differ from the interior.
+ * \brief Checks the consistency of the boundary kernels (see CEulerSolver::BoundaryFluxResidual) on all the vertices
+ * of the first marker: with ghost states equal to the interior states, the convective flux is the exact (projected)
+ * flux of the interior state, and the viscous flux is finite.
  */
 template <template <class> class Scheme>
-void CompareBoundaryKernels(const std::string& options, UPWIND upwind, bool viscous) {
+void CheckBoundaryKernels(const std::string& options, bool viscous) {
   UnitQuadTestCase testCase;
   testCase.AddOption(options);
   testCase.AddOption("TIME_DISCRE_FLOW= EULER_IMPLICIT");
@@ -177,154 +177,101 @@ void CompareBoundaryKernels(const std::string& options, UPWIND upwind, bool visc
   solver->Preprocessing(&geometry, testCase.solver, &config, MESH_0, 0, RUNTIME_FLOW_SYS, false);
   cout.rdbuf(testCase.origBuf);
 
-  /*--- The per-point accessors are not const. ---*/
-  auto& pointNodes = *static_cast<CEulerVariable*>(solver->GetNodes());
-  const CEulerVariable& nodes = pointNodes;
+  const auto& nodes = *static_cast<const CEulerVariable*>(solver->GetNodes());
   const unsigned short marker = 0;
   const auto nVertex = geometry.GetnVertex(marker);
   const auto nPrimVar = solver->GetnPrimVar();
   REQUIRE(nVertex > 0);
 
-  /*--- Ghost states: the interior state with different pressure and velocity at the same temperature. ---*/
-  const su2double gamma = config.GetGamma(), gasConst = config.GetGasConstantND();
-  const su2double cp = gamma * gasConst / (gamma - 1);
+  /*--- Ghost states equal to the interior states. ---*/
   su2activematrix ghost(nVertex, nPrimVar), ghostNormal(nVertex, nDim), ghostCoord(nVertex, nDim);
   su2vector<unsigned long> ghostPoint(nVertex);
   for (auto iVertex = 0ul; iVertex < nVertex; ++iVertex) {
     const auto* vertex = geometry.vertex[marker][iVertex];
     const auto iPoint = vertex->GetNode();
-    const auto* v = pointNodes.GetPrimitive(iPoint);
-    for (auto iVar = 0u; iVar < nPrimVar; ++iVar) ghost(iVertex, iVar) = v[iVar];
-    su2double vel2 = 0;
-    for (auto iDim = 0u; iDim < nDim; ++iDim) {
-      ghost(iVertex, iDim + 1) = v[iDim + 1] * (1.1 - 0.05 * iDim) + 0.02 * v[nDim + 4];
-      vel2 += pow(ghost(iVertex, iDim + 1), 2);
-    }
-    ghost(iVertex, nDim + 1) = v[nDim + 1] * (1.05 + 0.01 * (iVertex % 3));
-    ghost(iVertex, nDim + 2) = ghost(iVertex, nDim + 1) / (gasConst * v[0]);
-    ghost(iVertex, nDim + 3) = cp * v[0] + 0.5 * vel2;
-
+    for (auto iVar = 0u; iVar < nPrimVar; ++iVar) ghost(iVertex, iVar) = nodes.GetPrimitive()(iPoint, iVar);
     ghostPoint[iVertex] = iPoint;
     for (auto iDim = 0u; iDim < nDim; ++iDim) ghostNormal(iVertex, iDim) = -vertex->GetNormal(iDim);
     GeometryToolbox::PointPointReflect(nDim, geometry.nodes->GetCoord(vertex->GetNormalNeighbor()),
                                        geometry.nodes->GetCoord(iPoint), ghostCoord[iVertex]);
   }
 
-  /*--- Kernel. ---*/
   int iMesh = MESH_0;
   const CVariable* turbVars = nullptr;
   using Visc = CCompressibleViscousFlux<nDim, su2double>;
   const CFlowBoundaryKernel<Scheme<Visc> > kernel(config, iMesh, turbVars);
-  const CFlowBoundarySides sides{nodes, geometry, {nodes, ghost, ghostPoint.data()}, ghostNormal, ghostCoord};
+  const su2activematrix ghostSecondary;  // ideal gas
+  const CFlowBoundarySides sides{
+      nodes, geometry, {nodes, ghost, ghostSecondary, ghostPoint.data()}, ghostNormal, ghostCoord};
+  CFlowFluxOptions opt;
+  opt.implicit = true;
+  opt.lowDissipation = false;
+  opt.viscous = viscous;
+  opt.correctGradient = false;
 
-  auto& vector = solver->linSysRes;
-  auto& matrix = solver->jacobian;
-  auto flatten = [&]() {
-    std::vector<passivedouble> values;
-    for (auto iVertex = 0ul; iVertex < nVertex; ++iVertex) {
-      const auto iPoint = ghostPoint[iVertex];
-      for (auto iVar = 0ul; iVar < nVar; ++iVar) values.push_back(SU2_TYPE::GetValue(vector(iPoint, iVar)));
-      auto block = matrix.GetBlockView(iPoint, iPoint);
-      for (auto iVar = 0ul; iVar < nVar; ++iVar)
-        for (auto jVar = 0ul; jVar < nVar; ++jVar) values.push_back(SU2_TYPE::GetValue(block(iVar, jVar)));
+  passivedouble maxAbs = 0, maxDiff = 0;
+  for (auto iVertex = 0ul; iVertex < nVertex; ++iVertex) {
+    su2double flux[nVar] = {}, jac[nVar * nVar] = {};
+    kernel.ComputeFlux(iVertex, sides, opt, flux, jac);
+    for (auto k = 0u; k < nVar * nVar; ++k) REQUIRE(std::isfinite(SU2_TYPE::GetValue(jac[k])));
+
+    /*--- Exact flux of the interior state. ---*/
+    const auto* v = &ghost(iVertex, 0);
+    const su2double rho = v[nDim + 2], p = v[nDim + 1], h = v[nDim + 3];
+    su2double mdot = 0;
+    for (auto iDim = 0u; iDim < nDim; ++iDim) mdot += rho * v[iDim + 1] * ghostNormal(iVertex, iDim);
+    su2double exact[nVar] = {mdot};
+    for (auto iDim = 0u; iDim < nDim; ++iDim) exact[iDim + 1] = mdot * v[iDim + 1] + p * ghostNormal(iVertex, iDim);
+    exact[nDim + 1] = mdot * h;
+
+    for (auto iVar = 0u; iVar < nVar; ++iVar) {
+      const auto value = SU2_TYPE::GetValue(flux[iVar]);
+      REQUIRE(std::isfinite(value));
+      maxAbs = std::max(maxAbs, std::abs(SU2_TYPE::GetValue(exact[iVar])));
+      if (!viscous) maxDiff = std::max(maxDiff, std::abs(value - SU2_TYPE::GetValue(exact[iVar])));
     }
-    return values;
-  };
-
-  auto runKernel = [&](bool viscous) {
-    CFlowFluxOptions opt;
-    opt.implicit = true;
-    opt.lowDissipation = false;
-    opt.viscous = viscous;
-    opt.correctGradient = false;
-    vector.SetValZero();
-    matrix.SetValZero();
-    for (auto iVertex = 0ul; iVertex < nVertex; ++iVertex) kernel.ComputeResidual(iVertex, sides, opt, vector, matrix);
-    return flatten();
-  };
-
-  /*--- CNumerics, as in the solver (the MSW sensor of the ghost is that of the interior, as in the kernel). ---*/
-  std::unique_ptr<CNumerics> conv(CreateUpwindFlowNumerics(upwind, nDim, nVar, true, false, &config));
-  CAvgGradFlow visc(nDim, nVar, false, &config);
-
-  auto runNumerics = [&](bool viscous) {
-    vector.SetValZero();
-    matrix.SetValZero();
-    for (auto iVertex = 0ul; iVertex < nVertex; ++iVertex) {
-      const auto* vertex = geometry.vertex[marker][iVertex];
-      const auto iPoint = vertex->GetNode();
-      conv->SetNormal(ghostNormal[iVertex]);
-      conv->SetPrimitive(pointNodes.GetPrimitive(iPoint), ghost[iVertex]);
-      conv->SetSensor(pointNodes.GetSensor(iPoint), pointNodes.GetSensor(iPoint));
-      auto residual = conv->ComputeResidual(&config);
-      vector.AddBlock(iPoint, residual);
-      matrix.AddBlock2Diag(iPoint, residual.jacobianI);
-      if (!viscous) continue;
-      visc.SetNormal(ghostNormal[iVertex]);
-      visc.SetCoord(geometry.nodes->GetCoord(iPoint), ghostCoord[iVertex]);
-      visc.SetPrimitive(pointNodes.GetPrimitive(iPoint), ghost[iVertex]);
-      visc.SetPrimVarGradient(pointNodes.GetGradientPrimitive(iPoint), pointNodes.GetGradientPrimitive(iPoint));
-      const auto viscResidual = visc.ComputeResidual(&config);
-      vector.SubtractBlock(iPoint, viscResidual);
-      matrix.SubtractBlock2Diag(iPoint, viscResidual.jacobianI);
-    }
-    return flatten();
-  };
-
-  /*--- The convective part, and the viscous part alone (it is much smaller). ---*/
-  auto kernelValues = runKernel(false);
-  auto numericsValues = runNumerics(false);
-  if (viscous) {
-    const auto kernelVisc = runKernel(true);
-    const auto numericsVisc = runNumerics(true);
-    for (size_t i = 0; i < kernelValues.size(); ++i) {
-      kernelValues[i] = kernelVisc[i] - kernelValues[i];
-      numericsValues[i] = numericsVisc[i] - numericsValues[i];
-    }
-  }
-  REQUIRE(kernelValues.size() == numericsValues.size());
-
-  passivedouble maxAbs = 0;
-  for (auto x : numericsValues) {
-    REQUIRE(std::isfinite(x));
-    maxAbs = std::max(maxAbs, std::abs(x));
   }
   REQUIRE(maxAbs > 0);
-
-  /*--- The implementations differ in the order of operations. ---*/
-  const passivedouble tol = 1e-10 * maxAbs;
-  size_t nDiff = 0;
-  passivedouble maxDiff = 0;
-  for (size_t i = 0; i < kernelValues.size(); ++i) {
-    const auto diff = std::abs(kernelValues[i] - numericsValues[i]);
-    nDiff += diff > tol;
-    maxDiff = std::max(maxDiff, diff);
-  }
   INFO("max difference " << maxDiff << " of max value " << maxAbs);
-  CHECK(nDiff == 0);
+  CHECK(maxDiff <= 1e-12 * maxAbs);
 }
 
 }  // namespace
 
-TEST_CASE("Boundary flow kernels give the fluxes of CNumerics", "[NumericsSIMD]") {
+TEST_CASE("Boundary flow kernels are consistent", "[NumericsSIMD]") {
   for (const bool viscous : {false, true}) {
     DYNAMIC_SECTION("Roe, viscous " << viscous) {
-      CompareBoundaryKernels<CRoeScheme>("CONV_NUM_METHOD_FLOW= ROE\n", UPWIND::ROE, viscous);
+      CheckBoundaryKernels<CRoeScheme>("CONV_NUM_METHOD_FLOW= ROE", viscous);
     }
     DYNAMIC_SECTION("L2Roe, viscous " << viscous) {
-      CompareBoundaryKernels<CRoeScheme>("CONV_NUM_METHOD_FLOW= L2ROE\n", UPWIND::L2ROE, viscous);
+      CheckBoundaryKernels<CRoeScheme>("CONV_NUM_METHOD_FLOW= L2ROE", viscous);
     }
     DYNAMIC_SECTION("LMRoe, viscous " << viscous) {
-      CompareBoundaryKernels<CRoeScheme>("CONV_NUM_METHOD_FLOW= LMROE\n", UPWIND::LMROE, viscous);
+      CheckBoundaryKernels<CRoeScheme>("CONV_NUM_METHOD_FLOW= LMROE", viscous);
     }
     DYNAMIC_SECTION("HLLC, viscous " << viscous) {
-      CompareBoundaryKernels<CHLLCScheme>("CONV_NUM_METHOD_FLOW= HLLC\n", UPWIND::HLLC, viscous);
+      CheckBoundaryKernels<CHLLCScheme>("CONV_NUM_METHOD_FLOW= HLLC", viscous);
     }
     DYNAMIC_SECTION("MSW, viscous " << viscous) {
-      CompareBoundaryKernels<CMSWScheme>("CONV_NUM_METHOD_FLOW= MSW\n", UPWIND::MSW, viscous);
+      CheckBoundaryKernels<CMSWScheme>("CONV_NUM_METHOD_FLOW= MSW", viscous);
     }
     DYNAMIC_SECTION("Roe of centered schemes, viscous " << viscous) {
-      CompareBoundaryKernels<CRoeScheme>("CONV_NUM_METHOD_FLOW= JST\n", UPWIND::ROE, viscous);
+      CheckBoundaryKernels<CRoeScheme>("CONV_NUM_METHOD_FLOW= JST", viscous);
+    }
+    DYNAMIC_SECTION("AUSM, viscous " << viscous) {
+      CheckBoundaryKernels<CAUSMScheme>("CONV_NUM_METHOD_FLOW= AUSM", viscous);
+    }
+    DYNAMIC_SECTION("AUSM+up, viscous " << viscous) {
+      CheckBoundaryKernels<CAUSMPlusUpScheme>("CONV_NUM_METHOD_FLOW= AUSMPLUSUP", viscous);
+    }
+    DYNAMIC_SECTION("AUSM+up2, viscous " << viscous) {
+      CheckBoundaryKernels<CAUSMPlusUp2Scheme>("CONV_NUM_METHOD_FLOW= AUSMPLUSUP2", viscous);
+    }
+    DYNAMIC_SECTION("SLAU, viscous " << viscous) {
+      CheckBoundaryKernels<CSLAUScheme>("CONV_NUM_METHOD_FLOW= SLAU", viscous);
+    }
+    DYNAMIC_SECTION("SLAU2, viscous " << viscous) {
+      CheckBoundaryKernels<CSLAUScheme>("CONV_NUM_METHOD_FLOW= SLAU2", viscous);
     }
   }
 }

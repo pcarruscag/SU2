@@ -102,4 +102,17 @@ class CFlowBoundaryKernel final : public CFlowBoundaryNumerics, private Kernel {
                           }
                         });
   }
+
+  void ComputeFlux(unsigned long iVertex, const CFlowBoundarySides& sides, const CFlowFluxOptions& opt,
+                   su2double* fluxOut, su2double* jacobianOut) const override {
+    Kernel::ComputeFlux(opt, iVertex, sides,
+                        [&](unsigned long, unsigned long, const auto& flux, const auto& jacI, const auto&) {
+                          const auto nVar = flux.size();
+                          for (size_t iVar = 0; iVar < nVar; ++iVar) fluxOut[iVar] = flux(iVar);
+                          if (!opt.implicit) return;
+                          for (size_t iVar = 0; iVar < nVar; ++iVar)
+                            for (size_t jVar = 0; jVar < nVar; ++jVar)
+                              jacobianOut[iVar * nVar + jVar] = jacI(iVar, jVar);
+                        });
+  }
 };

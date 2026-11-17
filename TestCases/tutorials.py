@@ -324,7 +324,7 @@ def main():
     propeller_var_load.cfg_dir   = "../Tutorials/compressible_flow/ActuatorDisk_VariableLoad"
     propeller_var_load.cfg_file  = "propeller_variable_load.cfg"
     propeller_var_load.test_iter = 20
-    propeller_var_load.test_vals = [-1.831998, -4.534991, -0.000323, 0.171494]
+    propeller_var_load.test_vals = [-1.864637, -4.534997, -0.000321, 0.171210]
     propeller_var_load.timeout   = 3200
     test_list.append(propeller_var_load)
 

@@ -1159,12 +1159,6 @@ void CFVMFlowSolverBase<V, FlowRegime>::BCSymPlane(CGeometry* geometry, CSolver*
     if (dynamicGrid) {
       su2double* vReflected = GetCharacPrimVar(valMarker, iVertex);
 
-      conv_numerics->SetGridVel(geometry->nodes->GetGridVel(iPoint), geometry->nodes->GetGridVel(iPoint));
-
-      /*--- Normal vector for this vertex (negate for outward convention). ---*/
-      for (auto iDim = 0u; iDim < nDim; iDim++) normal[iDim] = -normal[iDim];
-      conv_numerics->SetNormal(normal);
-
       for (auto iVar = 0u; iVar < nPrimVar; iVar++) vReflected[iVar] = nodes->GetPrimitive(iPoint, iVar);
 
       su2double projVelocityI = nodes->GetProjVel(iPoint, unitNormal);
@@ -1174,22 +1168,35 @@ void CFVMFlowSolverBase<V, FlowRegime>::BCSymPlane(CGeometry* geometry, CSolver*
       for (auto iDim = 0u; iDim < nDim; iDim++)
         vReflected[iDim + iVel] = nodes->GetVelocity(iPoint, iDim) - projVelocityI * unitNormal[iDim];
 
-      /*--- Get current solution at this boundary node. ---*/
-      const su2double* vDomain = nodes->GetPrimitive(iPoint);
+      /*--- Flux between the interior and the reflected state, from the flux kernel or from CNumerics. ---*/
+      su2double flux[MAXNVAR] = {}, fluxJac[MAXNVAR * MAXNVAR] = {};
 
-      /*--- Set Primitive and Secondary for numerics class. ---*/
-      conv_numerics->SetPrimitive(vDomain, vReflected);
-      if (!idealGas) {
-        conv_numerics->SetSecondary(nodes->GetSecondary(iPoint), nodes->GetSecondary(iPoint));
+      if (!BoundaryKernelFlux(geometry, config, valMarker, iVertex, true, false, flux, fluxJac)) {
+        conv_numerics->SetGridVel(geometry->nodes->GetGridVel(iPoint), geometry->nodes->GetGridVel(iPoint));
+
+        /*--- Normal vector for this vertex (negate for outward convention). ---*/
+        for (auto iDim = 0u; iDim < nDim; iDim++) normal[iDim] = -normal[iDim];
+        conv_numerics->SetNormal(normal);
+
+        /*--- Set Primitive and Secondary for numerics class. ---*/
+        conv_numerics->SetPrimitive(nodes->GetPrimitive(iPoint), vReflected);
+        if (!idealGas) {
+          conv_numerics->SetSecondary(nodes->GetSecondary(iPoint), nodes->GetSecondary(iPoint));
+        }
+
+        /*--- Compute the residual using an upwind scheme. ---*/
+        auto valResidual = conv_numerics->ComputeResidual(config);
+        for (auto iVar = 0u; iVar < nVar; iVar++) {
+          flux[iVar] = valResidual.residual[iVar];
+          if (!implicit) continue;
+          for (auto jVar = 0u; jVar < nVar; jVar++) fluxJac[iVar * nVar + jVar] = valResidual.jacobianI[iVar][jVar];
+        }
       }
-
-      /*--- Compute the residual using an upwind scheme. ---*/
-      auto valResidual = conv_numerics->ComputeResidual(config);
 
       /*--- Use just the energy fluxes to update the valResidual, adding the others would
        * increase numerical diffusion which we wish to avoid if possible. ---*/
       for (auto iVar = iVel + nDim; iVar < nVar; iVar++) {
-        linSysRes(iPoint, iVar) += valResidual.residual[iVar];
+        linSysRes(iPoint, iVar) += flux[iVar];
       }
       if (implicit) {
         auto* block = jacobian.GetBlock(iPoint, iPoint);
@@ -1198,7 +1205,7 @@ void CFVMFlowSolverBase<V, FlowRegime>::BCSymPlane(CGeometry* geometry, CSolver*
         for (auto iVar = 0u; iVar < nVar; iVar++) {
           if (iVar < iVel || iVar >= iVel + nDim) {
             for (auto jVar = 0u; jVar < nVar; jVar++) {
-              block[iVar * nVar + jVar] += SU2_TYPE::GetValue(valResidual.jacobianI[iVar][jVar]);
+              block[iVar * nVar + jVar] += SU2_TYPE::GetValue(fluxJac[iVar * nVar + jVar]);
             }
           }
         }
@@ -1325,7 +1332,37 @@ void CFVMFlowSolverBase<V, FlowRegime>::BCFluidInterface(CGeometry* geometry, CS
   su2double pStatic, rhoStatic;
 
   for (iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
-    if (config->GetMarkerAllKindBC(iMarker) == FLUID_INTERFACE) {
+    if (config->GetMarkerAllKindBC(iMarker) == FLUID_INTERFACE && HasBoundaryKernel()) {
+      /*--- Weighted average of the (convective and viscous) fluxes between the interior and each donor state. ---*/
+      SU2_OMP_FOR_DYN(OMP_MIN_SIZE)
+      for (auto kVertex = 0ul; kVertex < geometry->nVertex[iMarker]; kVertex++) {
+        const auto kPoint = geometry->vertex[iMarker][kVertex]->GetNode();
+        if (!geometry->nodes->GetDomain(kPoint)) continue;
+
+        su2double* ghost = GetCharacPrimVar(iMarker, kVertex);
+        su2double fluxSum[MAXNVAR] = {}, jacSum[MAXNVAR * MAXNVAR] = {};
+        su2double flux[MAXNVAR] = {}, fluxJac[MAXNVAR * MAXNVAR] = {};
+
+        for (auto kDonor = 0; kDonor < GetnSlidingStates(iMarker, kVertex); kDonor++) {
+          for (auto kVar = 0u; kVar < nPrimVar; kVar++) ghost[kVar] = GetSlidingState(iMarker, kVertex, kVar, kDonor);
+          const su2double donorWeight = GetSlidingState(iMarker, kVertex, nPrimVar, kDonor);
+
+          BoundaryKernelFlux(geometry, config, iMarker, kVertex, true, viscous, flux, fluxJac);
+
+          for (auto kVar = 0u; kVar < nVar; kVar++) fluxSum[kVar] += donorWeight * flux[kVar];
+          if (implicit) {
+            for (auto k = 0u; k < nVar * nVar; k++) jacSum[k] += donorWeight * fluxJac[k];
+          }
+        }
+        linSysRes.AddBlock(kPoint, fluxSum);
+        if (implicit) {
+          su2double* rows[MAXNVAR];
+          for (auto kVar = 0u; kVar < nVar; kVar++) rows[kVar] = &jacSum[kVar * nVar];
+          jacobian.AddBlock2Diag(kPoint, rows);
+        }
+      }
+      END_SU2_OMP_FOR
+    } else if (config->GetMarkerAllKindBC(iMarker) == FLUID_INTERFACE) {
       SU2_OMP_FOR_DYN(OMP_MIN_SIZE)
       for (iVertex = 0; iVertex < geometry->nVertex[iMarker]; iVertex++) {
         iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
@@ -1542,9 +1579,6 @@ void CFVMFlowSolverBase<V, R>::EdgeFluxResidual(const CGeometry* geometry, const
           CURRENT_FUNCTION);
     }
     InstantiateEdgeNumerics(solvers, config);
-
-    /*--- The SIMD numerics do not use gradients of density and enthalpy. ---*/
-    SU2_OMP_SAFE_GLOBAL_ACCESS(nPrimVarGrad = std::min<unsigned short>(nDim + 2, nPrimVarGrad);)
   }
 
   /*--- Non-physical counter. ---*/

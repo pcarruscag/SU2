@@ -206,47 +206,6 @@ class CAvgGradBase : public CNumerics {
 };
 
 /*!
- * \class CAvgGrad_Flow
- * \brief Class for computing viscous term using the average of gradients.
- * \ingroup ViscDiscr
- * \author A. Bueno, and F. Palacios
- */
-class CAvgGradFlow final : public CAvgGradBase {
- public:
-  /*!
-   * \brief Constructor of the class.
-   * \param[in] valNDim - Number of dimension of the problem.
-   * \param[in] valNVar - Number of variables of the problem.
-   * \param[in] correctGrad - Apply a correction to the gradient
-   * \param[in] config - Definition of the particular problem.
-   */
-  CAvgGradFlow(unsigned short valNDim, unsigned short valNVar, bool correctGrad, const CConfig* config);
-
-  /*!
-   * \brief Compute the viscous flow residual using an average of gradients.
-   * \param[in] config - Definition of the particular problem.
-   * \return A lightweight const-view (read-only) of the residual/flux and Jacobians.
-   */
-  ResidualType<> ComputeResidual(const CConfig* config) override;
-
-  /*!
-   * \brief Compute the Jacobian of the heat flux vector
-   *
-   * This Jacobian is projected onto the normal vector, so it is of
-   * dimension nVar.
-   *
-   * \param[in] valMeanPrimVar - Mean value of the primitive variables.
-   * \param[in] val_gradprimvar - Mean value of the gradient of the primitive variables.
-   * \param[in] heatCapacityCp - Value of the heat capacity at constant pressure.
-   * \param[in] eddyViscosity - Value of the eddy viscosity.
-   * \param[in] distIj - Distance between the points.
-   * \param[in] valNormal - Normal vector, the norm of the vector is the area of the face.
-   */
-  void SetHeatFluxJacobian(const su2double* valMeanPrimVar, su2double heatCapacityCp, su2double thermalConductivity,
-                           su2double eddyViscosity, su2double distIj, const su2double* valNormal);
-};
-
-/*!
  * \class CAvgGradInc_Flow
  * \brief Class for computing viscous term using an average of gradients.
  * \ingroup ViscDiscr
@@ -291,50 +250,6 @@ class CAvgGradIncFlow final : public CAvgGradBase {
    * \param[in] config - Definition of the particular problem.
    */
   CAvgGradIncFlow(unsigned short valNDim, unsigned short valNVar, bool correctGrad, const CConfig* config);
-
-  /*!
-   * \brief Compute the viscous flow residual using an average of gradients.
-   * \param[in] config - Definition of the particular problem.
-   * \return A lightweight const-view (read-only) of the residual/flux and Jacobians.
-   */
-  ResidualType<> ComputeResidual(const CConfig* config) override;
-};
-
-/*!
- * \class CGeneralAvgGrad_Flow
- * \brief Class for computing viscous term using the average of gradients.
- * \ingroup ViscDiscr
- * \author M.Pini, S. Vitale
- */
-class CGeneralAvgGradFlow final : public CAvgGradBase {
- private:
-  su2double meanSecVar[2]; /*!< \brief Mean secondary variables. */
-
-  /*!
-   * \brief Compute the Jacobian of the heat flux vector
-   *
-   * This Jacobian is projected onto the normal vector, so it is of
-   * dimension nVar.
-   *
-   * \param[in] valMeanPrimVar - Mean value of the primitive variables.
-   * \param[in] valMeanSecVar - Mean value of the secondary variables.
-   * \param[in] eddyViscosity - Value of the eddy viscosity.
-   * \param[in] thermalConductivity - Value of the thermal conductivity.
-   * \param[in] heatCapacityCp - Value of the specific heat at constant pressure.
-   * \param[in] distIj - Distance between the points.
-   */
-  void SetHeatFluxJacobian(const su2double* valMeanPrimVar, const su2double* valMeanSecVar, su2double eddyViscosity,
-                           su2double thermalConductivity, su2double heatCapacityCp, su2double distIj);
-
- public:
-  /*!
-   * \brief Constructor of the class.
-   * \param[in] valNDim - Number of dimension of the problem.
-   * \param[in] valNVar - Number of variables of the problem.
-   * \param[in] correctGrad - Apply a correction to the gradient
-   * \param[in] config - Definition of the particular problem.
-   */
-  CGeneralAvgGradFlow(unsigned short valNDim, unsigned short valNVar, bool correctGrad, const CConfig* config);
 
   /*!
    * \brief Compute the viscous flow residual using an average of gradients.

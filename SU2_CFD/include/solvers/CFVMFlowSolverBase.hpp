@@ -1121,6 +1121,30 @@ class CFVMFlowSolverBase : public CSolver {
   void MultigridProjectEulerWall(CGeometry* geometry, const CConfig* config, bool useSolutionOld) override;
 
   /*!
+   * \brief Whether the boundary fluxes are computed by a flux kernel (see BoundaryKernelFlux).
+   */
+  inline virtual bool HasBoundaryKernel() const { return false; }
+
+  /*!
+   * \brief Flux of a boundary vertex, between its interior point and the ghost state (GetCharacPrimVar),
+   *        computed by the flux kernel of the solver, if it has one (see HasBoundaryKernel).
+   * \param[in] geometry - Geometrical definition of the problem.
+   * \param[in] config - Definition of the particular problem.
+   * \param[in] marker - Index of the boundary marker.
+   * \param[in] iVertex - Vertex of the marker.
+   * \param[in] convective - Whether to add the convective flux.
+   * \param[in] viscous - Whether to add the viscous flux.
+   * \param[out] flux - nVar values.
+   * \param[out] jacobian - nVar x nVar values, row-major, Jacobian w.r.t. the interior point (if implicit).
+   * \return False if the solver has no kernel (nothing is computed).
+   */
+  inline virtual bool BoundaryKernelFlux(CGeometry* geometry, const CConfig* config, unsigned short marker,
+                                         unsigned long iVertex, bool convective, bool viscous, su2double* flux,
+                                         su2double* jacobian) {
+    return false;
+  }
+
+  /*!
    * \author T. Kattmann
    * \brief Impose the symmetry boundary condition using the residual.
    * \param[in] geometry - Geometrical definition of the problem.

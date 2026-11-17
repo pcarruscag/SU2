@@ -241,7 +241,7 @@ def main():
     unst_deforming_naca0012.cfg_dir    = "disc_adj_euler/naca0012_pitching_def"
     unst_deforming_naca0012.cfg_file   = "inv_NACA0012_pitching_deform_ad.cfg"
     unst_deforming_naca0012.test_iter  = 4
-    unst_deforming_naca0012.test_vals  = [-1.865956, -1.762258, 4402.500000, 0.000004]
+    unst_deforming_naca0012.test_vals  = [-1.866045, -1.762336, 4396.600000, 0.000004]
     unst_deforming_naca0012.unsteady   = True
     test_list.append(unst_deforming_naca0012)
 
