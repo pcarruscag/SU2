@@ -27,45 +27,8 @@
 
 #pragma once
 
-#pragma once
-
 #include "CNumericsSIMD.hpp"
-#include "flow/variables.hpp"
-#include "../variables/CEulerVariable.hpp"
-#include "../../../Common/include/geometry/CGeometry.hpp"
-
-/*!
- * \brief The sides (see variables.hpp) of interior edges, both points are the solver's.
- * \note The containers are fetched from the variables and the geometry at each use, so that the
- * kernels see the same data flow as when they read the solver's variables and geometry directly.
- */
-template <class VariableType>
-struct CFlowInteriorSides {
-  using VariableI = VariableType;
-  using VariableJ = VariableType;
-
-  const VariableType& nodes;
-  const CGeometry& geometry;
-
-  /*--- The points of an edge, computed by the kernels from their copy of the edge index (computing them
-   * outside of the kernels, e.g. to pass them as arguments, results in significantly worse code). ---*/
-  template <class Int>
-  FORCEINLINE Int PointI(const Int& iEdge) const {
-    return geometry.edges->GetNode(iEdge, 0);
-  }
-  template <class Int>
-  FORCEINLINE Int PointJ(const Int& iEdge) const {
-    return geometry.edges->GetNode(iEdge, 1);
-  }
-  FORCEINLINE const VariableType& NodesI() const { return nodes; }
-  FORCEINLINE const VariableType& NodesJ() const { return nodes; }
-  FORCEINLINE const su2activematrix& CoordI() const { return geometry.nodes->GetCoord(); }
-  FORCEINLINE const su2activematrix& CoordJ() const { return geometry.nodes->GetCoord(); }
-  FORCEINLINE const su2activematrix& GridVelI() const { return geometry.nodes->GetGridVel(); }
-  FORCEINLINE const su2activematrix& GridVelJ() const { return geometry.nodes->GetGridVel(); }
-  FORCEINLINE const su2activematrix& Normals() const { return geometry.edges->GetNormal(); }
-  FORCEINLINE const CGeometry& Geometry() const { return geometry; }
-};
+#include "flow/sides.hpp"
 
 /*!
  * \class CNumericsSIMDKernel
@@ -89,14 +52,54 @@ class CNumericsSIMDKernel final : public CNumericsSIMD, private Kernel {
     const CFlowInteriorSides<CEulerVariable> sides{static_cast<const CEulerVariable&>(solution), geometry};
     const auto opt = Kernel::InteriorOptions(config);
 
+    /*--- Both rows of an edge are updated, and the mass flux stored for bounded-scalar transport. ---*/
+    auto assembly = [&](const auto& iFace, const auto& mask) {
+      return [&, iFace, mask](const auto& iPoint, const auto& jPoint, const auto& flux, const auto& jacI,
+                              const auto& jacJ) {
+        UpdateLinearSystem(iFace, iPoint, jPoint, opt.implicit, updateType, mask, flux, jacI, jacJ, vector, matrix);
+        UpdateEdgeMassFlux(iFace, flux(0), edgeMassFluxes);
+      };
+    };
+
     if constexpr (std::is_same_v<typename Kernel::Double, Double>) {
-      Kernel::ComputeFlux(opt, iEdge, sides, updateType, updateMask, vector, matrix, edgeMassFluxes);
+      Kernel::ComputeFlux(opt, iEdge, sides, assembly(iEdge, updateMask));
     } else {
       static_assert(std::is_same_v<typename Kernel::Double, su2double>, "Kernels are either SIMD or scalar.");
       for (size_t k = 0; k < Double::SIZE; ++k) {
         if (updateMask[k] == 0) continue;
-        Kernel::ComputeFlux(opt, iEdge[k], sides, updateType, updateMask[k], vector, matrix, edgeMassFluxes);
+        Kernel::ComputeFlux(opt, iEdge[k], sides, assembly(iEdge[k], updateMask[k]));
       }
     }
+  }
+};
+
+/*!
+ * \class CFlowBoundaryKernel
+ * \ingroup ConvDiscr
+ * \brief Implements the boundary interface with a scalar flux kernel, the ghost point has no row, so only
+ * the contribution to the interior point (residual and diagonal Jacobian block) is assembled.
+ */
+template <class Kernel>
+class CFlowBoundaryKernel final : public CFlowBoundaryNumerics, private Kernel {
+  static_assert(std::is_same_v<typename Kernel::Double, su2double>, "Boundary kernels are scalar.");
+
+ public:
+  /*!
+   * \brief Constructor, forward everything to the kernel.
+   */
+  template <class... Ts>
+  CFlowBoundaryKernel(Ts&... args) : Kernel(args...) {}
+
+  void ComputeResidual(unsigned long iVertex, const CFlowBoundarySides& sides, const CFlowFluxOptions& opt,
+                       CSysVector<su2double>& vector, SparseMatrixType& matrix) const override {
+    Kernel::ComputeFlux(opt, iVertex, sides,
+                        [&](unsigned long iPoint, unsigned long, const auto& flux, const auto& jacI, const auto&) {
+                          for (size_t iVar = 0; iVar < flux.size(); ++iVar) vector(iPoint, iVar) += flux(iVar);
+                          if (opt.implicit) {
+                            auto wasActive = AD::BeginPassive();
+                            matrix.AddBlock2Diag(iPoint, jacI);
+                            AD::EndPassive(wasActive);
+                          }
+                        });
   }
 };

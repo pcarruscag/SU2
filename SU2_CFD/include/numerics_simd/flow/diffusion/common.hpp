@@ -144,9 +144,9 @@ FORCEINLINE void AddQCR(const MatrixType& grad, Matrix<Double, nDim, nDim>& tau,
  * \brief Scale the stress tensor according to the target (from a
  *        wall function) magnitude in the tangential direction.
  */
-template <class Container, size_t nDim, class Int, class Double>
-FORCEINLINE void AddTauWall(const Int& iPoint, const Container& tauWallContainerI, const Int& jPoint,
-                            const Container& tauWallContainerJ, const Vector<Double, nDim>& unitNormal,
+template <class ContainerI, class ContainerJ, size_t nDim, class Int, class Double>
+FORCEINLINE void AddTauWall(const Int& iPoint, const ContainerI& tauWallContainerI, const Int& jPoint,
+                            const ContainerJ& tauWallContainerJ, const Vector<Double, nDim>& unitNormal,
                             Matrix<Double, nDim, nDim>& tau) {
   Double tauWallI = fmax(GatherVariables(iPoint, tauWallContainerI), 0.0);
   Double tauWallJ = fmax(GatherVariables(jPoint, tauWallContainerJ), 0.0);

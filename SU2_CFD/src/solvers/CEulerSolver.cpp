@@ -35,6 +35,7 @@
 #include "../../include/fluid/CDataDrivenFluid.hpp"
 #include "../../include/fluid/CCoolProp.hpp"
 #include "../../include/numerics_simd/CNumericsSIMD.hpp"
+#include "../../include/numerics_simd/flow/sides.hpp"
 #include "../../include/numerics/flow/convection/upwind_factory.hpp"
 #include "../../include/numerics/flow/flow_diffusion.hpp"
 #include "../../include/numerics/flow/flow_sources.hpp"
@@ -179,7 +180,11 @@ CEulerSolver::CEulerSolver(CGeometry* geometry, CConfig* config, unsigned short 
   AllocVectorOfMatrices(nVertex, (rans ? nPrimVar + 2 : nPrimVar), donorPrimVar);
 
   /*--- Shared by the boundaries, which are imposed one marker at a time (see BoundaryFluxResidual). ---*/
-  ghostSkip.resize(nMarker > 0 ? *max_element(nVertex.begin(), nVertex.end()) : 0);
+  const auto maxMarkerVertices = nMarker > 0 ? *max_element(nVertex.begin(), nVertex.end()) : 0ul;
+  ghostSkip.resize(maxMarkerVertices);
+  ghostPoint.resize(maxMarkerVertices);
+  ghostNormal.resize(maxMarkerVertices, nDim);
+  ghostCoord.resize(maxMarkerVertices, nDim);
 
   /*--- Store the value of the characteristic primitive variables index at the boundaries ---*/
 
@@ -367,6 +372,7 @@ CEulerSolver::CEulerSolver(CGeometry* geometry, CConfig* config, unsigned short 
 
 CEulerSolver::~CEulerSolver() {
   for (auto& model : fluidModel) delete model;
+  delete boundaryNumerics;
 }
 
 void CEulerSolver::InstantiateNumerics(const CGeometry*, CConfig* config, unsigned short iMesh) {
@@ -441,10 +447,10 @@ void CEulerSolver::InstantiateEdgeNumerics(const CSolver* const* solverContainer
     if (config->LowMachCorrection() && (config->GetKindConvNumSchemeFlow() == SPACE_CENTERED))
       SU2_MPI::Error("Low-Mach correction is not supported with centered schemes.", CURRENT_FUNCTION);
 
-    if (solverContainer[TURB_SOL])
-      edgeNumerics = CNumericsSIMD::CreateNumerics(*config, nDim, mgLevel, solverContainer[TURB_SOL]->GetNodes());
-    else
-      edgeNumerics = CNumericsSIMD::CreateNumerics(*config, nDim, mgLevel);
+    const CVariable* turbNodes = solverContainer[TURB_SOL] ? solverContainer[TURB_SOL]->GetNodes() : nullptr;
+    edgeNumerics = CNumericsSIMD::CreateNumerics(*config, nDim, mgLevel, turbNodes);
+    delete boundaryNumerics;
+    boundaryNumerics = CFlowBoundaryNumerics::CreateNumerics(*config, nDim, mgLevel, turbNodes);
 
     if (!edgeNumerics)
       SU2_MPI::Error(
@@ -5116,10 +5122,43 @@ void CEulerSolver::EvaluateObjFunc(const CConfig* config, CSolver**) {
 
 void CEulerSolver::BoundaryFluxResidual(CGeometry* geometry, CSolver** solverContainer, const CConfig* config,
                                         unsigned short marker, bool viscousTerm) {
+  const bool implicit = config->GetKindTimeIntScheme() == EULER_IMPLICIT;
+
+  if (boundaryNumerics) {
+    /*--- First order, no low dissipation, and no gradient correction, as the CNumerics below. ---*/
+    CFlowFluxOptions opt;
+    opt.implicit = implicit;
+    opt.muscl = false;
+    opt.lowDissipation = false;
+    opt.viscous = viscousTerm;
+    opt.correctGradient = false;
+
+    const CFlowBoundarySides sides{
+        *nodes, *geometry, {*nodes, characPrimVar[marker], ghostPoint.data()}, ghostNormal, ghostCoord};
+
+    SU2_OMP_FOR_STAT(OMP_MIN_SIZE)
+    for (auto iVertex = 0ul; iVertex < geometry->nVertex[marker]; iVertex++) {
+      if (ghostSkip[iVertex]) continue;
+
+      /*--- The geometry of the ghost: outward normal, and the interior point reflected about the boundary. ---*/
+      const auto* vertex = geometry->vertex[marker][iVertex];
+      const auto iPoint = vertex->GetNode();
+      ghostPoint[iVertex] = iPoint;
+      for (auto iDim = 0u; iDim < nDim; iDim++) ghostNormal(iVertex, iDim) = -vertex->GetNormal(iDim);
+      GeometryToolbox::PointPointReflect(nDim, geometry->nodes->GetCoord(vertex->GetNormalNeighbor()),
+                                         geometry->nodes->GetCoord(iPoint), ghostCoord[iVertex]);
+
+      boundaryNumerics->ComputeResidual(iVertex, sides, opt, linSysRes, jacobian);
+    }
+    END_SU2_OMP_FOR
+    return;
+  }
+
+  /*--- Schemes without boundary kernel. ---*/
+
   CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
   CNumerics* viscNumerics = numericsContainer.Get(VISC_BOUND_TERM);
-
-  const bool implicit = config->GetKindTimeIntScheme() == EULER_IMPLICIT;
+  const bool idealGas = (config->GetKindFluidModel() == STANDARD_AIR) || (config->GetKindFluidModel() == IDEAL_GAS);
   const auto* turbNodes =
       (viscousTerm && config->GetKindTurbModel() == TurbModel::SST) ? solverContainer[TURB_SOL]->GetNodes() : nullptr;
 
@@ -5162,6 +5201,7 @@ void CEulerSolver::BoundaryFluxResidual(CGeometry* geometry, CSolver** solverCon
     viscNumerics->SetCoord(geometry->nodes->GetCoord(iPoint), coordReflected);
     viscNumerics->SetPrimitive(vDomain, vGhost);
     viscNumerics->SetPrimVarGradient(nodes->GetGradientPrimitive(iPoint), nodes->GetGradientPrimitive(iPoint));
+    if (!idealGas) viscNumerics->SetSecondary(nodes->GetSecondary(iPoint), nodes->GetSecondary(iPoint));
     if (turbNodes) {
       viscNumerics->SetTurbKineticEnergy(turbNodes->GetSolution(iPoint, 0), turbNodes->GetSolution(iPoint, 0));
     }
@@ -5346,11 +5386,13 @@ void CEulerSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer, CC
       vInfty[nDim + 2] = density;
       vInfty[nDim + 3] = energy + pressure / density;
 
-      /*--- Laminar and eddy viscosity of the interior, for the viscous flux. ---*/
+      /*--- Transport properties of the interior, for the viscous flux. ---*/
 
       if (viscous) {
         vInfty[nDim + 5] = nodes->GetLaminarViscosity(iPoint);
         vInfty[nDim + 6] = nodes->GetEddyViscosity(iPoint);
+        vInfty[nDim + 7] = nodes->GetThermalConductivity(iPoint);
+        vInfty[nDim + 8] = nodes->GetSpecificHeatCp(iPoint);
       }
     }
   }

@@ -29,6 +29,7 @@
 
 #include "../../../numerics/util.hpp"
 #include "../variables.hpp"
+#include "../sides.hpp"
 #include "common.hpp"
 
 /*!
@@ -120,16 +121,19 @@ class CCompressibleViscousFluxBase {
   FORCEINLINE void ViscousTerms(const Int& iEdge, const Int& iPoint, const Int& jPoint, const Sides& sides,
                                 const PrimVarType& avgV, const CPair<PrimVarType>& v,
                                 const Vector<Double, N_DIM>& vectorIj, const Double& area,
-                                const Vector<Double, N_DIM>& unitNormal, bool implicit, Vector<Double, nVar>& flux,
-                                Matrix<Double, nVar, nVar>& jacI, Matrix<Double, nVar, nVar>& jacJ) const {
+                                const Vector<Double, N_DIM>& unitNormal, const CFlowFluxOptions& opt,
+                                Vector<Double, nVar>& flux, Matrix<Double, nVar, nVar>& jacI,
+                                Matrix<Double, nVar, nVar>& jacJ) const {
     static_assert(PrimVarType::N_VAR <= Derived::N_PRIM_VAR);
+
+    if (!opt.viscous) return;
 
     /*--- Pointer on which to call the "compile-time virtual" methods. ---*/
 
     const auto derived = static_cast<const Derived*>(this);
 
-    const auto& solI = static_cast<const CNSVariable&>(sides.NodesI());
-    const auto& solJ = static_cast<const CNSVariable&>(sides.NodesJ());
+    const auto& solI = NSNodes(sides.NodesI());
+    const auto& solJ = NSNodes(sides.NodesJ());
 
     /*--- Compute distance and handle zero without "ifs" by making it large. ---*/
 
@@ -141,7 +145,7 @@ class CCompressibleViscousFluxBase {
 
     auto avgGrad = AverageGradient<N_PRIM_VAR_GRAD, N_DIM>(iPoint, solI.GetGradientPrimitive(), jPoint,
                                                            solJ.GetGradientPrimitive());
-    if (correct) CorrectGradient(v, vectorIj, dist2Ij, avgGrad);
+    if (correct && opt.correctGradient) CorrectGradient(v, vectorIj, dist2Ij, avgGrad);
 
     /*--- Stress and heat flux tensors. ---*/
 
@@ -149,8 +153,8 @@ class CCompressibleViscousFluxBase {
     auto tau = StressTensor(avgV.LaminarVisc() + eddyVisc, avgGrad);
     if (useSAQCR) AddQCR(avgGrad, tau, eddyVisc / (avgV.LaminarVisc() + eddyVisc));
     if (uq) {
-      Double turbKe =
-          0.5 * (GatherVariables(iPoint, turbVars->GetSolution()) + GatherVariables(jPoint, turbVars->GetSolution()));
+      Double turbKe = 0.5 * (GatherVariables(iPoint, turbVars->GetSolution()) +
+                             GatherVariables(jPoint, sides.ContainerJ(turbVars->GetSolution())));
       AddPerturbedRSM(avgV, avgGrad, turbKe, tau, uqEigvalComp, uqPermute, uqDeltaB, uqUrlx);
     }
 
@@ -170,7 +174,7 @@ class CCompressibleViscousFluxBase {
       flux(iVar) -= viscFlux(iVar);
     }
 
-    if (!implicit) return;
+    if (!opt.implicit) return;
 
     /*--- Flux Jacobians. ---*/
 

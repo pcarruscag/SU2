@@ -178,7 +178,7 @@ def main():
     rae2822_sa.cfg_dir   = "rans/rae2822"
     rae2822_sa.cfg_file  = "turb_SA_RAE2822.cfg"
     rae2822_sa.test_iter = 20
-    rae2822_sa.test_vals = [-2.962721, -5.068031, 0.787039, 0.019288, 1000.000000]
+    rae2822_sa.test_vals = [-2.763765, -4.981906, 0.787767, 0.019685, 1000.000000]
     test_list.append(rae2822_sa)
 
     # RAE2822 SST
@@ -341,7 +341,7 @@ def main():
     turb_naca0012_2c.cfg_dir   = "rans_uq/naca0012"
     turb_naca0012_2c.cfg_file  = "turb_NACA0012_uq_2c.cfg"
     turb_naca0012_2c.test_iter = 10
-    turb_naca0012_2c.test_vals = [-5.482844, 1.260870, 0.404376, -0.040361]
+    turb_naca0012_2c.test_vals = [-5.482865, 1.260838, 0.398067, -0.042012]
     turb_naca0012_2c.test_vals_aarch64 = [-5.485484, 1.263406, 0.411442, -0.040859]
     test_list.append(turb_naca0012_2c)
 
@@ -542,7 +542,7 @@ def main():
     square_cylinder.cfg_dir   = "unsteady/square_cylinder"
     square_cylinder.cfg_file  = "turb_square.cfg"
     square_cylinder.test_iter = 3
-    square_cylinder.test_vals = [-2.560678, -1.175981, 0.062204, 1.399351, 2.219223, 1.399297, 2.217470, 0.000000]
+    square_cylinder.test_vals = [-2.560851, -1.175994, 0.062191, 1.399351, 2.219223, 1.399297, 2.217470, 0.000000]
     square_cylinder.unsteady  = True
     test_list.append(square_cylinder)
 

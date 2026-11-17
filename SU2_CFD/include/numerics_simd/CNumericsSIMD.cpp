@@ -136,7 +136,53 @@ CNumericsSIMD* CreateNumericsNDim(const CConfig& config, int iMesh, const CVaria
   return obj;
 }
 
+/*!
+ * \brief Boundary factory implementation, scalar kernels (one vertex at a time).
+ */
+template <class ViscousDecorator>
+CFlowBoundaryNumerics* CreateBoundaryNumericsVisc(const CConfig& config, int iMesh, const CVariable* turbVars) {
+  /*--- The boundaries of centered schemes use the Roe scheme. ---*/
+  const auto scheme = config.GetKindConvNumSchemeFlow() == SPACE_CENTERED ? UPWIND::ROE : config.GetKindUpwindFlow();
+  switch (scheme) {
+    case UPWIND::ROE:
+    case UPWIND::L2ROE:
+    case UPWIND::LMROE:
+      return new CFlowBoundaryKernel<CRoeScheme<ViscousDecorator> >(config, iMesh, turbVars);
+    case UPWIND::HLLC:
+      return new CFlowBoundaryKernel<CHLLCScheme<ViscousDecorator> >(config, iMesh, turbVars);
+    case UPWIND::MSW:
+      return new CFlowBoundaryKernel<CMSWScheme<ViscousDecorator> >(config, iMesh, turbVars);
+    default:
+      return nullptr;
+  }
+}
+
+template <int nDim>
+CFlowBoundaryNumerics* CreateBoundaryNumericsNDim(const CConfig& config, int iMesh, const CVariable* turbVars) {
+  const bool idealGas = (config.GetKindFluidModel() == STANDARD_AIR) || (config.GetKindFluidModel() == IDEAL_GAS);
+  const auto convScheme = config.GetKindConvNumSchemeFlow();
+
+  /*--- The upwind schemes of real gases have no kernels, the Roe scheme of centered schemes is that of ideal gas. ---*/
+  if (convScheme == SPACE_UPWIND && !idealGas) return nullptr;
+  if (convScheme != SPACE_UPWIND && convScheme != SPACE_CENTERED) return nullptr;
+
+  if (!config.GetViscous()) {
+    return CreateBoundaryNumericsVisc<CNoViscousFlux<nDim, su2double> >(config, iMesh, turbVars);
+  }
+  if (idealGas) {
+    return CreateBoundaryNumericsVisc<CCompressibleViscousFlux<nDim, su2double> >(config, iMesh, turbVars);
+  }
+  return CreateBoundaryNumericsVisc<CGeneralCompressibleViscousFlux<nDim, su2double> >(config, iMesh, turbVars);
+}
+
 }  // namespace
+
+CFlowBoundaryNumerics* CFlowBoundaryNumerics::CreateNumerics(const CConfig& config, int nDim, int iMesh,
+                                                             const CVariable* turbVars) {
+  if (nDim == 2) return CreateBoundaryNumericsNDim<2>(config, iMesh, turbVars);
+  if (nDim == 3) return CreateBoundaryNumericsNDim<3>(config, iMesh, turbVars);
+  return nullptr;
+}
 
 /*!
  * \brief This function instantiates both 2D and 3D versions of the implementation in

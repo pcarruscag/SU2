@@ -433,7 +433,7 @@ def main():
     cylinder.cfg_dir   = "navierstokes/cylinder"
     cylinder.cfg_file  = "lam_cylinder.cfg"
     cylinder.test_iter = 25
-    cylinder.test_vals = [-8.557718, -3.072847, -0.018912, 1.610317, 0.000000]
+    cylinder.test_vals = [-8.557710, -3.072833, -0.018929, 1.610317, 0.000000]
     test_list.append(cylinder)
 
     # Laminar cylinder (low Mach correction)
@@ -441,7 +441,7 @@ def main():
     cylinder_lowmach.cfg_dir   = "navierstokes/cylinder"
     cylinder_lowmach.cfg_file  = "cylinder_lowmach.cfg"
     cylinder_lowmach.test_iter = 25
-    cylinder_lowmach.test_vals = [-8.737675, -3.275569, 0.050297, 1.839111, 0.000000]
+    cylinder_lowmach.test_vals = [-8.737649, -3.275542, 0.050300, 1.839113, 0.000000]
 
     test_list.append(cylinder_lowmach)
 
@@ -521,7 +521,7 @@ def main():
     rae2822_sst.cfg_dir   = "rans/rae2822"
     rae2822_sst.cfg_file  = "turb_SST_RAE2822.cfg"
     rae2822_sst.test_iter = 20
-    rae2822_sst.test_vals = [-1.485957, 5.891491, 0.675200, 0.023427, 100.000000]
+    rae2822_sst.test_vals = [-1.485981, 5.891417, 0.675172, 0.023422, 100.000000]
     test_list.append(rae2822_sst)
 
     # RAE2822 SST_SUST
@@ -1067,7 +1067,7 @@ def main():
     turbmod_sa_neg_rae2822.cfg_dir   = "turbulence_models/sa/rae2822"
     turbmod_sa_neg_rae2822.cfg_file  = "turb_SA_NEG_RAE2822.cfg"
     turbmod_sa_neg_rae2822.test_iter = 10
-    turbmod_sa_neg_rae2822.test_vals = [1.418021, 1.071261, 4.869311, 1.495218, 0.581350, 0.000000]
+    turbmod_sa_neg_rae2822.test_vals = [1.422443, 1.044519, 4.891835, 1.357686, 0.506446, 0.000000]
     turbmod_sa_neg_rae2822.test_vals_aarch64 = [-1.345593, 1.448310, 1.208721, -0.846597, 1.248410, 0.489117, 0.000000]
     test_list.append(turbmod_sa_neg_rae2822)
 
@@ -1100,7 +1100,7 @@ def main():
     turbmod_sa_qcr_rae2822.cfg_dir   = "turbulence_models/sa/rae2822"
     turbmod_sa_qcr_rae2822.cfg_file  = "turb_SA_QCR_RAE2822.cfg"
     turbmod_sa_qcr_rae2822.test_iter = 20
-    turbmod_sa_qcr_rae2822.test_vals = [-3.149511, -0.388432, -0.828219, -0.992157, 0.779762, 0.015604]
+    turbmod_sa_qcr_rae2822.test_vals = [-3.149567, -0.388546, -0.828280, -2.023064, 0.779558, 0.015559]
     test_list.append(turbmod_sa_qcr_rae2822)
 
     ############################
@@ -1233,7 +1233,7 @@ def main():
     square_cylinder.cfg_dir   = "unsteady/square_cylinder"
     square_cylinder.cfg_file  = "turb_square.cfg"
     square_cylinder.test_iter = 3
-    square_cylinder.test_vals = [-1.175979, 0.062203, 1.399352, 2.219226, 1.399298, 2.217472, 0.000000]
+    square_cylinder.test_vals = [-1.175993, 0.062190, 1.399352, 2.219226, 1.399298, 2.217472, 0.000000]
     square_cylinder.unsteady  = True
     test_list.append(square_cylinder)
 
@@ -1623,7 +1623,7 @@ def main():
     fsi_cht.cfg_dir    = "fea_fsi/stat_fsi"
     fsi_cht.cfg_file   = "config.cfg"
     fsi_cht.test_iter  = 20
-    fsi_cht.test_vals  = [5.000000, -5.062795, -5.390381, -9.250729, -9.335942, -9.184263, 608.350000, -0.012973, 0.000000, 32.000000]
+    fsi_cht.test_vals  = [5.000000, -5.062799, -5.390378, -9.250730, -9.336134, -9.184343, 608.350000, -0.012973, 0.000000, 32.000000]
     fsi_cht.multizone  = True
     test_list.append(fsi_cht)
 

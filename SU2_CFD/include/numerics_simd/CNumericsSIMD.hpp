@@ -79,3 +79,38 @@ class CNumericsSIMD {
    */
   static CNumericsSIMD* CreateNumerics(const CConfig& config, int nDim, int iMesh, const CVariable* turbVars = nullptr);
 };
+
+/*--- Defined in flow/sides.hpp. ---*/
+struct CFlowBoundarySides;
+struct CFlowFluxOptions;
+
+/*!
+ * \class CFlowBoundaryNumerics
+ * \ingroup ConvDiscr
+ * \brief Interface for the flux of a boundary vertex between its interior point and its ghost point.
+ * \note Implemented by CFlowBoundaryKernel (CNumericsSIMDKernel.hpp).
+ */
+class CFlowBoundaryNumerics {
+ public:
+  /*!
+   * \brief Compute the flux of a vertex and add it, and its Jacobian w.r.t. the interior point, to the linear system.
+   * \param[in] iVertex - Vertex of the marker of the sides.
+   * \param[in] sides - Interior points and ghosts of the marker.
+   * \param[in] opt - Options of the flux (implicit, viscous, etc.).
+   * \param[in,out] vector - Target for the flux, at the row of the interior point.
+   * \param[in,out] matrix - Target for the flux Jacobian, at the diagonal block of the interior point.
+   */
+  virtual void ComputeResidual(unsigned long iVertex, const CFlowBoundarySides& sides, const CFlowFluxOptions& opt,
+                               CSysVector<su2double>& vector, SparseMatrixType& matrix) const = 0;
+
+  /*! \brief Destructor of the class. */
+  virtual ~CFlowBoundaryNumerics(void) = default;
+
+  /*!
+   * \brief Factory method, the convective scheme of the interior (without low dissipation), the Roe scheme for
+   * centered schemes, and the viscous flux if the problem is viscous (the options can turn it off).
+   * \return nullptr if the scheme has no kernel (the boundaries then use CNumerics).
+   */
+  static CFlowBoundaryNumerics* CreateNumerics(const CConfig& config, int nDim, int iMesh,
+                                               const CVariable* turbVars = nullptr);
+};

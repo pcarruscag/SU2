@@ -29,7 +29,7 @@
 
 #include "../../../numerics/util.hpp"
 #include "../variables.hpp"
-#include "../../../variables/CNSVariable.hpp"
+#include "../sides.hpp"
 
 /*!
  * \brief Retrieve primitive variables for points i/j, reconstructing them if needed.
@@ -337,8 +337,8 @@ FORCEINLINE Double RoeDissipation(const Int& iPoint, const Int& jPoint, const Si
     return 1.0;
   }
 
-  const auto& solI = static_cast<const CNSVariable&>(sides.NodesI());
-  const auto& solJ = static_cast<const CNSVariable&>(sides.NodesJ());
+  const auto& solI = NSNodes(sides.NodesI());
+  const auto& solJ = NSNodes(sides.NodesJ());
 
   const Double si = GatherVariables(iPoint, solI.GetSensor());
   const Double sj = GatherVariables(jPoint, solJ.GetSensor());

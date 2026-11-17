@@ -97,17 +97,15 @@ class CUpwindBase : public Base {
    * \brief Implementation of the base upwind flux (see CNumericsSIMD::ComputeFlux).
    * \param[in] opt - Options of the flux.
    * \param[in] iFace - Edge, or boundary vertex, used to index the normals and the non-physical edge counter.
-   * \param[in] sides - The points of the face, their data, and the normals (see CFlowInteriorSides).
+   * \param[in] sides - The points of the face, their data, and the normals (see sides.hpp).
+   * \param[in] assemble - Called as assemble(iPoint, jPoint, flux, jacI, jacJ) to update the linear system.
    */
-  template <class Sides>
+  template <class Sides, class Assembly>
   FORCEINLINE void ComputeFlux(const CFlowFluxOptions& opt, const Int iFace, const Sides& sides,
-                               const UpdateType updateType, const Double updateMask, CSysVector<su2double>& vector,
-                               SparseMatrixType& matrix, su2activevector* edgeMassFluxes) const {
+                               const Assembly& assemble) const {
     /*--- Start preaccumulation, inputs are registered
      *    automatically in "gatherVariables". ---*/
     AD::StartPreacc();
-
-    const bool implicit = opt.implicit;
 
     const auto iPoint = sides.PointI(iFace);
     const auto jPoint = sides.PointJ(iFace);
@@ -150,7 +148,7 @@ class CUpwindBase : public Base {
 
     /*--- Add the contributions from the base class (static decorator). ---*/
 
-    Base::ViscousTerms(iFace, iPoint, jPoint, sides, v1st, vectorIj, area, unitNormal, implicit, flux, jacI, jacJ);
+    Base::ViscousTerms(iFace, iPoint, jPoint, sides, v1st, vectorIj, area, unitNormal, opt, flux, jacI, jacJ);
 
     /*--- Stop preaccumulation. ---*/
 
@@ -158,11 +156,7 @@ class CUpwindBase : public Base {
 
     /*--- Update the vector and system matrix. ---*/
 
-    UpdateLinearSystem(iFace, iPoint, jPoint, implicit, updateType, updateMask, flux, jacI, jacJ, vector, matrix);
-
-    /*--- Store the mass flux (density-equation flux) for bounded-scalar transport. ---*/
-
-    UpdateEdgeMassFlux(iFace, flux(0), edgeMassFluxes);
+    assemble(iPoint, jPoint, flux, jacI, jacJ);
   }
 };
 
@@ -202,9 +196,16 @@ class CRoeScheme : public CUpwindBase<CRoeScheme<Decorator>, Decorator> {
       : Base(config, args...),
         kappa(config.GetRoeKappa()),
         entropyFix(config.GetEntropyFixCoeff()),
-        typeDissip(config.GetKindUpwindFlow() == UPWIND::ROE ? static_cast<EnumRoelowdiss>(config.GetKindRoeLowDiss())
-                                                             : NO_ROELOWDISS),
-        variant(config.GetKindUpwindFlow()) {}
+        typeDissip(RoeVariant(config) == UPWIND::ROE ? static_cast<EnumRoelowdiss>(config.GetKindRoeLowDiss())
+                                                     : NO_ROELOWDISS),
+        variant(RoeVariant(config)) {}
+
+  /*!
+   * \brief The variant of the configuration, the boundaries of centered schemes use the classical scheme.
+   */
+  static UPWIND RoeVariant(const CConfig& config) {
+    return config.GetKindConvNumSchemeFlow() == SPACE_UPWIND ? config.GetKindUpwindFlow() : UPWIND::ROE;
+  }
 
   /*!
    * \brief Updates flux and Jacobians with standard Roe dissipation.

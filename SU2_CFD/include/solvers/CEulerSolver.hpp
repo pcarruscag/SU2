@@ -31,6 +31,8 @@
 #include "../variables/CEulerVariable.hpp"
 #include "../output/CTurboOutput.hpp"
 
+class CFlowBoundaryNumerics;
+
 /*!
  * \class CEulerSolver
  * \ingroup Euler_Equations
@@ -57,11 +59,15 @@ class CEulerSolver : public CFVMFlowSolverBase<CEulerVariable, EnumRegime::COMPR
   vector<su2activematrix> donorPrimVar;            /*!< \brief Value of the donor variables at each boundary. */
   su2vector<uint8_t> ghostSkip; /*!< \brief Whether a vertex of the marker being imposed has no flux, written by the
                                    fill pass of the boundary (see BoundaryFluxResidual), sized to the largest marker. */
-  vector<vector<su2double> > actDiskDeltaP;  /*!< \brief Value of the Delta P. */
-  vector<vector<su2double> > actDiskDeltaPR; /*!< \brief Value of the DeltaP_r. */
-  vector<vector<su2double> > actDiskThrustR; /*!< \brief Value of the Thrust_r. */
-  vector<vector<su2double> > actDiskTorqueR; /*!< \brief Value of the Torque_r. */
-  vector<vector<su2double> > actDiskDeltaT;  /*!< \brief Value of the Delta T. */
+  su2vector<unsigned long> ghostPoint; /*!< \brief Interior point of each vertex of the marker being imposed. */
+  su2activematrix ghostNormal;         /*!< \brief Outward normals of the vertices of the marker being imposed. */
+  su2activematrix ghostCoord;          /*!< \brief Interior coordinates reflected about the marker being imposed. */
+  CFlowBoundaryNumerics* boundaryNumerics = nullptr; /*!< \brief Kernel of the boundary fluxes (null if none). */
+  vector<vector<su2double> > actDiskDeltaP;          /*!< \brief Value of the Delta P. */
+  vector<vector<su2double> > actDiskDeltaPR;         /*!< \brief Value of the DeltaP_r. */
+  vector<vector<su2double> > actDiskThrustR;         /*!< \brief Value of the Thrust_r. */
+  vector<vector<su2double> > actDiskTorqueR;         /*!< \brief Value of the Torque_r. */
+  vector<vector<su2double> > actDiskDeltaT;          /*!< \brief Value of the Delta T. */
 
   su2activevector actDiskR;             /*!< \brief Value of the actuator disk Radius. */
   su2activematrix actDiskC,             /*!< \brief Value of the actuator disk Center. */
@@ -330,6 +336,7 @@ class CEulerSolver : public CFVMFlowSolverBase<CEulerVariable, EnumRegime::COMPR
    *        of the boundary wrote into the characteristic primitives of its vertex (GetCharacPrimVar). The ghost point
    *        has no row, so only the contribution to the interior point is assembled.
    * \note The fill pass writes ghostSkip for every vertex of the marker, true where there is no flux (e.g. halos).
+   * \note The flux kernel of the scheme is used if there is one (boundaryNumerics), otherwise CNumerics.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.

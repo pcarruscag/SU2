@@ -93,10 +93,9 @@ class CCenteredBase : public Base {
    * \brief Implementation of the base centered flux (see CNumericsSIMD::ComputeFlux and CUpwindBase).
    * \note Only for interior edges, the neighbor counts of the points come from the geometry of the sides.
    */
-  template <class Sides>
+  template <class Sides, class Assembly>
   FORCEINLINE void ComputeFlux(const CFlowFluxOptions& opt, const Int iFace, const Sides& sides,
-                               const UpdateType updateType, const Double updateMask, CSysVector<su2double>& vector,
-                               SparseMatrixType& matrix, su2activevector* edgeMassFluxes) const {
+                               const Assembly& assemble) const {
     /*--- Start preaccumulation, inputs are registered
      *    automatically in "gatherVariables". ---*/
     AD::StartPreacc();
@@ -176,7 +175,7 @@ class CCenteredBase : public Base {
 
     /*--- Add the contributions from the base class (static decorator), the i-j vector is computed there. ---*/
 
-    Base::ViscousTerms(iFace, iPoint, jPoint, sides, avgV, v, nullptr, area, unitNormal, implicit, flux, jacI, jacJ);
+    Base::ViscousTerms(iFace, iPoint, jPoint, sides, avgV, v, nullptr, area, unitNormal, opt, flux, jacI, jacJ);
 
     /*--- Stop preaccumulation. ---*/
 
@@ -184,11 +183,7 @@ class CCenteredBase : public Base {
 
     /*--- Update the vector and system matrix. ---*/
 
-    UpdateLinearSystem(iFace, iPoint, jPoint, implicit, updateType, updateMask, flux, jacI, jacJ, vector, matrix);
-
-    /*--- Store the mass flux (density-equation flux) for bounded-scalar transport. ---*/
-
-    UpdateEdgeMassFlux(iFace, flux(0), edgeMassFluxes);
+    assemble(iPoint, jPoint, flux, jacI, jacJ);
   }
 };
 

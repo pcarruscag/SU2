@@ -131,22 +131,3 @@ FORCEINLINE CRoeVariables<nDim, Double> RoeAveragedVariables(const CNonDeduced<D
   roeAvg.projVel = Dot(roeAvg.velocity, normal);
   return roeAvg;
 }
-
-/*--- The data of the two points of an edge is accessed through a "Sides" type, which provides:
- * NodesI(), NodesJ() - The flow variables (primitives, gradients, sensors, etc.) of each point;
- * CoordI(), CoordJ(), GridVelI(), GridVelJ() - Containers of coordinates and grid velocities;
- * Normals() - The normals of the edges (or boundary vertices), indexed by the "face" of the flux;
- * Geometry() - Only for interior edges (neighbor counts of the centered schemes).
- * Interior edges use CFlowInteriorSides (CNumericsSIMDKernel.hpp), whose accessors return the solver's
- * containers at each use, the j side of a boundary flux would be the ghost state of a marker vertex. ---*/
-
-/*!
- * \brief Loop invariant options of a flow edge flux, the interior values come from the configuration
- * (see the InteriorOptions of the kernels), boundaries can turn reconstruction and low dissipation off.
- */
-struct CFlowFluxOptions {
-  bool implicit = false;      /*!< \brief Whether the Jacobians are computed. */
-  bool muscl = false;         /*!< \brief Whether the primitives are reconstructed (requires identical sides). */
-  su2double umusclRamp = 1.0; /*!< \brief MUSCL ramp times Newton-Krylov relaxation. */
-  bool lowDissipation = true; /*!< \brief Whether the low dissipation of the configuration applies. */
-};
