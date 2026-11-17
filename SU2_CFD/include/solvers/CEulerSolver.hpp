@@ -55,11 +55,13 @@ class CEulerSolver : public CFVMFlowSolverBase<CEulerVariable, EnumRegime::COMPR
   vector<su2double> exhaustTemperature;            /*!< \brief Fan face mach number for each boundary. */
   vector<vector<unsigned long> > donorGlobalIndex; /*!< \brief Value of the donor global index. */
   vector<su2activematrix> donorPrimVar;            /*!< \brief Value of the donor variables at each boundary. */
-  vector<vector<su2double> > actDiskDeltaP;        /*!< \brief Value of the Delta P. */
-  vector<vector<su2double> > actDiskDeltaPR;       /*!< \brief Value of the DeltaP_r. */
-  vector<vector<su2double> > actDiskThrustR;       /*!< \brief Value of the Thrust_r. */
-  vector<vector<su2double> > actDiskTorqueR;       /*!< \brief Value of the Torque_r. */
-  vector<vector<su2double> > actDiskDeltaT;        /*!< \brief Value of the Delta T. */
+  su2vector<uint8_t> ghostSkip; /*!< \brief Whether a vertex of the marker being imposed has no flux, written by the
+                                   fill pass of the boundary (see BoundaryFluxResidual), sized to the largest marker. */
+  vector<vector<su2double> > actDiskDeltaP;  /*!< \brief Value of the Delta P. */
+  vector<vector<su2double> > actDiskDeltaPR; /*!< \brief Value of the DeltaP_r. */
+  vector<vector<su2double> > actDiskThrustR; /*!< \brief Value of the Thrust_r. */
+  vector<vector<su2double> > actDiskTorqueR; /*!< \brief Value of the Torque_r. */
+  vector<vector<su2double> > actDiskDeltaT;  /*!< \brief Value of the Delta T. */
 
   su2activevector actDiskR;             /*!< \brief Value of the actuator disk Radius. */
   su2activematrix actDiskC,             /*!< \brief Value of the actuator disk Center. */
@@ -322,6 +324,21 @@ class CEulerSolver : public CFVMFlowSolverBase<CEulerVariable, EnumRegime::COMPR
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
   void InstantiateNumerics(const CGeometry* geometry, CConfig* config, unsigned short iMesh) override;
+
+  /*!
+   * \brief Flux of a weakly imposed boundary, between each point of the marker and the ghost state that the fill pass
+   *        of the boundary wrote into the characteristic primitives of its vertex (GetCharacPrimVar). The ghost point
+   *        has no row, so only the contribution to the interior point is assembled.
+   * \note The fill pass writes ghostSkip for every vertex of the marker, true where there is no flux (e.g. halos).
+   * \param[in] geometry - Geometrical definition of the problem.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] config - Definition of the particular problem.
+   * \param[in] marker - Index of the boundary marker.
+   * \param[in] viscousTerm - Whether to add the viscous flux, from the gradients of the interior point on both
+   *            sides and the coordinates of its normal neighbor reflected about the boundary.
+   */
+  void BoundaryFluxResidual(CGeometry* geometry, CSolver** solverContainer, const CConfig* config,
+                            unsigned short marker, bool viscousTerm);
 
   /*!
    * \brief Set the solver nondimensionalization.
