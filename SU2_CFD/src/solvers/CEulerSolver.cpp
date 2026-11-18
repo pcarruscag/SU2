@@ -36,6 +36,7 @@
 #include "../../include/fluid/CCoolProp.hpp"
 #include "../../include/numerics_simd/CNumericsSIMD.hpp"
 #include "../../include/numerics_simd/flow/sides.hpp"
+#include "../../include/numerics/flow/compressible_flow.hpp"
 #include "../../include/numerics/flow/flow_diffusion.hpp"
 #include "../../include/numerics/flow/flow_sources.hpp"
 #include "../../include/limiters/CLimiterDetails.hpp"
@@ -386,16 +387,11 @@ void CEulerSolver::InstantiateNumerics(const CGeometry*, CConfig* config, unsign
       break;
 
     case SPACE_CENTERED:
-      /*--- The fluxes are computed by flux kernels (CNumericsSIMD), the boundaries use the Roe kernel, CONV_BOUND_TERM
-       * only provides the methods of CNumerics used by the boundaries that compute the flux of their boundary state
-       * (e.g. Riemann). ---*/
-      numericsContainer.Set(CONV_BOUND_TERM, [&]() { return new CNumerics(nDim, nVar, config); });
+      /*--- The fluxes are computed by flux kernels (CNumericsSIMD), the boundaries use the Roe kernel. ---*/
       break;
 
     case SPACE_UPWIND: {
-      /*--- The fluxes are computed by flux kernels (CNumericsSIMD), CONV_BOUND_TERM only provides the methods of
-       * CNumerics used by the boundaries that compute the flux of their boundary state (e.g. Riemann). ---*/
-      numericsContainer.Set(CONV_BOUND_TERM, [&]() { return new CNumerics(nDim, nVar, config); });
+      /*--- The fluxes are computed by flux kernels (CNumericsSIMD). ---*/
       if (!EulerUpwindImplemented(config)) {
         SU2_MPI::Error("Invalid upwind scheme or not implemented (for this fluid model).", CURRENT_FUNCTION);
       }
@@ -5131,8 +5127,6 @@ void CEulerSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer, CC
 void CEulerSolver::BCRiemann(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
-  CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
-
   const string markerTag = config->GetMarkerAllTagBound(marker);
   const bool viscous = config->GetViscous(), implicit = config->GetKindTimeIntScheme() == EULER_IMPLICIT,
              gravity = config->GetGravityForce(), tkeNeeded = config->GetKindTurbModel() == TurbModel::SST;
@@ -5157,7 +5151,6 @@ void CEulerSolver::BCRiemann(CGeometry* geometry, CSolver** solverContainer, CCo
       su2double normal[MAXNDIM] = {0};
       geometry->vertex[marker][iVertex]->GetNormal(normal);
       for (auto iDim = 0u; iDim < nDim; iDim++) normal[iDim] = -normal[iDim];
-      convNumerics->SetNormal(normal);
 
       const auto area = GeometryToolbox::Norm(nDim, normal);
 
@@ -5330,10 +5323,11 @@ void CEulerSolver::BCRiemann(CGeometry* geometry, CSolver** solverContainer, CCo
       }
 
       /*--- Compute P (matrix of right eigenvectors) ---*/
-      convNumerics->GetPMatrix(&densityI, velocityI, &soundSpeedI, &enthalpyI, &chiI, &kappaI, unitNormal, pTensor);
+      CompressibleFlow::GetPMatrix(nDim, &densityI, velocityI, &soundSpeedI, &enthalpyI, &chiI, &kappaI, unitNormal,
+                                   pTensor);
 
       /*--- Compute inverse P (matrix of left eigenvectors)---*/
-      convNumerics->GetPMatrixInv(invPTensor, &densityI, velocityI, &soundSpeedI, &chiI, &kappaI, unitNormal);
+      CompressibleFlow::GetPMatrixInv(nDim, invPTensor, &densityI, velocityI, &soundSpeedI, &chiI, &kappaI, unitNormal);
 
       /*--- eigenvalues contribution due to grid motion ---*/
       su2double projVelocityI = GeometryToolbox::DotProduct(nDim, velocityI, unitNormal);
@@ -5393,7 +5387,7 @@ void CEulerSolver::BCRiemann(CGeometry* geometry, CSolver** solverContainer, CCo
 
       /*--- Compute the residuals ---*/
       su2double valResidual[MAXNVAR] = {0};
-      convNumerics->GetInviscidProjFlux(&densityB, velocityB, &pressureB, &enthalpyB, normal, valResidual);
+      CompressibleFlow::GetInviscidProjFlux(nDim, &densityB, velocityB, &pressureB, &enthalpyB, normal, valResidual);
 
       /*--- valResidual contribution due to grid motion ---*/
       if (dynamicGrid) {
@@ -5428,7 +5422,7 @@ void CEulerSolver::BCRiemann(CGeometry* geometry, CSolver** solverContainer, CCo
         }
 
         /*--- Compute flux Jacobian in state b ---*/
-        convNumerics->GetInviscidProjJac(velocityB, &enthalpyB, &chiB, &kappaB, normal, 1.0, jacobianB);
+        CompressibleFlow::GetInviscidProjJac(nDim, velocityB, &enthalpyB, &chiB, &kappaB, normal, 1.0, jacobianB);
 
         /*--- Jacobian contribution due to grid motion ---*/
         if (dynamicGrid) {
@@ -5508,8 +5502,6 @@ void CEulerSolver::BCTurboRiemann(CGeometry* geometry, CSolver** solverContainer
                                   unsigned short marker) {
   SU2_ZONE_SCOPED
 
-  CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
-
   unsigned short iDim, iVar, jVar, kVar, iSpan;
   unsigned long iPoint, oldVertex, iVertex;
   const su2double* flowDir;
@@ -5570,7 +5562,6 @@ void CEulerSolver::BCTurboRiemann(CGeometry* geometry, CSolver** solverContainer
        *    this normal is scaled with the area of the face of the element  ---*/
       geometry->vertex[marker][oldVertex]->GetNormal(normal);
       for (iDim = 0; iDim < nDim; iDim++) normal[iDim] = -normal[iDim];
-      convNumerics->SetNormal(normal);
 
       /*--- find the node related to the vertex ---*/
       iPoint = geometry->turbovertex[marker][iSpan][iVertex]->GetNode();
@@ -5751,10 +5742,12 @@ void CEulerSolver::BCTurboRiemann(CGeometry* geometry, CSolver** solverContainer
         }
 
         /*--- Compute P (matrix of right eigenvectors) ---*/
-        convNumerics->GetPMatrix(&densityI, velocityI, &soundSpeedI, &enthalpyI, &chiI, &kappaI, unitNormal, pTensor);
+        CompressibleFlow::GetPMatrix(nDim, &densityI, velocityI, &soundSpeedI, &enthalpyI, &chiI, &kappaI, unitNormal,
+                                     pTensor);
 
         /*--- Compute inverse P (matrix of left eigenvectors)---*/
-        convNumerics->GetPMatrixInv(invPTensor, &densityI, velocityI, &soundSpeedI, &chiI, &kappaI, unitNormal);
+        CompressibleFlow::GetPMatrixInv(nDim, invPTensor, &densityI, velocityI, &soundSpeedI, &chiI, &kappaI,
+                                        unitNormal);
 
         /*--- eigenvalues contribution due to grid motion ---*/
         if (dynamicGrid) {
@@ -5814,7 +5807,7 @@ void CEulerSolver::BCTurboRiemann(CGeometry* geometry, CSolver** solverContainer
         chiB = GetFluidModel()->GetdPdrhoE() - kappaB * staticEnergyB;
 
         /*--- Compute the residuals ---*/
-        convNumerics->GetInviscidProjFlux(&densityB, velocityB, &pressureB, &enthalpyB, normal, valResidual);
+        CompressibleFlow::GetInviscidProjFlux(nDim, &densityB, velocityB, &pressureB, &enthalpyB, normal, valResidual);
 
         /*--- valResidual contribution due to grid motion ---*/
         if (dynamicGrid) {
@@ -5851,7 +5844,7 @@ void CEulerSolver::BCTurboRiemann(CGeometry* geometry, CSolver** solverContainer
           }
 
           /*--- Compute flux Jacobian in state b ---*/
-          convNumerics->GetInviscidProjJac(velocityB, &enthalpyB, &chiB, &kappaB, normal, 1.0, jacobianB);
+          CompressibleFlow::GetInviscidProjJac(nDim, velocityB, &enthalpyB, &chiB, &kappaB, normal, 1.0, jacobianB);
 
           /*--- Jacobian contribution due to grid motion ---*/
           if (dynamicGrid) {
@@ -5954,8 +5947,6 @@ void CEulerSolver::BCTurboRiemann(CGeometry* geometry, CSolver** solverContainer
 }
 
 void CEulerSolver::PreprocessBCGiles(CGeometry* geometry, CConfig* config, unsigned short markerFlag) {
-  CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
-
   /* Implementation of Fourier Transformations for non-reflecting BC will come soon */
   su2double cjInf, cjOut1, cjOut2, densityI, pressureI, *turboNormal, *turboVelocity, *velocityI, averageSoundSpeed;
   su2double *deltaprim, *cj, twoPiThetaFreqPitch, pitch, theta, deltaTheta;
@@ -6021,7 +6012,7 @@ void CEulerSolver::PreprocessBCGiles(CGeometry* geometry, CConfig* config, unsig
 
                 GetFluidModel()->SetTDStatePrho(averagePressure[iMarker][iSpan], averageDensity[iMarker][iSpan]);
                 averageSoundSpeed = GetFluidModel()->GetSoundSpeed();
-                convNumerics->GetCharJump(averageSoundSpeed, averageDensity[iMarker][iSpan], deltaprim, cj);
+                CompressibleFlow::GetCharJump(nDim, averageSoundSpeed, averageDensity[iMarker][iSpan], deltaprim, cj);
 
                 /*-----this is only valid 2D ----*/
                 if (nDim == 2) {
@@ -6125,8 +6116,6 @@ void CEulerSolver::PreprocessBCGiles(CGeometry* geometry, CConfig* config, unsig
 void CEulerSolver::BCGiles(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
-  CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
-
   unsigned short iDim, iVar, jVar, iSpan;
   unsigned long iPoint, oldVertex, k, kend, kendMax, iVertex;
   su2double *unitNormal, *turboVelocity, *turboNormal;
@@ -6229,7 +6218,7 @@ void CEulerSolver::BCGiles(CGeometry* geometry, CSolver** solverContainer, CConf
 
     kend = geometry->GetnFreqSpan(marker, iSpan);
     kendMax = geometry->GetnFreqSpanMax(config->GetMarkerAllTurbomachineryFlag(marker));
-    convNumerics->GetRMatrix(averageSoundSpeed, averageDensity[marker][iSpan], rMatrix);
+    CompressibleFlow::GetRMatrix(nDim, averageSoundSpeed, averageDensity[marker][iSpan], rMatrix);
 
     su2double donorAverages[5] = {0.0};
     switch (config->GetKindDataGiles(markerTag)) {
@@ -6276,9 +6265,9 @@ void CEulerSolver::BCGiles(CGeometry* geometry, CSolver** solverContainer, CConf
         entropyBC = GetFluidModel()->GetEntropy();
 
         /* --- Computes the inverse matrix rC --- */
-        convNumerics->ComputeResJacobianGiles(GetFluidModel(), averagePressure[marker][iSpan],
-                                              averageDensity[marker][iSpan], averageTurboVelocity[marker][iSpan],
-                                              alphaInBC, gammaInBC, rC, rCInv);
+        CompressibleFlow::ComputeResJacobianGiles(nDim, GetFluidModel(), averagePressure[marker][iSpan],
+                                                  averageDensity[marker][iSpan], averageTurboVelocity[marker][iSpan],
+                                                  alphaInBC, gammaInBC, rC, rCInv);
 
         GetFluidModel()->SetTDStatePrho(averagePressure[marker][iSpan], averageDensity[marker][iSpan]);
         averageEnthalpy =
@@ -6334,9 +6323,9 @@ void CEulerSolver::BCGiles(CGeometry* geometry, CSolver** solverContainer, CConf
         entropyBC = GetFluidModel()->GetEntropy();
 
         /* --- Computes the inverse matrix rC --- */
-        convNumerics->ComputeResJacobianGiles(GetFluidModel(), averagePressure[marker][iSpan],
-                                              averageDensity[marker][iSpan], averageTurboVelocity[marker][iSpan],
-                                              alphaInBC, gammaInBC, rC, rCInv);
+        CompressibleFlow::ComputeResJacobianGiles(nDim, GetFluidModel(), averagePressure[marker][iSpan],
+                                                  averageDensity[marker][iSpan], averageTurboVelocity[marker][iSpan],
+                                                  alphaInBC, gammaInBC, rC, rCInv);
 
         GetFluidModel()->SetTDStatePrho(averagePressure[marker][nSpanWiseSections],
                                         averageDensity[marker][nSpanWiseSections]);
@@ -6388,7 +6377,7 @@ void CEulerSolver::BCGiles(CGeometry* geometry, CSolver** solverContainer, CConf
         /* --- Compute average jump of charachteristic variable at the mixing-plane interface--- */
         GetFluidModel()->SetTDStatePrho(averagePressure[marker][iSpan], averageDensity[marker][iSpan]);
         averageSoundSpeed = GetFluidModel()->GetSoundSpeed();
-        convNumerics->GetCharJump(averageSoundSpeed, averageDensity[marker][iSpan], deltaprim, cAvg);
+        CompressibleFlow::GetCharJump(nDim, averageSoundSpeed, averageDensity[marker][iSpan], deltaprim, cAvg);
         break;
 
       case MIXING_IN_1D:
@@ -6409,7 +6398,8 @@ void CEulerSolver::BCGiles(CGeometry* geometry, CSolver** solverContainer, CConf
         GetFluidModel()->SetTDStatePrho(averagePressure[marker][nSpanWiseSections],
                                         averageDensity[marker][nSpanWiseSections]);
         averageSoundSpeed = GetFluidModel()->GetSoundSpeed();
-        convNumerics->GetCharJump(averageSoundSpeed, averageDensity[marker][nSpanWiseSections], deltaprim, cAvg);
+        CompressibleFlow::GetCharJump(nDim, averageSoundSpeed, averageDensity[marker][nSpanWiseSections], deltaprim,
+                                      cAvg);
         break;
 
       case STATIC_PRESSURE:
@@ -6468,7 +6458,6 @@ void CEulerSolver::BCGiles(CGeometry* geometry, CSolver** solverContainer, CConf
        *    this normal is scaled with the area of the face of the element  ---*/
       geometry->vertex[marker][oldVertex]->GetNormal(normal);
       for (iDim = 0; iDim < nDim; iDim++) normal[iDim] = -normal[iDim];
-      convNumerics->SetNormal(normal);
 
       /*--- find the node related to the vertex ---*/
       iPoint = geometry->turbovertex[marker][iSpan][iVertex]->GetNode();
@@ -6510,7 +6499,7 @@ void CEulerSolver::BCGiles(CGeometry* geometry, CSolver** solverContainer, CConf
 
       GetFluidModel()->SetTDStatePrho(averagePressure[marker][iSpan], averageDensity[marker][iSpan]);
       averageSoundSpeed = GetFluidModel()->GetSoundSpeed();
-      convNumerics->GetCharJump(averageSoundSpeed, averageDensity[marker][iSpan], deltaprim, cj);
+      CompressibleFlow::GetCharJump(nDim, averageSoundSpeed, averageDensity[marker][iSpan], deltaprim, cj);
 
       pitch = geometry->GetMaxAngularCoord(marker, iSpan) - geometry->GetMinAngularCoord(marker, iSpan);
       theta = geometry->turbovertex[marker][iSpan][iVertex]->GetRelAngularCoord();

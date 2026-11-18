@@ -30,7 +30,8 @@
 #include "upwind.hpp"
 #include "../../../fluid/CFluidModel.hpp"
 #include "../../../limiters/CLimiterDetails.hpp"
-#include "../../../numerics/CNumerics.hpp"
+#include "../../../../../Common/include/toolboxes/geometry_toolbox.hpp"
+#include "../../../numerics/flow/compressible_flow.hpp"
 
 /*!
  * \brief Recompute temperature, enthalpy, speed of sound, and the secondary variables (dP/drhoE, dP/derho) of
@@ -120,7 +121,6 @@ class CRealGasUpwindBase : public Base {
   const bool limiter;
   const su2double umusclKappa;
   CFluidModel* const* const fluidModels; /*!< \brief One per thread. */
-  const CNumerics helper;                /*!< \brief For the general P matrices and projected fluxes/Jacobians. */
 
   template <class... Ts>
   CRealGasUpwindBase(const CConfig& config, unsigned iMesh, const CVariable* turbVars, CFluidModel* const* models,
@@ -133,8 +133,7 @@ class CRealGasUpwindBase : public Base {
         vanAlbada(config.GetKindSlopeLimitFlow() == LIMITER::VAN_ALBADA_EDGE),
         limiter(config.GetKindSlopeLimitFlow() != LIMITER::NONE),
         umusclKappa(config.GetMUSCLKappaFlow()),
-        fluidModels(models),
-        helper(N_DIM, N_VAR, &config) {
+        fluidModels(models) {
     assert(fluidModels != nullptr);
   }
 
@@ -289,7 +288,7 @@ class CRealGasUpwindBase : public Base {
   }
 
   /*!
-   * \brief Rows of a static matrix, to call the methods of CNumerics.
+   * \brief Rows of a static matrix, to call the functions of CompressibleFlow.
    */
   struct CRows {
     Double data[N_VAR][N_VAR];
@@ -325,7 +324,6 @@ class CRealGasRoeScheme : public CRealGasUpwindBase<CRealGasRoeScheme<Decorator>
   using Int = typename Base::Int;
 
  private:
-  using Base::helper;
   using Base::N_DIM;
   using Base::N_VAR;
   using typename Base::CRows;
@@ -383,12 +381,14 @@ class CRealGasRoeScheme : public CRealGasUpwindBase<CRealGasRoeScheme<Decorator>
     Double roeSoundSpeed = sqrt(roeSoundSpeed2);
 
     Double projFluxI[N_VAR], projFluxJ[N_VAR];
-    helper.GetInviscidProjFlux(&stI.density, stI.velocity, &stI.pressure, &stI.enthalpy, normal.data(), projFluxI);
-    helper.GetInviscidProjFlux(&stJ.density, stJ.velocity, &stJ.pressure, &stJ.enthalpy, normal.data(), projFluxJ);
+    CompressibleFlow::GetInviscidProjFlux(N_DIM, &stI.density, stI.velocity, &stI.pressure, &stI.enthalpy,
+                                          normal.data(), projFluxI);
+    CompressibleFlow::GetInviscidProjFlux(N_DIM, &stJ.density, stJ.velocity, &stJ.pressure, &stJ.enthalpy,
+                                          normal.data(), projFluxJ);
 
     CRows pTensor;
-    helper.GetPMatrix(&roeDensity, roeVelocity, &roeSoundSpeed, &roeEnthalpy, &roeChi, &roeKappa, unitNormal.data(),
-                      pTensor);
+    CompressibleFlow::GetPMatrix(N_DIM, &roeDensity, roeVelocity, &roeSoundSpeed, &roeEnthalpy, &roeChi, &roeKappa,
+                                 unitNormal.data(), pTensor);
 
     Double projVelocity = 0.0;
     for (size_t iDim = 0; iDim < N_DIM; ++iDim) projVelocity += roeVelocity[iDim] * unitNormal(iDim);
@@ -446,11 +446,14 @@ class CRealGasRoeScheme : public CRealGasUpwindBase<CRealGasRoeScheme<Decorator>
     }
 
     CRows invPTensor, projJacI, projJacJ;
-    helper.GetPMatrixInv(invPTensor, &roeDensity, roeVelocity, &roeSoundSpeed, &roeChi, &roeKappa, unitNormal.data());
+    CompressibleFlow::GetPMatrixInv(N_DIM, invPTensor, &roeDensity, roeVelocity, &roeSoundSpeed, &roeChi, &roeKappa,
+                                    unitNormal.data());
 
     /*--- Jacobians of the inviscid flux, scaled by 0.5 because flux ~ 0.5*(fc_i+fc_j)*Normal. ---*/
-    helper.GetInviscidProjJac(stI.velocity, &stI.enthalpy, &stI.chi, &stI.kappa, normal.data(), 0.5, projJacI);
-    helper.GetInviscidProjJac(stJ.velocity, &stJ.enthalpy, &stJ.chi, &stJ.kappa, normal.data(), 0.5, projJacJ);
+    CompressibleFlow::GetInviscidProjJac(N_DIM, stI.velocity, &stI.enthalpy, &stI.chi, &stI.kappa, normal.data(), 0.5,
+                                         projJacI);
+    CompressibleFlow::GetInviscidProjJac(N_DIM, stJ.velocity, &stJ.enthalpy, &stJ.chi, &stJ.kappa, normal.data(), 0.5,
+                                         projJacJ);
 
     for (size_t iVar = 0; iVar < N_VAR; ++iVar) {
       flux(iVar) = 0.5 * (projFluxI[iVar] + projFluxJ[iVar]);
@@ -492,7 +495,6 @@ class CRealGasHLLCScheme : public CRealGasUpwindBase<CRealGasHLLCScheme<Decorato
   using Int = typename Base::Int;
 
  private:
-  using Base::helper;
   using Base::N_DIM;
   using Base::N_VAR;
   using typename Base::CRows;
@@ -626,9 +628,11 @@ class CRealGasHLLCScheme : public CRealGasUpwindBase<CRealGasHLLCScheme<Decorato
       /*--- Jacobian of the upwind state. ---*/
       CRows projJac;
       if (leftSide) {
-        helper.GetInviscidProjJac(velocityI, &enthalpyI, &chiIs, &kappaI, unitNormal.data(), 1.0, projJac);
+        CompressibleFlow::GetInviscidProjJac(N_DIM, velocityI, &enthalpyI, &chiIs, &kappaI, unitNormal.data(), 1.0,
+                                             projJac);
       } else {
-        helper.GetInviscidProjJac(velocityJ, &enthalpyJ, &chiJs, &kappaJ, unitNormal.data(), 1.0, projJac);
+        CompressibleFlow::GetInviscidProjJac(N_DIM, velocityJ, &enthalpyJ, &chiJs, &kappaJ, unitNormal.data(), 1.0,
+                                             projJac);
       }
       auto& jac = leftSide ? jacI : jacJ;
       for (size_t iVar = 0; iVar < N_VAR; ++iVar) {

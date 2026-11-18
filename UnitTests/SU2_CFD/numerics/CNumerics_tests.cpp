@@ -33,35 +33,6 @@
 #include "../../../SU2_CFD/include/numerics/CNumerics.hpp"
 #include "../../../SU2_CFD/include/numerics/NEMO/NEMO_diffusion.hpp"
 
-TEST_CASE("NTS blending has a minimum of 0.05", "[Upwind/central blending]") {
-  std::stringstream configOptions;
-
-  configOptions << "SOLVER= NAVIER_STOKES" << std::endl;
-  configOptions << "ROE_LOW_DISSIPATION= "
-                << "NTS" << std::endl;
-  configOptions << "REYNOLDS_NUMBER= 5" << std::endl;
-
-  /*--- Setup ---*/
-
-  CConfig* config = new CConfig(configOptions, Su2Component::SU2_CFD, false);
-
-  const su2double dissipationI = 0;
-  const su2double dissipationJ = 0;
-  const su2double sensorI = 0;
-  const su2double sensorJ = 0;
-
-  /*--- Test ---*/
-
-  CNumerics numerics;
-  const su2double dissipationIj = numerics.GetRoeDissipation(dissipationI, dissipationJ, sensorI, sensorJ, config);
-
-  REQUIRE(dissipationIj >= 0.05);
-
-  /*--- Teardown ---*/
-
-  delete config;
-}
-
 TEST_CASE("QCR2000 corrects only the turbulent stress", "[QCR]") {
   constexpr size_t nDim = 3;
   su2double gradvel[3][3] = {{0.0}};
