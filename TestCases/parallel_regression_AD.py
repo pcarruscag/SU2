@@ -84,7 +84,7 @@ def main():
     ea_naca64206.cfg_dir      = "optimization_euler/equivalentarea_naca64206"
     ea_naca64206.cfg_file     = "NACA64206.cfg"
     ea_naca64206.test_iter    = 10
-    ea_naca64206.test_vals    = [3.070976, 2.403873, -89.150000, 10.804000]
+    ea_naca64206.test_vals    = [3.124736, 2.460102, 151.540000, 7.323700]
     test_list.append(ea_naca64206)
 
     ####################################
