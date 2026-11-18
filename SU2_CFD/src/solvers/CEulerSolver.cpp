@@ -4891,8 +4891,7 @@ CFlowBoundarySides CEulerSolver::BoundarySides(const CGeometry* geometry, unsign
       *nodes, *geometry, {*nodes, characPrimVar[marker], ghostSecondary, ghostPoint.data()}, ghostNormal, ghostCoord};
 }
 
-void CEulerSolver::SetGhostState(const CGeometry* geometry, const CConfig* config, unsigned short marker,
-                                 unsigned long iVertex) {
+void CEulerSolver::SetGhostState(const CGeometry* geometry, unsigned short marker, unsigned long iVertex) {
   /*--- Outward normal, and the interior point reflected about the boundary. ---*/
   const auto* vertex = geometry->vertex[marker][iVertex];
   const auto iPoint = vertex->GetNode();
@@ -4916,7 +4915,7 @@ bool CEulerSolver::BoundaryKernelFlux(CGeometry* geometry, const CConfig* config
                                       unsigned long iVertex, bool convective, bool viscous, su2double* flux,
                                       su2double* jacobian) {
   if (!boundaryNumerics) SU2_MPI::Error("The boundary fluxes are computed after the edge fluxes.", CURRENT_FUNCTION);
-  SetGhostState(geometry, config, marker, iVertex);
+  SetGhostState(geometry, marker, iVertex);
   boundaryNumerics->ComputeFlux(iVertex, BoundarySides(geometry, marker),
                                 BoundaryFluxOptions(config, viscous, convective), flux, jacobian);
   return true;
@@ -4932,7 +4931,7 @@ void CEulerSolver::BoundaryFluxResidual(CGeometry* geometry, CSolver** solverCon
   SU2_OMP_FOR_STAT(OMP_MIN_SIZE)
   for (auto iVertex = 0ul; iVertex < geometry->nVertex[marker]; iVertex++) {
     if (ghostSkip[iVertex]) continue;
-    SetGhostState(geometry, config, marker, iVertex);
+    SetGhostState(geometry, marker, iVertex);
     boundaryNumerics->ComputeResidual(iVertex, sides, opt, linSysRes, jacobian);
   }
   END_SU2_OMP_FOR
@@ -5522,7 +5521,7 @@ void CEulerSolver::BCTurboRiemann(CGeometry* geometry, CSolver** solverContainer
   su2double projVelocityI;
   su2double **pTensor, **invPTensor, *lambdaI, **jacobianB, **valJacobianI, **dubDu, *dw, *uE, *uI, *uB;
   su2double *gridVel, *valResidual;
-  su2double *vBoundary, *sBoundary;
+  su2double* vBoundary;
   su2double averageEnthalpy, averageEntropy;
   unsigned short iZone = config->GetiZone();
   bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
@@ -5549,8 +5548,6 @@ void CEulerSolver::BCTurboRiemann(CGeometry* geometry, CSolver** solverContainer
   dw = new su2double[nVar];
 
   valResidual = new su2double[nVar];
-
-  sBoundary = new su2double[8];
 
   pTensor = new su2double*[nVar];
   invPTensor = new su2double*[nVar];
@@ -5938,7 +5935,6 @@ void CEulerSolver::BCTurboRiemann(CGeometry* geometry, CSolver** solverContainer
   delete[] velocityI;
   delete[] flowDirMix;
 
-  delete[] sBoundary;
   delete[] lambdaI;
   delete[] uI;
   delete[] uE;
@@ -6138,7 +6134,7 @@ void CEulerSolver::BCGiles(CGeometry* geometry, CSolver** solverContainer, CConf
   su2double *velocityB, velocity2B, enthalpyB, energyB, densityB, pressureB, temperatureB;
   su2double *velocityI, velocity2I, energyI, staticEnergyI, densityI, pressureI;
   su2double pressureE;
-  su2double *vBoundary, *sBoundary;
+  su2double* vBoundary;
   unsigned short iZone = config->GetiZone();
   bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
   string markerTag = config->GetMarkerAllTagBound(marker);
@@ -6161,7 +6157,6 @@ void CEulerSolver::BCGiles(CGeometry* geometry, CSolver** solverContainer, CConf
 
   su2double averageSoundSpeed, *averageTurboMach, averageEntropy, averageEnthalpy;
   averageTurboMach = new su2double[nDim];
-  sBoundary = new su2double[8];
 
   su2double avgMach, *cj, gilesBeta, *deltaC, **rMatrix, *deltaprim, **rCInv, **rC, alphaInBC,
       gammaInBC = 0, pTotal, tTotal, enthalpyBC, entropyBC, *r, *cAvg, *dcjs, betaInf2, c2jsRe, c3jsRe, cOutjsRe,
@@ -6758,9 +6753,6 @@ void CEulerSolver::BCGiles(CGeometry* geometry, CSolver** solverContainer, CConf
       vBoundary[nDim + 2] = densityB;
       vBoundary[nDim + 3] = enthalpyB;
 
-      sBoundary[0] = GetFluidModel()->GetdPdrhoE();
-      sBoundary[1] = GetFluidModel()->GetdPdeRho();
-
       /*--- Transport properties of the boundary state, for the viscous flux. ---*/
       if (viscous) {
         vBoundary[nDim + 5] = GetFluidModel()->GetLaminarViscosity();
@@ -6789,7 +6781,6 @@ void CEulerSolver::BCGiles(CGeometry* geometry, CSolver** solverContainer, CConf
   delete[] velocityB;
   delete[] velocityI;
 
-  delete[] sBoundary;
   delete[] deltaC;
   delete[] deltaprim;
   delete[] cj;

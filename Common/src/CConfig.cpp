@@ -3454,7 +3454,7 @@ void CConfig::SetConfigOptions() {
   /* DESCRIPTION: Specify Hybrid RANS/LES model */
   AddEnumOption("HYBRID_RANSLES", kindHybridRANSLES, HYBRID_RANSLES_MAP, NO_HYBRIDRANSLES);
 
-  /* DESCRIPTION: Specify if the Stochastic Backscatter Model must be activated */
+  /* DESCRIPTION: Specify if the Stochastic Backscatter Model must be activated (incompressible solvers only) */
   AddBoolOption("STOCHASTIC_BACKSCATTER", sbsParam.stochasticBackscatter, false);
 
   /* DESCRIPTION: Specify if the LES mode must be enforced */
@@ -4564,6 +4564,17 @@ void CConfig::SetPostprocessing(Su2Component software, unsigned short izone, uns
     kindRegime = EnumRegime::INCOMPRESSIBLE;
   } else {
     kindRegime = EnumRegime::NO_FLOW;
+  }
+
+  /*--- The viscous fluxes of the compressible solvers do not include the stochastic Reynolds stress. ---*/
+  if (kindRegime == EnumRegime::COMPRESSIBLE && sbsParam.stochasticBackscatter) {
+    SU2_MPI::Error("The Stochastic Backscatter Model is only available for incompressible flow.", CURRENT_FUNCTION);
+  }
+
+  /*--- The low-dissipation coefficient of the upwind schemes is a variable of the viscous solvers. ---*/
+  if ((kindSolver == MainSolver::EULER || kindSolver == MainSolver::DISC_ADJ_EULER) &&
+      kindRoeLowDiss != NO_ROELOWDISS) {
+    SU2_MPI::Error("ROE_LOW_DISSIPATION requires the NAVIER_STOKES or RANS solver.", CURRENT_FUNCTION);
   }
 
   /*--- Initialize non-physical points/reconstructions to zero ---*/

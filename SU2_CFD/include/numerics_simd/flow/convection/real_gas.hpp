@@ -416,12 +416,17 @@ class CRealGasRoeScheme : public CRealGasUpwindBase<CRealGasRoeScheme<Decorator>
       projDeltaVel = projDeltaVel / area;
 
       Double deltaWave[N_VAR];
-      deltaWave[0] = deltaRho - deltaP / (roeSoundSpeed * roeSoundSpeed);
+      const Double entropyWave = deltaRho - deltaP / (roeSoundSpeed * roeSoundSpeed);
       if (N_DIM == 2) {
+        deltaWave[0] = entropyWave;
         deltaWave[1] = unitNormal(1) * deltaVel[0] - unitNormal(0) * deltaVel[1];
       } else {
-        deltaWave[1] = unitNormal(0) * deltaVel[N_DIM - 1] - unitNormal(N_DIM - 1) * deltaVel[0];
-        deltaWave[N_DIM - 1] = unitNormal(1) * deltaVel[0] - unitNormal(0) * deltaVel[1];
+        /*--- In 3D the first 3 columns of the P matrix combine the entropy and shear waves, weighted by the
+         * normal, so the amplitudes are n * entropyWave + deltaVel x n. ---*/
+        for (size_t iDim = 0; iDim < N_DIM; ++iDim) {
+          const size_t j = (iDim + 1) % N_DIM, k = (iDim + 2) % N_DIM;
+          deltaWave[iDim] = unitNormal(iDim) * entropyWave + deltaVel[j] * unitNormal(k) - deltaVel[k] * unitNormal(j);
+        }
       }
       deltaWave[N_VAR - 2] = projDeltaVel + deltaP / (roeDensity * roeSoundSpeed);
       deltaWave[N_VAR - 1] = -projDeltaVel + deltaP / (roeDensity * roeSoundSpeed);
@@ -637,9 +642,9 @@ class CRealGasHLLCScheme : public CRealGasUpwindBase<CRealGasHLLCScheme<Decorato
     const Double omegaSM = omega * sM;
     Double dPIDU[N_VAR], dSmDU[N_VAR], drhoStarDU[N_VAR], dpStarDU[N_VAR], dEStarDU[N_VAR];
 
-    /*--- Pressure derivatives d/dU (PI) of a side. ---*/
+    /*--- Pressure derivatives d/dU (PI) of a side, dp/drho = chi + kappa * v^2 / 2 (as in GetInviscidProjJac). ---*/
     auto pressureDerivatives = [&](const CState& st, const Double& chi) {
-      dPIDU[0] = chi - 0.5 * st.kappa * st.sqVel;
+      dPIDU[0] = chi + 0.5 * st.kappa * st.sqVel;
       for (size_t iDim = 0; iDim < N_DIM; ++iDim) dPIDU[iDim + 1] = -st.kappa * st.velocity[iDim];
       dPIDU[N_VAR - 1] = st.kappa;
     };

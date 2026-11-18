@@ -28,6 +28,7 @@
 #include "../../../SU2_CFD/include/numerics_simd/flow/convection/upwind.hpp"
 #include "../../../SU2_CFD/include/numerics_simd/flow/convection/ausm_slau.hpp"
 #include "../../../SU2_CFD/include/numerics_simd/flow/convection/centered.hpp"
+#include "../../../SU2_CFD/include/numerics_simd/flow/convection/real_gas.hpp"
 #include "../../../SU2_CFD/include/numerics_simd/flow/diffusion/viscous_fluxes.hpp"
 #include "../../../SU2_CFD/include/numerics_simd/CNumericsSIMDKernel.hpp"
 
@@ -236,6 +237,245 @@ void CheckBoundaryKernels(const std::string& options, bool viscous) {
   CHECK(maxDiff <= 1e-12 * maxAbs);
 }
 
+constexpr unsigned short N_DIM = 3, N_VAR = N_DIM + 2;
+
+/*!
+ * \brief The first marker of the test case with ghost states for the boundary kernels, for an ideal gas (smooth,
+ * non-uniform flow) or a real gas (Peng-Robinson, uniform flow, the ghost states are made non-uniform).
+ */
+struct CBoundaryCase {
+  UnitQuadTestCase testCase;
+  CConfig* config = nullptr;
+  CGeometry* geometry = nullptr;
+  CSolver* solver = nullptr;
+  CEulerVariable* nodes = nullptr;
+  CFluidModel* fluidModel = nullptr;
+  const unsigned short marker = 0;
+  unsigned long nVertex = 0;
+  unsigned short nPrimVar = 0;
+  su2activematrix ghost, ghostNormal, ghostCoord, ghostSecondary;
+  su2vector<unsigned long> ghostPoint;
+
+  CBoundaryCase(const std::string& options, bool realGas) {
+    testCase.AddOption(options);
+    if (realGas) {
+      testCase.AddOption(
+          "FLUID_MODEL= PR_GAS\nGAMMA_VALUE= 1.0165\nGAS_CONSTANT= 35.23\nCRITICAL_TEMPERATURE= 564.1\n"
+          "CRITICAL_PRESSURE= 1415000.0\nACENTRIC_FACTOR= 0.529\nFREESTREAM_PRESSURE= 13.0E+5\n"
+          "FREESTREAM_TEMPERATURE= 592.295\nREF_DIMENSIONALIZATION= DIMENSIONAL\n"
+          "CONDUCTIVITY_MODEL= CONSTANT_CONDUCTIVITY\nTHERMAL_CONDUCTIVITY_CONSTANT= 0.03");
+      /*--- The verification solution of the test case is for an ideal gas. ---*/
+      const std::string mms = "KIND_VERIFICATION_SOLUTION=MMS_NS_UNIT_QUAD\n";
+      const auto pos = testCase.configOptions.find(mms);
+      REQUIRE(pos != std::string::npos);
+      testCase.configOptions.erase(pos, mms.size());
+    }
+    testCase.InitConfig();
+    testCase.InitGeometry();
+    testCase.InitSolver();
+
+    config = testCase.config.get();
+    geometry = testCase.geometry.get();
+    solver = testCase.solver[FLOW_SOL];
+    REQUIRE(geometry->GetnDim() == N_DIM);
+
+    cout.rdbuf(nullptr);
+    if (!realGas) SetNonUniformFlow(*config, *geometry, *solver);
+    solver->Preprocessing(geometry, testCase.solver, config, MESH_0, 0, RUNTIME_FLOW_SYS, false);
+    cout.rdbuf(testCase.origBuf);
+
+    nodes = static_cast<CEulerVariable*>(solver->GetNodes());
+    fluidModel = solver->GetFluidModel();
+    nVertex = geometry->GetnVertex(marker);
+    nPrimVar = solver->GetnPrimVar();
+    REQUIRE(nVertex > 0);
+
+    ghost.resize(nVertex, nPrimVar);
+    ghostNormal.resize(nVertex, N_DIM);
+    ghostCoord.resize(nVertex, N_DIM);
+    ghostSecondary.resize(nVertex, realGas ? nodes->GetSecondary().cols() : 0);
+    ghostPoint.resize(nVertex);
+    for (auto iVertex = 0ul; iVertex < nVertex; ++iVertex) {
+      const auto* vertex = geometry->vertex[marker][iVertex];
+      const auto iPoint = vertex->GetNode();
+      ghostPoint[iVertex] = iPoint;
+      for (auto iDim = 0u; iDim < N_DIM; ++iDim) ghostNormal(iVertex, iDim) = -vertex->GetNormal(iDim);
+      GeometryToolbox::PointPointReflect(N_DIM, geometry->nodes->GetCoord(vertex->GetNormalNeighbor()),
+                                         geometry->nodes->GetCoord(iPoint), ghostCoord[iVertex]);
+      SetGhost(iVertex, iPoint, 0.0);
+    }
+  }
+
+  /*!
+   * \brief Ghost state of a vertex from the state of a point, with its velocity, pressure, and density changed by a
+   * relative amount (that varies with the vertex), and the other primitives and secondaries from the fluid model.
+   */
+  void SetGhost(unsigned long iVertex, unsigned long iPoint, passivedouble delta) {
+    const auto* v = nodes->GetPrimitive(iPoint);
+    for (auto iVar = 0u; iVar < nPrimVar; ++iVar) ghost(iVertex, iVar) = v[iVar];
+    const unsigned short vel = 1;  // the primitives are T, velocity, P, rho, h, c, ...
+    su2double vel2 = 0, speed2 = 0;
+    for (auto iDim = 0u; iDim < N_DIM; ++iDim) speed2 += pow(v[vel + iDim], 2);
+    const su2double scale = sqrt(speed2) + v[N_DIM + 4];
+    for (auto iDim = 0u; iDim < N_DIM; ++iDim) {
+      ghost(iVertex, vel + iDim) = v[vel + iDim] + delta * scale * (0.3 + 0.2 * iDim - 0.1 * (iVertex % 5));
+      vel2 += pow(ghost(iVertex, vel + iDim), 2);
+    }
+    const su2double p = v[N_DIM + 1] * (1 + delta * (0.5 + 0.1 * (iVertex % 3)));
+    const su2double rho = v[N_DIM + 2] * (1 - delta * (0.2 + 0.1 * (iVertex % 4)));
+    fluidModel->SetTDStatePrho(p, rho);
+    ghost(iVertex, 0) = fluidModel->GetTemperature();
+    ghost(iVertex, N_DIM + 1) = p;
+    ghost(iVertex, N_DIM + 2) = rho;
+    ghost(iVertex, N_DIM + 3) = fluidModel->GetStaticEnergy() + p / rho + 0.5 * vel2;
+    ghost(iVertex, N_DIM + 4) = fluidModel->GetSoundSpeed();
+    if (ghostSecondary.cols() > 0) {
+      ghostSecondary(iVertex, 0) = fluidModel->GetdPdrhoE();
+      ghostSecondary(iVertex, 1) = fluidModel->GetdPdeRho();
+    }
+  }
+
+  CFlowBoundarySides Sides() const {
+    return {*nodes, *geometry, {*nodes, ghost, ghostSecondary, ghostPoint.data()}, ghostNormal, ghostCoord};
+  }
+
+  /*!
+   * \brief Sets the conservative variables of a point, and recomputes its primitive and secondary variables.
+   */
+  void SetSolution(unsigned long iPoint, const su2double* solution) {
+    for (auto iVar = 0u; iVar < N_VAR; ++iVar) nodes->SetSolution(iPoint, iVar, solution[iVar]);
+    REQUIRE(nodes->SetPrimVar(iPoint, fluidModel));
+    nodes->SetSecondaryVar(iPoint, fluidModel);
+  }
+};
+
+/*!
+ * \brief Inviscid options of the boundary kernels.
+ */
+CFlowFluxOptions InviscidOptions(bool implicit) {
+  CFlowFluxOptions opt;
+  opt.implicit = implicit;
+  opt.lowDissipation = false;
+  opt.viscous = false;
+  opt.correctGradient = false;
+  return opt;
+}
+
+/*!
+ * \brief Compares the Jacobians (w.r.t. the conservative variables of the interior point) of a boundary kernel with
+ * central finite differences of its flux. With a ghost state equal to the interior state (zero jump) the Jacobians of
+ * the Roe-type schemes are exact, otherwise they are only exact for the accurate Jacobians of the AUSM family.
+ */
+template <class Kernel>
+void CheckJacobians(CBoundaryCase& bc, const Kernel& kernel, bool zeroJump, passivedouble tol) {
+  const auto opt = InviscidOptions(true);
+  const auto nPoint = bc.geometry->GetnPoint();
+
+  passivedouble maxAbs = 0, maxDiff = 0, maxFd = 0, maxAnalytic = 0;
+  unsigned maxRow = 0, maxCol = 0;
+  for (auto iVertex = 0ul; iVertex < bc.nVertex; ++iVertex) {
+    const auto iPoint = bc.ghostPoint[iVertex];
+    /*--- With a jump, the ghost is the (changed) state of another point. ---*/
+    bc.SetGhost(iVertex, zeroJump ? iPoint : (iPoint + 7 * (iVertex + 1)) % nPoint, zeroJump ? 0.0 : 0.05);
+    const auto sides = bc.Sides();
+
+    su2double flux[N_VAR] = {}, jac[N_VAR * N_VAR] = {};
+    kernel.ComputeFlux(iVertex, sides, opt, flux, jac);
+
+    su2double solution[N_VAR], perturbed[N_VAR];
+    for (auto iVar = 0u; iVar < N_VAR; ++iVar) solution[iVar] = bc.nodes->GetSolution(iPoint, iVar);
+    su2double momentum = 0;
+    for (auto iDim = 0u; iDim < N_DIM; ++iDim) momentum += fabs(solution[iDim + 1]);
+
+    for (auto jVar = 0u; jVar < N_VAR; ++jVar) {
+      const bool isMomentum = (jVar > 0 && jVar <= N_DIM);
+      const su2double step = 1e-6 * fmax(fabs(solution[jVar]), isMomentum ? momentum + 1e-3 * solution[0] : 0.0);
+      su2double fluxP[N_VAR] = {}, fluxM[N_VAR] = {}, dummy[N_VAR * N_VAR] = {};
+      for (const int sign : {1, -1}) {
+        for (auto iVar = 0u; iVar < N_VAR; ++iVar) perturbed[iVar] = solution[iVar];
+        perturbed[jVar] += sign * step;
+        bc.SetSolution(iPoint, perturbed);
+        kernel.ComputeFlux(iVertex, sides, opt, sign > 0 ? fluxP : fluxM, dummy);
+      }
+      bc.SetSolution(iPoint, solution);
+
+      for (auto iVar = 0u; iVar < N_VAR; ++iVar) {
+        const auto fd = SU2_TYPE::GetValue((fluxP[iVar] - fluxM[iVar]) / (2 * step));
+        const auto analytic = SU2_TYPE::GetValue(jac[iVar * N_VAR + jVar]);
+        REQUIRE(std::isfinite(analytic));
+        /*--- Relative to the scale of the column (the variables have different units). ---*/
+        maxAbs = std::max(maxAbs, std::abs(fd) * SU2_TYPE::GetValue(step));
+        const auto diff = std::abs(fd - analytic) * SU2_TYPE::GetValue(step);
+        if (diff > maxDiff) {
+          maxDiff = diff;
+          maxRow = iVar;
+          maxCol = jVar;
+          maxFd = fd;
+          maxAnalytic = analytic;
+        }
+      }
+    }
+  }
+  REQUIRE(maxAbs > 0);
+  INFO("max difference " << maxDiff << " of max value " << maxAbs << " (scaled by the steps), at row " << maxRow
+                         << " column " << maxCol << ": finite differences " << maxFd << ", kernel " << maxAnalytic);
+  CHECK(maxDiff <= tol * maxAbs);
+}
+
+/*!
+ * \brief Exact projected flux of a primitive state.
+ */
+void ExactFlux(const su2double* v, const su2double* normal, su2double* flux) {
+  const su2double rho = v[N_DIM + 2], p = v[N_DIM + 1], h = v[N_DIM + 3];
+  su2double mdot = 0;
+  for (auto iDim = 0u; iDim < N_DIM; ++iDim) mdot += rho * v[iDim + 1] * normal[iDim];
+  flux[0] = mdot;
+  for (auto iDim = 0u; iDim < N_DIM; ++iDim) flux[iDim + 1] = mdot * v[iDim + 1] + p * normal[iDim];
+  flux[N_DIM + 1] = mdot * h;
+}
+
+/*!
+ * \brief For small jumps, the explicit (wave amplitudes) and implicit (P |Lambda| P^-1 dU) forms of the dissipation of
+ * the real gas Roe scheme agree to second order, so their difference relative to the dissipation is first order.
+ */
+passivedouble RealGasRoeFormsDifference(passivedouble delta) {
+  const std::string options = "CONV_NUM_METHOD_FLOW= ROE\nENTROPY_FIX_COEFF= 0.0\n";
+  CBoundaryCase implicitCase(options + "TIME_DISCRE_FLOW= EULER_IMPLICIT", true);
+  CBoundaryCase explicitCase(options + "TIME_DISCRE_FLOW= EULER_EXPLICIT", true);
+
+  int iMesh = MESH_0;
+  const CVariable* turbVars = nullptr;
+  using Kernel = CFlowBoundaryKernel<CRealGasRoeScheme<CNoViscousFlux<N_DIM, su2double> > >;
+  CFluidModel* const* modelsI = &implicitCase.fluidModel;
+  CFluidModel* const* modelsE = &explicitCase.fluidModel;
+  const Kernel implicitKernel(*implicitCase.config, iMesh, turbVars, modelsI);
+  const Kernel explicitKernel(*explicitCase.config, iMesh, turbVars, modelsE);
+  const auto opt = InviscidOptions(false);
+
+  passivedouble maxDissipation = 0, maxDiff = 0;
+  for (auto iVertex = 0ul; iVertex < implicitCase.nVertex; ++iVertex) {
+    implicitCase.SetGhost(iVertex, implicitCase.ghostPoint[iVertex], delta);
+    explicitCase.SetGhost(iVertex, explicitCase.ghostPoint[iVertex], delta);
+
+    su2double fluxI[N_VAR] = {}, fluxE[N_VAR] = {}, jac[N_VAR * N_VAR] = {};
+    implicitKernel.ComputeFlux(iVertex, implicitCase.Sides(), opt, fluxI, jac);
+    explicitKernel.ComputeFlux(iVertex, explicitCase.Sides(), opt, fluxE, jac);
+
+    su2double fluxInt[N_VAR], fluxGhost[N_VAR];
+    ExactFlux(implicitCase.nodes->GetPrimitive(implicitCase.ghostPoint[iVertex]), implicitCase.ghostNormal[iVertex],
+              fluxInt);
+    ExactFlux(implicitCase.ghost[iVertex], implicitCase.ghostNormal[iVertex], fluxGhost);
+
+    for (auto iVar = 0u; iVar < N_VAR; ++iVar) {
+      const auto central = SU2_TYPE::GetValue(0.5 * (fluxInt[iVar] + fluxGhost[iVar]));
+      maxDissipation = std::max(maxDissipation, std::abs(SU2_TYPE::GetValue(fluxI[iVar]) - central));
+      maxDiff = std::max(maxDiff, std::abs(SU2_TYPE::GetValue(fluxI[iVar] - fluxE[iVar])));
+    }
+  }
+  REQUIRE(maxDissipation > 0);
+  return maxDiff / maxDissipation;
+}
+
 }  // namespace
 
 TEST_CASE("Boundary flow kernels are consistent", "[NumericsSIMD]") {
@@ -291,4 +531,66 @@ TEST_CASE("Scalar and SIMD versions of the flow kernels give the same fluxes", "
   SECTION("JST_KE") { CompareKernels<CJSTkeScheme>("CONV_NUM_METHOD_FLOW= JST_KE\n"); }
   SECTION("JST_MAT") { CompareKernels<CJSTmatScheme>("CONV_NUM_METHOD_FLOW= JST_MAT\n"); }
   SECTION("Lax-Friedrich") { CompareKernels<CLaxScheme>("CONV_NUM_METHOD_FLOW= LAX-FRIEDRICH\n"); }
+}
+
+TEST_CASE("Jacobians of the boundary flow kernels match finite differences", "[NumericsSIMD]") {
+  int iMesh = MESH_0;
+  const CVariable* turbVars = nullptr;
+  using Inviscid = CNoViscousFlux<N_DIM, su2double>;
+  const std::string accurate = "\nUSE_ACCURATE_FLUX_JACOBIANS= YES";
+
+  SECTION("Roe, zero jump") {
+    CBoundaryCase bc("CONV_NUM_METHOD_FLOW= ROE", false);
+    const CFlowBoundaryKernel<CRoeScheme<Inviscid> > kernel(*bc.config, iMesh, turbVars);
+    CheckJacobians(bc, kernel, true, 1e-6);
+  }
+  SECTION("HLLC, zero jump") {
+    CBoundaryCase bc("CONV_NUM_METHOD_FLOW= HLLC", false);
+    const CFlowBoundaryKernel<CHLLCScheme<Inviscid> > kernel(*bc.config, iMesh, turbVars);
+    CheckJacobians(bc, kernel, true, 1e-6);
+  }
+  SECTION("AUSM+up, analytical") {
+    CBoundaryCase bc("CONV_NUM_METHOD_FLOW= AUSMPLUSUP" + accurate, false);
+    const CFlowBoundaryKernel<CAUSMPlusUpScheme<Inviscid> > kernel(*bc.config, iMesh, turbVars);
+    CheckJacobians(bc, kernel, false, 1e-6);
+  }
+  /*--- The accurate Jacobians of the other schemes are themselves finite differences. ---*/
+  /*--- (AUSM only has the approximate Jacobians.) ---*/
+  SECTION("SLAU, accurate") {
+    CBoundaryCase bc("CONV_NUM_METHOD_FLOW= SLAU" + accurate, false);
+    const CFlowBoundaryKernel<CSLAUScheme<Inviscid> > kernel(*bc.config, iMesh, turbVars);
+    CheckJacobians(bc, kernel, false, 1e-4);
+  }
+  SECTION("AUSM+up2, accurate") {
+    CBoundaryCase bc("CONV_NUM_METHOD_FLOW= AUSMPLUSUP2" + accurate, false);
+    const CFlowBoundaryKernel<CAUSMPlusUp2Scheme<Inviscid> > kernel(*bc.config, iMesh, turbVars);
+    CheckJacobians(bc, kernel, false, 1e-4);
+  }
+  SECTION("SLAU2, accurate") {
+    CBoundaryCase bc("CONV_NUM_METHOD_FLOW= SLAU2" + accurate, false);
+    const CFlowBoundaryKernel<CSLAUScheme<Inviscid> > kernel(*bc.config, iMesh, turbVars);
+    CheckJacobians(bc, kernel, false, 1e-4);
+  }
+  SECTION("Real gas Roe, zero jump") {
+    CBoundaryCase bc("CONV_NUM_METHOD_FLOW= ROE\nTIME_DISCRE_FLOW= EULER_IMPLICIT", true);
+    CFluidModel* const* models = &bc.fluidModel;
+    const CFlowBoundaryKernel<CRealGasRoeScheme<Inviscid> > kernel(*bc.config, iMesh, turbVars, models);
+    CheckJacobians(bc, kernel, true, 1e-6);
+  }
+  SECTION("Real gas HLLC, zero jump") {
+    CBoundaryCase bc("CONV_NUM_METHOD_FLOW= HLLC\nTIME_DISCRE_FLOW= EULER_IMPLICIT", true);
+    CFluidModel* const* models = &bc.fluidModel;
+    const CFlowBoundaryKernel<CRealGasHLLCScheme<Inviscid> > kernel(*bc.config, iMesh, turbVars, models);
+    CheckJacobians(bc, kernel, true, 1e-6);
+  }
+}
+
+TEST_CASE("Explicit and implicit forms of the real gas Roe scheme are consistent", "[NumericsSIMD]") {
+  /*--- The relative difference is first order in the jump (it was of order 1 with the 3D wave amplitudes that were
+   * not weighted by the normal). ---*/
+  const auto diff1 = RealGasRoeFormsDifference(1e-3);
+  const auto diff2 = RealGasRoeFormsDifference(1e-4);
+  INFO("relative differences " << diff1 << " and " << diff2);
+  CHECK(diff1 < 0.05);
+  CHECK(diff2 < 0.25 * diff1);
 }

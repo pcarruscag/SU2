@@ -352,7 +352,7 @@ class CEulerSolver : public CFVMFlowSolverBase<CEulerVariable, EnumRegime::COMPR
    * \brief Write the geometry of the ghost of a vertex (interior point, outward normal, reflected coordinates),
    *        and its secondary variables (real gas), from the ghost primitives, for the boundary kernel.
    */
-  void SetGhostState(const CGeometry* geometry, const CConfig* config, unsigned short marker, unsigned long iVertex);
+  void SetGhostState(const CGeometry* geometry, unsigned short marker, unsigned long iVertex);
 
   /*!
    * \brief Replace the non-physical ghost states of a marker (non-finite, or non-positive temperature, pressure,
@@ -401,8 +401,9 @@ class CEulerSolver : public CFVMFlowSolverBase<CEulerVariable, EnumRegime::COMPR
 
   /*!
    * \brief Whether the boundary fluxes are computed by a flux kernel (see CFVMFlowSolverBase::BoundaryKernelFlux).
+   * \note Always, the kernel is created with the edge numerics (BoundaryKernelFlux errors if it is used before).
    */
-  inline bool HasBoundaryKernel() const override { return boundaryNumerics != nullptr; }
+  inline bool HasBoundaryKernel() const override { return true; }
 
   /*!
    * \brief Flux of a boundary vertex computed by the flux kernel (see CFVMFlowSolverBase::BoundaryKernelFlux).
