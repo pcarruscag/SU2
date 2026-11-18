@@ -29,6 +29,7 @@
 #include "../../include/variables/CIncNSVariable.hpp"
 #include "../../../Common/include/toolboxes/printing_toolbox.hpp"
 #include "../../include/solvers/CFVMFlowSolverBase.inl"
+#include "../../include/numerics_simd/flow/sides.hpp"
 
 /*--- Explicit instantiation of the parent class of CIncEulerSolver,
  *    to spread the compilation over two cpp files. ---*/
@@ -313,6 +314,15 @@ CNumerics::ResidualType<> CIncNSSolver::Viscous_Residual(unsigned long iEdge, CG
   }
 
   return ViscousResidualImpl(iEdge, geometry, solverContainer, numerics, config);
+}
+
+CIncFluxData CIncNSSolver::GetIncFluxData(const CSolver* const* solvers) const {
+  auto data = CIncEulerSolver::GetIncFluxData(solvers);
+  if (enthalpyDiffusion.rows() > 0) {
+    data.enthalpyDiffusion = &enthalpyDiffusion;
+    data.gradEnthalpyDiffusion = &gradEnthalpyDiffusion;
+  }
+  return data;
 }
 
 void CIncNSSolver::ComputeEnthalpyDiffusion(unsigned long iEdge, CGeometry* geometry, CSolver** solverContainer,

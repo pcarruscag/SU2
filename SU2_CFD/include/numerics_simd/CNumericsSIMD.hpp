@@ -41,6 +41,8 @@ class CConfig;
 class CGeometry;
 class CVariable;
 class CFluidModel;
+/*--- Defined in flow/sides.hpp. ---*/
+struct CIncFluxData;
 
 /*!
  * \class CNumericsSIMD
@@ -81,6 +83,16 @@ class CNumericsSIMD {
    */
   static CNumericsSIMD* CreateNumerics(const CConfig& config, int nDim, int iMesh, const CVariable* turbVars = nullptr,
                                        CFluidModel* const* fluidModels = nullptr);
+
+  /*!
+   * \brief Factory method of the incompressible flow kernels (defined in CNumericsSIMDInc.cpp).
+   * \param[in] config - Problem definitions.
+   * \param[in] nDim - 2D or 3D.
+   * \param[in] iMesh - Grid index.
+   * \param[in] data - Data of other solvers used by the kernels.
+   * \return nullptr if the scheme has no kernel.
+   */
+  static CNumericsSIMD* CreateIncNumerics(const CConfig& config, int nDim, int iMesh, const CIncFluxData& data);
 };
 
 /*--- Defined in flow/sides.hpp. ---*/

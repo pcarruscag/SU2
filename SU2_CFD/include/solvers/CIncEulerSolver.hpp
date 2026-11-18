@@ -30,6 +30,8 @@
 #include "CFVMFlowSolverBase.hpp"
 #include "../variables/CIncEulerVariable.hpp"
 
+struct CIncFluxData;
+
 /*!
  * \class CIncEulerSolver
  * \brief Main class for defining the incompressible Euler flow solver.
@@ -221,18 +223,15 @@ class CIncEulerSolver : public CFVMFlowSolverBase<CIncEulerVariable, EnumRegime:
   void UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh) final;
 
   /*!
-   * \brief Recompute the extrapolated quantities, after MUSCL reconstruction,
-   *        in a more thermodynamically consistent way.
-   * \note This method is static to improve the chances of it being used in a
-   *       thread-safe manner.
-   * \param[in,out] fluidModel - The fluid model.
-   * \param[in] nDim - Number of physical dimensions.
-   * \param[in] scalar - scalar variable.
-   * \param[in,out] primitive - Primitive variables.
-   * \return Whether the evaluation of the fluid state failed.
+   * \brief Data of other solvers used by the flux kernels.
+   * \param[in] solvers - Solvers of the mesh level.
    */
-  static bool ComputeConsistentExtrapolation(CFluidModel* fluidModel, unsigned short nDim, const su2double* scalar,
-                                             su2double* primitive);
+  virtual CIncFluxData GetIncFluxData(const CSolver* const* solvers) const;
+
+  /*!
+   * \brief Instantiate the flux kernel of the edges.
+   */
+  void InstantiateEdgeNumerics(const CSolver* const* solvers, const CConfig* config) final;
 
   /*!
    * \brief Source term integration.

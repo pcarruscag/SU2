@@ -37,6 +37,18 @@
  * the SIMD type of the interface, or a scalar, in which case the edges of a group are computed one by one.
  * \note The scalar version is for schemes that are not (yet) vectorized, which can then share the edge loop.
  */
+/*!
+ * \brief Type of the flow variables of a kernel, CEulerVariable unless the kernel defines FlowVariable.
+ */
+template <class Kernel, class = void>
+struct CKernelFlowVariable {
+  using type = CEulerVariable;
+};
+template <class Kernel>
+struct CKernelFlowVariable<Kernel, std::void_t<typename Kernel::FlowVariable>> {
+  using type = typename Kernel::FlowVariable;
+};
+
 template <class Kernel>
 class CNumericsSIMDKernel final : public CNumericsSIMD, private Kernel {
  public:
@@ -49,7 +61,8 @@ class CNumericsSIMDKernel final : public CNumericsSIMD, private Kernel {
   void ComputeFlux(Int iEdge, const CConfig& config, const CGeometry& geometry, const CVariable& solution,
                    UpdateType updateType, Double updateMask, CSysVector<su2double>& vector, SparseMatrixType& matrix,
                    su2activevector* edgeMassFluxes) const override {
-    const CFlowInteriorSides<CEulerVariable> sides{static_cast<const CEulerVariable&>(solution), geometry};
+    using FlowVariable = typename CKernelFlowVariable<Kernel>::type;
+    const CFlowInteriorSides<FlowVariable> sides{static_cast<const FlowVariable&>(solution), geometry};
     const auto opt = Kernel::InteriorOptions(config);
 
     /*--- Both rows of an edge are updated, and the mass flux stored for bounded-scalar transport. ---*/

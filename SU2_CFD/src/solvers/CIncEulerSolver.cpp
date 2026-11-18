@@ -41,6 +41,9 @@
 #include "../../include/numerics/flow/convection/pressure_based.hpp"
 #include "../../include/numerics/flow/flow_diffusion.hpp"
 #include "../../include/numerics/flow/flow_sources.hpp"
+#include "../../include/numerics/flow/incompressible_flow.hpp"
+#include "../../include/numerics_simd/CNumericsSIMD.hpp"
+#include "../../include/numerics_simd/flow/sides.hpp"
 
 CIncEulerSolver::CIncEulerSolver(CGeometry* geometry, CConfig* config, unsigned short iMesh, const bool navierStokes)
     : CFVMFlowSolverBase<CIncEulerVariable, EnumRegime::INCOMPRESSIBLE>(*geometry, *config),
@@ -1657,9 +1660,33 @@ void CIncEulerSolver::CenteredResidual(CGeometry* geometry, CSolver** solverCont
   }
 }
 
+CIncFluxData CIncEulerSolver::GetIncFluxData(const CSolver* const* solvers) const {
+  CIncFluxData data;
+  if (solvers[TURB_SOL]) data.turbVars = solvers[TURB_SOL]->GetNodes();
+  if (solvers[SPECIES_SOL]) data.speciesVars = solvers[SPECIES_SOL]->GetNodes();
+  data.fluidModels = fluidModel.data();
+  return data;
+}
+
+void CIncEulerSolver::InstantiateEdgeNumerics(const CSolver* const* solvers, const CConfig* config) {
+  SU2_ZONE_SCOPED
+
+  BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
+    edgeNumerics = CNumericsSIMD::CreateIncNumerics(*config, nDim, mgLevel, GetIncFluxData(solvers));
+    if (!edgeNumerics) SU2_MPI::Error("The numerical scheme has no flux kernel.", CURRENT_FUNCTION);
+  }
+  END_SU2_OMP_SAFE_GLOBAL_ACCESS
+}
+
 void CIncEulerSolver::UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
                                      unsigned short iMesh) {
   SU2_ZONE_SCOPED
+
+  /*--- The upwind scheme of the artificial compressibility method (FDS) is implemented by a flux kernel. ---*/
+  if (!pressureBased) {
+    EdgeFluxResidual(geometry, solverContainer, config);
+    return;
+  }
 
   CNumerics* numerics = numericsContainer.Get(CONV_TERM);
 
@@ -1754,8 +1781,8 @@ void CIncEulerSolver::UpwindResidual(CGeometry* geometry, CSolver** solverContai
         if (multicomponent) {
           const su2double* scalarI = solverContainer[SPECIES_SOL]->GetNodes()->GetSolution(iPoint);
           const su2double* scalarJ = solverContainer[SPECIES_SOL]->GetNodes()->GetSolution(jPoint);
-          const bool failedI = ComputeConsistentExtrapolation(GetFluidModel(), nDim, scalarI, primitiveI);
-          const bool failedJ = ComputeConsistentExtrapolation(GetFluidModel(), nDim, scalarJ, primitiveJ);
+          const bool failedI = IncompressibleFlow::ConsistentExtrapolation(GetFluidModel(), nDim, scalarI, primitiveI);
+          const bool failedJ = IncompressibleFlow::ConsistentExtrapolation(GetFluidModel(), nDim, scalarJ, primitiveJ);
           temperatureFailed = failedI || failedJ;
         }
 
@@ -1826,20 +1853,6 @@ void CIncEulerSolver::UpwindResidual(CGeometry* geometry, CSolver** solverContai
   }  // end color loop
 
   FinalizeResidualComputation(geometry, pausePreacc, counterLocal, config);
-}
-
-bool CIncEulerSolver::ComputeConsistentExtrapolation(CFluidModel* valFluidModel, unsigned short nDim,
-                                                     const su2double* scalar, su2double* primitive) {
-  SU2_ZONE_SCOPED
-  const CIncEulerVariable::CIndices<unsigned short> valPrimIdx(nDim, 0);
-  const su2double enthalpy = primitive[valPrimIdx.Enthalpy()];
-  valFluidModel->SetTemperatureGuess(primitive[valPrimIdx.Temperature()]);
-  valFluidModel->SetTDStateH(enthalpy, scalar);
-
-  primitive[valPrimIdx.Temperature()] = valFluidModel->GetTemperature();
-  primitive[valPrimIdx.Density()] = valFluidModel->GetDensity();
-
-  return valFluidModel->GetTemperatureIterationFailed();
 }
 
 void CIncEulerSolver::SourceResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config,

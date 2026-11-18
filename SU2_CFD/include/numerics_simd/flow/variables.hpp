@@ -65,6 +65,41 @@ struct CCompressiblePrimitives {
 };
 
 /*!
+ * \brief Primitive variables of incompressible flow (layout of CIncEulerVariable), the first
+ * N_DIM + 2 are those of the solution (pressure, velocity, and the energy variable, enthalpy).
+ */
+template <size_t nDim_, size_t nVar_, class Double_>
+struct CIncompressiblePrimitives {
+  using Double = Double_;
+  static constexpr size_t N_DIM = nDim_;
+  static constexpr size_t N_VAR = nVar_;
+  Vector<Double, N_VAR> all;
+  FORCEINLINE Double& Pressure() { return all(0); }
+  FORCEINLINE Double& Velocity(size_t iDim) { return all(iDim + 1); }
+  FORCEINLINE Double& Temperature() { return all(N_DIM + 1); }
+  FORCEINLINE Double& Density() { return all(N_DIM + 2); }
+  FORCEINLINE Double& Enthalpy() { return all(N_DIM + 3); }
+  FORCEINLINE const Double& Pressure() const { return all(0); }
+  FORCEINLINE const Double& Velocity(size_t iDim) const { return all(iDim + 1); }
+  FORCEINLINE const Double* Velocity() const { return &Velocity(0); }
+  FORCEINLINE const Double& Temperature() const { return all(N_DIM + 1); }
+  FORCEINLINE const Double& Density() const { return all(N_DIM + 2); }
+  FORCEINLINE const Double& Enthalpy() const { return all(N_DIM + 3); }
+
+  /*--- Un-reconstructed variables. ---*/
+  FORCEINLINE Double& Beta2() { return all(N_DIM + 4); }
+  FORCEINLINE Double& LaminarVisc() { return all(N_DIM + 5); }
+  FORCEINLINE Double& EddyVisc() { return all(N_DIM + 6); }
+  FORCEINLINE Double& ThermalCond() { return all(N_DIM + 7); }
+  FORCEINLINE Double& Cp() { return all(N_DIM + 8); }
+  FORCEINLINE const Double& Beta2() const { return all(N_DIM + 4); }
+  FORCEINLINE const Double& LaminarVisc() const { return all(N_DIM + 5); }
+  FORCEINLINE const Double& EddyVisc() const { return all(N_DIM + 6); }
+  FORCEINLINE const Double& ThermalCond() const { return all(N_DIM + 7); }
+  FORCEINLINE const Double& Cp() const { return all(N_DIM + 8); }
+};
+
+/*!
  * \brief Type to store compressible conservative (i.e. solution) variables.
  */
 template <size_t nDim_, class Double_>

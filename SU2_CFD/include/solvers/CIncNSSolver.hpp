@@ -82,6 +82,11 @@ class CIncNSSolver final : public CIncEulerSolver {
                                              CNumerics* numerics, CConfig* config) override;
 
   /*!
+   * \brief Data of other solvers used by the flux kernels, and the enthalpy diffusion of multicomponent fluids.
+   */
+  CIncFluxData GetIncFluxData(const CSolver* const* solvers) const override;
+
+  /*!
    * \brief Computes the wall shear stress (Tau_Wall) on the surface using a wall function.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.

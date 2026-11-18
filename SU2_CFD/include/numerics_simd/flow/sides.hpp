@@ -29,6 +29,7 @@
 
 #include <type_traits>
 #include "../../variables/CNSVariable.hpp"
+#include "../../variables/CIncNSVariable.hpp"
 #include "../../../../Common/include/geometry/CGeometry.hpp"
 
 /*!
@@ -46,6 +47,17 @@ struct CFlowFluxOptions {
   bool convective = true;      /*!< \brief Whether the convective flux contributes (upwind schemes). */
   bool viscous = true;         /*!< \brief Whether the viscous decorator contributes. */
   bool correctGradient = true; /*!< \brief Whether the viscous decorator corrects the average gradient (finest grid). */
+};
+
+/*!
+ * \brief Data of other solvers used by the incompressible flow kernels (null if not used).
+ */
+struct CIncFluxData {
+  const CVariable* turbVars = nullptr;                    /*!< \brief Turbulence (UQ, Stochastic Backscatter Model). */
+  const CVariable* speciesVars = nullptr;                 /*!< \brief Species (multicomponent fluids). */
+  CFluidModel* const* fluidModels = nullptr;              /*!< \brief One per thread (multicomponent fluids). */
+  const su2activematrix* enthalpyDiffusion = nullptr;     /*!< \brief Per point and species (multicomponent). */
+  const su2activematrix* gradEnthalpyDiffusion = nullptr; /*!< \brief Its derivative w.r.t. the energy variable. */
 };
 
 /*--- The data of the two points of a face (edge or boundary vertex) is accessed through a "Sides" type:
@@ -149,6 +161,9 @@ struct CFlowGhostNodes {
  */
 FORCEINLINE const CNSVariable& NSNodes(const CEulerVariable& nodes) { return static_cast<const CNSVariable&>(nodes); }
 FORCEINLINE const CFlowGhostNodes& NSNodes(const CFlowGhostNodes& nodes) { return nodes; }
+FORCEINLINE const CIncNSVariable& NSNodes(const CIncEulerVariable& nodes) {
+  return static_cast<const CIncNSVariable&>(nodes);
+}
 
 /*!
  * \brief The sides of the vertices of a marker, i is the interior point and j its ghost.

@@ -30,7 +30,12 @@
 #include "../../../SU2_CFD/include/numerics_simd/flow/convection/centered.hpp"
 #include "../../../SU2_CFD/include/numerics_simd/flow/convection/real_gas.hpp"
 #include "../../../SU2_CFD/include/numerics_simd/flow/diffusion/viscous_fluxes.hpp"
+#include "../../../SU2_CFD/include/numerics_simd/flow/convection/incompressible.hpp"
+#include "../../../SU2_CFD/include/numerics_simd/flow/diffusion/inc_viscous_flux.hpp"
 #include "../../../SU2_CFD/include/numerics_simd/CNumericsSIMDKernel.hpp"
+#include "../../../SU2_CFD/include/numerics/flow/convection/fds.hpp"
+#include "../../../SU2_CFD/include/numerics/flow/flow_diffusion.hpp"
+#include "../../../SU2_CFD/include/limiters/CLimiterDetails.hpp"
 
 #include "catch.hpp"
 #include "../../UnitQuadTestCase.hpp"
@@ -476,6 +481,156 @@ passivedouble RealGasRoeFormsDifference(passivedouble delta) {
   return maxDiff / maxDissipation;
 }
 
+/*!
+ * \brief Incompressible (artificial compressibility) flow on the unit box, with the energy equation and a variable
+ * density, and a smooth non-uniform flow whose gradients and limiters are computed by the solver.
+ */
+struct CIncCase {
+  UnitQuadTestCase testCase;
+
+  explicit CIncCase(const std::string& options, const std::string& thermo =
+                                                    "INC_ENERGY_EQUATION= YES\nINC_DENSITY_MODEL= VARIABLE\n"
+                                                    "FLUID_MODEL= INC_IDEAL_GAS") {
+    auto& s = testCase.configOptions;
+    auto erase = [&](const std::string& line) { s.erase(s.find(line), line.size()); };
+    erase("KIND_VERIFICATION_SOLUTION=MMS_NS_UNIT_QUAD\n");
+    erase("INIT_OPTION=TD_CONDITIONS\n");
+    erase("MACH_NUMBER=0.5\n");
+    s.replace(s.find("SOLVER= NAVIER_STOKES"), 21, "SOLVER= INC_NAVIER_STOKES");
+    testCase.AddOption(
+        "INC_VELOCITY_INIT= (1.0, 0.3, 0.2)\nINC_TEMPERATURE_INIT= 300.0\nMU_CONSTANT= 0.01\n"
+        "CONV_NUM_METHOD_FLOW= FDS\nTIME_DISCRE_FLOW= EULER_IMPLICIT");
+    testCase.AddOption(thermo);
+    testCase.AddOption(options);
+    testCase.InitConfig();
+    testCase.InitGeometry();
+    testCase.InitSolver();
+
+    auto& config = *testCase.config;
+    auto& geometry = *testCase.geometry;
+    auto* solver = testCase.solver[FLOW_SOL];
+    auto* nodes = solver->GetNodes();
+    const auto nDim = geometry.GetnDim();
+
+    for (auto iPoint = 0ul; iPoint < geometry.GetnPoint(); ++iPoint) {
+      const auto* x = geometry.nodes->GetCoord(iPoint);
+      nodes->SetSolution(iPoint, 0, nodes->GetSolution(iPoint, 0) + 0.2 * sin(3 * x[0] + 2 * x[1]) * cos(2 * x[2] + 1));
+      for (auto iDim = 0u; iDim < nDim; ++iDim) {
+        const su2double factor = 1 + 0.2 * sin(2 * x[(iDim + 1) % 3] + x[iDim] + iDim);
+        nodes->SetSolution(iPoint, iDim + 1, factor * nodes->GetSolution(iPoint, iDim + 1));
+      }
+      const su2double factor = 1 + 0.05 * cos(2 * x[0] - x[1]) * sin(3 * x[2] + 0.5);
+      nodes->SetSolution(iPoint, nDim + 1, factor * nodes->GetSolution(iPoint, nDim + 1));
+    }
+    nodes->SetOldSolution();
+    cout.rdbuf(nullptr);
+    solver->Preprocessing(&geometry, testCase.solver, &config, MESH_0, 0, RUNTIME_FLOW_SYS, false);
+    cout.rdbuf(testCase.origBuf);
+  }
+};
+
+/*!
+ * \brief Compares the incompressible FDS kernel, edge by edge, with the legacy numerics (CUpwFDSIncFlow and
+ * CAvgGradIncFlow) fed as by the solver loop, including its MUSCL reconstruction.
+ */
+template <class Kernel>
+void CompareIncLegacy(CIncCase& c, passivedouble tol) {
+  auto& config = *c.testCase.config;
+  auto& geometry = *c.testCase.geometry;
+  auto& nodes = *static_cast<CIncEulerVariable*>(c.testCase.solver[FLOW_SOL]->GetNodes());
+  const auto& ns = static_cast<const CIncNSVariable&>(nodes);
+  constexpr unsigned short nDim = 3, nVar = nDim + 2;
+  REQUIRE(geometry.GetnDim() == nDim);
+
+  int iMesh = MESH_0;
+  const CIncFluxData data;
+  const Kernel kernel(config, iMesh, data);
+  const auto opt = kernel.InteriorOptions(config);
+  const CFlowInteriorSides<CIncEulerVariable> sides{nodes, geometry};
+  constexpr unsigned short nPrimVar = nDim + 10;
+
+  CUpwFDSIncFlow conv(nDim, nVar, &config);
+  CAvgGradIncFlow visc(nDim, nVar, true, &config);
+
+  const bool muscl = config.GetMUSCLFlow();
+  const bool limiter = config.GetKindSlopeLimitFlow() != LIMITER::NONE;
+  const su2double kappa = config.GetMUSCLKappaFlow();
+  const auto nPrimVarGrad = nDim + 4;
+
+  passivedouble maxFlux = 0, maxJac = 0, maxDiffFlux = 0, maxDiffJac = 0;
+
+  for (auto iEdge = 0ul; iEdge < geometry.GetnEdge(); ++iEdge) {
+    const auto iPoint = geometry.edges->GetNode(iEdge, 0);
+    const auto jPoint = geometry.edges->GetNode(iEdge, 1);
+
+    /*--- Kernel. ---*/
+    su2double flux[nVar], jacI[nVar][nVar], jacJ[nVar][nVar];
+    kernel.ComputeFlux(opt, iEdge, sides,
+                       [&](unsigned long, unsigned long, const auto& f, const auto& jI, const auto& jJ) {
+                         for (auto iVar = 0u; iVar < nVar; ++iVar) {
+                           flux[iVar] = f(iVar);
+                           for (auto jVar = 0u; jVar < nVar; ++jVar) {
+                             jacI[iVar][jVar] = jI(iVar, jVar);
+                             jacJ[iVar][jVar] = jJ(iVar, jVar);
+                           }
+                         }
+                       });
+
+    /*--- Legacy, reconstruction as in the solver loop. ---*/
+    const su2double* vI = nodes.GetPrimitive(iPoint);
+    const su2double* vJ = nodes.GetPrimitive(jPoint);
+    su2double primI[nPrimVar] = {0.0}, primJ[nPrimVar] = {0.0};
+    for (auto iVar = 0u; iVar < nPrimVar; ++iVar) {
+      primI[iVar] = vI[iVar];
+      primJ[iVar] = vJ[iVar];
+    }
+    if (muscl) {
+      su2double vectorIj[nDim];
+      GeometryToolbox::Distance(nDim, geometry.nodes->GetCoord(jPoint), geometry.nodes->GetCoord(iPoint), vectorIj);
+      for (auto iVar = 0u; iVar < nPrimVarGrad; ++iVar) {
+        const su2double vIj = vJ[iVar] - vI[iVar];
+        const su2double projI = LimiterHelpers<>::UmusclProjection(
+            GeometryToolbox::DotProduct(nDim, nodes.GetGradientReconstruction(iPoint)[iVar], vectorIj), vIj, kappa);
+        const su2double projJ = LimiterHelpers<>::UmusclProjection(
+            GeometryToolbox::DotProduct(nDim, nodes.GetGradientReconstruction(jPoint)[iVar], vectorIj), vIj, kappa);
+        const su2double limI = limiter ? nodes.GetLimiterPrimitive(iPoint, iVar) : 1.0;
+        const su2double limJ = limiter ? nodes.GetLimiterPrimitive(jPoint, iVar) : 1.0;
+        primI[iVar] = vI[iVar] + 0.5 * limI * projI;
+        primJ[iVar] = vJ[iVar] - 0.5 * limJ * projJ;
+      }
+    }
+    conv.SetNormal(geometry.edges->GetNormal(iEdge));
+    conv.SetPrimitive(primI, primJ);
+    const auto convRes = conv.ComputeResidual(&config);
+
+    visc.SetCoord(geometry.nodes->GetCoord(iPoint), geometry.nodes->GetCoord(jPoint));
+    visc.SetNormal(geometry.edges->GetNormal(iEdge));
+    visc.SetPrimitive(vI, vJ);
+    visc.SetPrimVarGradient(nodes.GetGradientPrimitive(iPoint), nodes.GetGradientPrimitive(jPoint));
+    visc.SetTauWall(ns.GetTauWall(iPoint), ns.GetTauWall(jPoint));
+    const auto viscRes = visc.ComputeResidual(&config);
+
+    for (auto iVar = 0u; iVar < nVar; ++iVar) {
+      const passivedouble ref = SU2_TYPE::GetValue(convRes.residual[iVar] - viscRes.residual[iVar]);
+      maxFlux = std::max(maxFlux, std::abs(ref));
+      maxDiffFlux = std::max(maxDiffFlux, std::abs(SU2_TYPE::GetValue(flux[iVar]) - ref));
+      for (auto jVar = 0u; jVar < nVar; ++jVar) {
+        const passivedouble refI = SU2_TYPE::GetValue(convRes.jacobianI[iVar][jVar] - viscRes.jacobianI[iVar][jVar]);
+        const passivedouble refJ = SU2_TYPE::GetValue(convRes.jacobianJ[iVar][jVar] - viscRes.jacobianJ[iVar][jVar]);
+        maxJac = std::max(maxJac, std::max(std::abs(refI), std::abs(refJ)));
+        maxDiffJac = std::max(maxDiffJac, std::abs(SU2_TYPE::GetValue(jacI[iVar][jVar]) - refI));
+        maxDiffJac = std::max(maxDiffJac, std::abs(SU2_TYPE::GetValue(jacJ[iVar][jVar]) - refJ));
+      }
+    }
+  }
+  INFO("max flux " << maxFlux << " max difference " << maxDiffFlux);
+  INFO("max Jacobian " << maxJac << " max difference " << maxDiffJac);
+  REQUIRE(maxFlux > 0);
+  REQUIRE(maxJac > 0);
+  CHECK(maxDiffFlux <= tol * maxFlux);
+  CHECK(maxDiffJac <= tol * maxJac);
+}
+
 }  // namespace
 
 TEST_CASE("Boundary flow kernels are consistent", "[NumericsSIMD]") {
@@ -593,4 +748,53 @@ TEST_CASE("Explicit and implicit forms of the real gas Roe scheme are consistent
   INFO("relative differences " << diff1 << " and " << diff2);
   CHECK(diff1 < 0.05);
   CHECK(diff2 < 0.25 * diff1);
+}
+
+TEST_CASE("Incompressible FDS kernel matches the legacy numerics", "[NumericsSIMD]") {
+  using Viscous = CIncompressibleViscousFlux<3, su2double>;
+  SECTION("First order") {
+    CIncCase c("MUSCL_FLOW= NO");
+    CompareIncLegacy<CIncFDSScheme<Viscous> >(c, 1e-12);
+  }
+  SECTION("MUSCL, no limiter") {
+    CIncCase c("MUSCL_FLOW= YES\nSLOPE_LIMITER_FLOW= NONE\nMUSCL_KAPPA_FLOW= 0.3");
+    CompareIncLegacy<CIncFDSScheme<Viscous> >(c, 1e-12);
+  }
+  SECTION("MUSCL, Venkatakrishnan limiter") {
+    CIncCase c("MUSCL_FLOW= YES\nSLOPE_LIMITER_FLOW= VENKATAKRISHNAN\nVENKAT_LIMITER_COEFF= 0.05");
+    CompareIncLegacy<CIncFDSScheme<Viscous> >(c, 1e-12);
+  }
+  SECTION("Constant density, no energy equation") {
+    CIncCase c("MUSCL_FLOW= YES",
+               "INC_ENERGY_EQUATION= NO\nINC_DENSITY_MODEL= CONSTANT\nFLUID_MODEL= CONSTANT_DENSITY");
+    CompareIncLegacy<CIncFDSScheme<Viscous> >(c, 1e-12);
+  }
+}
+
+TEST_CASE("Scalar and SIMD versions of the incompressible flow kernels give the same fluxes", "[NumericsSIMD]") {
+  CIncCase c("MUSCL_FLOW= YES\nSLOPE_LIMITER_FLOW= VENKATAKRISHNAN");
+  auto& config = *c.testCase.config;
+  auto& geometry = *c.testCase.geometry;
+  auto* solver = c.testCase.solver[FLOW_SOL];
+
+  int iMesh = MESH_0;
+  const CIncFluxData data;
+  const CNumericsSIMDKernel<CIncFDSScheme<CIncompressibleViscousFlux<3, Double> > > simd(config, iMesh, data);
+  const CNumericsSIMDKernel<CIncFDSScheme<CIncompressibleViscousFlux<3, su2double> > > scalar(config, iMesh, data);
+
+  const auto& nodes = *solver->GetNodes();
+  const auto valuesSIMD = Assemble(simd, config, geometry, nodes, solver->linSysRes, solver->jacobian);
+  const auto valuesScalar = Assemble(scalar, config, geometry, nodes, solver->linSysRes, solver->jacobian);
+  REQUIRE(valuesSIMD.size() == valuesScalar.size());
+
+  passivedouble maxAbs = 0;
+  for (auto x : valuesSIMD) {
+    REQUIRE(std::isfinite(x));
+    maxAbs = std::max(maxAbs, std::abs(x));
+  }
+  REQUIRE(maxAbs > 0);
+  const passivedouble tol = 1e-13 * maxAbs;
+  size_t nDiff = 0;
+  for (size_t i = 0; i < valuesSIMD.size(); ++i) nDiff += std::abs(valuesSIMD[i] - valuesScalar[i]) > tol;
+  CHECK(nDiff == 0);
 }

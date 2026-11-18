@@ -147,6 +147,13 @@ class CTurbSAVariable final : public CTurbVariable {
   inline su2double GetLESMode(unsigned long iPoint) const override { return lesMode(iPoint); }
 
   /*!
+   * \brief Containers of the DES length scale, LES mode and Langevin source terms (for the flux kernels).
+   */
+  inline const VectorType& GetDESLengthScale() const { return desLengthScale; }
+  inline const VectorType& GetLESMode() const { return lesMode; }
+  inline const MatrixType& GetLangevinSourceTerms() const { return stochSource; }
+
+  /*!
    * \brief Set the vortex tilting measure for computation of the EDDES length scale
    * \param[in] iPoint - Point index.
    */

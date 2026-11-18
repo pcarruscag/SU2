@@ -564,8 +564,8 @@ class CNumerics {
    * \param[out] stochReynStress - Stochastic tensor (to be added to the Reynolds stress tensor).
    */
   template <class Vec, class Mat>
-  inline void ComputeStochReynStress(su2double density, su2double tke, const Vec& rndVec, su2double cmag,
-                                     Mat& stochReynStress) {
+  inline static void ComputeStochReynStress(su2double density, su2double tke, const Vec& rndVec, su2double cmag,
+                                            Mat& stochReynStress) {
     /* --- Calculate stochastic tensor --- */
 
     su2double stochLim = 3.0;
@@ -586,7 +586,7 @@ class CNumerics {
    * \param[in] config - Definition of the particular problem.
    * \param[out] intensityCoeff - Relaxation factor for backscatter intensity.
    */
-  inline su2double ComputeStochRelaxFactor(const CConfig* config) {
+  inline static su2double ComputeStochRelaxFactor(const CConfig* config) {
     su2double sbsCmag = config->GetSBSParam().sbsCmag;
     su2double intensityCoeff = sbsCmag;
     su2double sbsRelaxFactor = config->GetSBSParam().stochSourceRelax;
