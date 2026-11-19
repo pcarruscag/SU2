@@ -31,13 +31,6 @@
 #include "flow/sides.hpp"
 
 /*!
- * \class CNumericsSIMDKernel
- * \ingroup ConvDiscr
- * \brief Implements the interface with a flux kernel, whose type of values (Kernel::Double) is either
- * the SIMD type of the interface, or a scalar, in which case the edges of a group are computed one by one.
- * \note The scalar version is for schemes that are not (yet) vectorized, which can then share the edge loop.
- */
-/*!
  * \brief Type of the flow variables of a kernel, CEulerVariable unless the kernel defines FlowVariable.
  */
 template <class Kernel, class = void>
@@ -49,6 +42,25 @@ struct CKernelFlowVariable<Kernel, std::void_t<typename Kernel::FlowVariable>> {
   using type = typename Kernel::FlowVariable;
 };
 
+/*!
+ * \brief Interface of the boundary fluxes of each type of flow variables.
+ */
+template <class FlowVariable>
+struct CBoundaryNumericsOf {
+  using type = CFlowBoundaryNumerics;
+};
+template <>
+struct CBoundaryNumericsOf<CIncEulerVariable> {
+  using type = CIncFlowBoundaryNumerics;
+};
+
+/*!
+ * \class CNumericsSIMDKernel
+ * \ingroup ConvDiscr
+ * \brief Implements the interface with a flux kernel, whose type of values (Kernel::Double) is either
+ * the SIMD type of the interface, or a scalar, in which case the edges of a group are computed one by one.
+ * \note The scalar version is for schemes that are not (yet) vectorized, which can then share the edge loop.
+ */
 template <class Kernel>
 class CNumericsSIMDKernel final : public CNumericsSIMD, private Kernel {
  public:
@@ -93,8 +105,10 @@ class CNumericsSIMDKernel final : public CNumericsSIMD, private Kernel {
  * the contribution to the interior point (residual and diagonal Jacobian block) is assembled.
  */
 template <class Kernel>
-class CFlowBoundaryKernel final : public CFlowBoundaryNumerics, private Kernel {
+class CFlowBoundaryKernel final : public CBoundaryNumericsOf<typename CKernelFlowVariable<Kernel>::type>::type,
+                                  private Kernel {
   static_assert(std::is_same_v<typename Kernel::Double, su2double>, "Boundary kernels are scalar.");
+  using Sides = CFlowBoundarySidesT<typename CKernelFlowVariable<Kernel>::type>;
 
  public:
   /*!
@@ -103,7 +117,7 @@ class CFlowBoundaryKernel final : public CFlowBoundaryNumerics, private Kernel {
   template <class... Ts>
   CFlowBoundaryKernel(Ts&... args) : Kernel(args...) {}
 
-  void ComputeResidual(unsigned long iVertex, const CFlowBoundarySides& sides, const CFlowFluxOptions& opt,
+  void ComputeResidual(unsigned long iVertex, const Sides& sides, const CFlowFluxOptions& opt,
                        CSysVector<su2double>& vector, SparseMatrixType& matrix) const override {
     Kernel::ComputeFlux(opt, iVertex, sides,
                         [&](unsigned long iPoint, unsigned long, const auto& flux, const auto& jacI, const auto&) {
@@ -116,8 +130,8 @@ class CFlowBoundaryKernel final : public CFlowBoundaryNumerics, private Kernel {
                         });
   }
 
-  void ComputeFlux(unsigned long iVertex, const CFlowBoundarySides& sides, const CFlowFluxOptions& opt,
-                   su2double* fluxOut, su2double* jacobianOut) const override {
+  void ComputeFlux(unsigned long iVertex, const Sides& sides, const CFlowFluxOptions& opt, su2double* fluxOut,
+                   su2double* jacobianOut) const override {
     Kernel::ComputeFlux(opt, iVertex, sides,
                         [&](unsigned long, unsigned long, const auto& flux, const auto& jacI, const auto&) {
                           const auto nVar = flux.size();

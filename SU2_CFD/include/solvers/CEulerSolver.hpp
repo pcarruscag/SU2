@@ -58,18 +58,11 @@ class CEulerSolver : public CFVMFlowSolverBase<CEulerVariable, EnumRegime::COMPR
   vector<su2double> exhaustTemperature;            /*!< \brief Fan face mach number for each boundary. */
   vector<vector<unsigned long> > donorGlobalIndex; /*!< \brief Value of the donor global index. */
   vector<su2activematrix> donorPrimVar;            /*!< \brief Value of the donor variables at each boundary. */
-  su2vector<uint8_t> ghostSkip; /*!< \brief Whether a vertex of the marker being imposed has no flux, written by the
-                                   fill pass of the boundary (see BoundaryFluxResidual), sized to the largest marker. */
-  su2vector<unsigned long> ghostPoint; /*!< \brief Interior point of each vertex of the marker being imposed. */
-  su2activematrix ghostNormal;         /*!< \brief Outward normals of the vertices of the marker being imposed. */
-  su2activematrix ghostCoord;          /*!< \brief Interior coordinates reflected about the marker being imposed. */
-  su2activematrix ghostSecondary;      /*!< \brief Secondary variables of the ghost states (real gas only). */
-  CFlowBoundaryNumerics* boundaryNumerics = nullptr; /*!< \brief Kernel of the boundary fluxes (null if none). */
-  vector<vector<su2double> > actDiskDeltaP;          /*!< \brief Value of the Delta P. */
-  vector<vector<su2double> > actDiskDeltaPR;         /*!< \brief Value of the DeltaP_r. */
-  vector<vector<su2double> > actDiskThrustR;         /*!< \brief Value of the Thrust_r. */
-  vector<vector<su2double> > actDiskTorqueR;         /*!< \brief Value of the Torque_r. */
-  vector<vector<su2double> > actDiskDeltaT;          /*!< \brief Value of the Delta T. */
+  vector<vector<su2double> > actDiskDeltaP;        /*!< \brief Value of the Delta P. */
+  vector<vector<su2double> > actDiskDeltaPR;       /*!< \brief Value of the DeltaP_r. */
+  vector<vector<su2double> > actDiskThrustR;       /*!< \brief Value of the Thrust_r. */
+  vector<vector<su2double> > actDiskTorqueR;       /*!< \brief Value of the Torque_r. */
+  vector<vector<su2double> > actDiskDeltaT;        /*!< \brief Value of the Delta T. */
 
   su2activevector actDiskR;             /*!< \brief Value of the actuator disk Radius. */
   su2activematrix actDiskC,             /*!< \brief Value of the actuator disk Center. */
@@ -334,41 +327,10 @@ class CEulerSolver : public CFVMFlowSolverBase<CEulerVariable, EnumRegime::COMPR
   void InstantiateNumerics(const CGeometry* geometry, CConfig* config, unsigned short iMesh) override;
 
   /*!
-   * \brief Flux of a weakly imposed boundary, between each point of the marker and the ghost state that the fill pass
-   *        of the boundary wrote into the characteristic primitives of its vertex (GetCharacPrimVar). The ghost point
-   *        has no row, so only the contribution to the interior point is assembled.
-   * \note The fill pass writes ghostSkip for every vertex of the marker, true where there is no flux (e.g. halos).
-   * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] config - Definition of the particular problem.
-   * \param[in] marker - Index of the boundary marker.
-   * \param[in] viscousTerm - Whether to add the viscous flux, from the gradients of the interior point on both
-   *            sides and the coordinates of its normal neighbor reflected about the boundary.
-   */
-  void BoundaryFluxResidual(CGeometry* geometry, CSolver** solverContainer, const CConfig* config,
-                            unsigned short marker, bool viscousTerm);
-
-  /*!
-   * \brief Write the geometry of the ghost of a vertex (interior point, outward normal, reflected coordinates),
-   *        and its secondary variables (real gas), from the ghost primitives, for the boundary kernel.
-   */
-  void SetGhostState(const CGeometry* geometry, unsigned short marker, unsigned long iVertex);
-
-  /*!
    * \brief Replace the non-physical ghost states of a marker (non-finite, or non-positive temperature, pressure,
    *        density, or internal energy) by the interior states.
    */
   void KeepPhysicalGhostStates(const CGeometry* geometry, unsigned short marker);
-
-  /*!
-   * \brief Options of the boundary fluxes: first order, no low dissipation, and no gradient correction.
-   */
-  CFlowFluxOptions BoundaryFluxOptions(const CConfig* config, bool viscous, bool convective = true) const;
-
-  /*!
-   * \brief The ghost points of a marker, for the boundary kernel.
-   */
-  CFlowBoundarySides BoundarySides(const CGeometry* geometry, unsigned short marker) const;
 
   /*!
    * \brief Set the solver nondimensionalization.
@@ -401,15 +363,9 @@ class CEulerSolver : public CFVMFlowSolverBase<CEulerVariable, EnumRegime::COMPR
 
   /*!
    * \brief Whether the boundary fluxes are computed by a flux kernel (see CFVMFlowSolverBase::BoundaryKernelFlux).
-   * \note Always, the kernel is created with the edge numerics (BoundaryKernelFlux errors if it is used before).
+   * \note Always, the kernel is created with the edge numerics.
    */
   inline bool HasBoundaryKernel() const override { return true; }
-
-  /*!
-   * \brief Flux of a boundary vertex computed by the flux kernel (see CFVMFlowSolverBase::BoundaryKernelFlux).
-   */
-  bool BoundaryKernelFlux(CGeometry* geometry, const CConfig* config, unsigned short marker, unsigned long iVertex,
-                          bool convective, bool viscous, su2double* flux, su2double* jacobian) override;
 
   /*!
    * \brief Compute the pressure at the infinity.

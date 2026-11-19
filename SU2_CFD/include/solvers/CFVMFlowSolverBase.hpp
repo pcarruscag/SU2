@@ -32,6 +32,11 @@
 #include "CSolver.hpp"
 
 class CNumericsSIMD;
+template <class Sides>
+class CFlowBoundaryNumericsBase;
+template <class VariableType>
+struct CFlowBoundarySidesT;
+struct CFlowFluxOptions;
 
 template <class VariableType, EnumRegime FlowRegime>
 class CFVMFlowSolverBase : public CSolver {
@@ -228,6 +233,18 @@ class CFVMFlowSolverBase : public CSolver {
 
   CNumericsSIMD* edgeNumerics = nullptr; /*!< \brief Object for edge flux computation. */
 
+  /*! \brief Kernel of the boundary fluxes (null if none, see HasBoundaryKernel). */
+  CFlowBoundaryNumericsBase<CFlowBoundarySidesT<VariableType> >* boundaryNumerics = nullptr;
+
+  /*--- Ghost points of the weakly imposed boundaries, shared by the markers, which are imposed one at a time
+   * (see BoundaryFluxResidual), sized to the largest marker. ---*/
+  su2vector<uint8_t> ghostSkip; /*!< \brief Whether a vertex of the marker being imposed has no flux, written by the
+                                   fill pass of the boundary. */
+  su2vector<unsigned long> ghostPoint; /*!< \brief Interior point of each vertex of the marker being imposed. */
+  su2activematrix ghostNormal;         /*!< \brief Outward normals of the vertices of the marker being imposed. */
+  su2activematrix ghostCoord;          /*!< \brief Interior coordinates reflected about the marker being imposed. */
+  su2activematrix ghostSecondary;      /*!< \brief Secondary variables of the ghost states (real gas only). */
+
   CNumericsContainer<CNumerics> numericsContainer; /*!< \brief Numerics objects of the solver. */
 
   /*!
@@ -288,6 +305,37 @@ class CFVMFlowSolverBase : public CSolver {
    * \brief Method to compute convective and viscous residual contribution using vectorized numerics.
    */
   void EdgeFluxResidual(const CGeometry* geometry, const CSolver* const* solvers, CConfig* config);
+
+  /*!
+   * \brief Flux of a weakly imposed boundary, between each point of the marker and the ghost state that the fill pass
+   *        of the boundary wrote into the characteristic primitives of its vertex (GetCharacPrimVar). The ghost point
+   *        has no row, so only the contribution to the interior point is assembled.
+   * \note The fill pass writes ghostSkip for every vertex of the marker, true where there is no flux (e.g. halos).
+   * \param[in] geometry - Geometrical definition of the problem.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] config - Definition of the particular problem.
+   * \param[in] marker - Index of the boundary marker.
+   * \param[in] viscousTerm - Whether to add the viscous flux, from the gradients of the interior point on both
+   *            sides and the coordinates of its normal neighbor reflected about the boundary.
+   */
+  void BoundaryFluxResidual(CGeometry* geometry, CSolver** solverContainer, const CConfig* config,
+                            unsigned short marker, bool viscousTerm);
+
+  /*!
+   * \brief Write the geometry of the ghost of a vertex (interior point, outward normal, reflected coordinates),
+   *        and its secondary variables (real gas), from the ghost primitives, for the boundary kernel.
+   */
+  void SetGhostState(const CGeometry* geometry, unsigned short marker, unsigned long iVertex);
+
+  /*!
+   * \brief Options of the boundary fluxes: first order, no low dissipation, and no gradient correction.
+   */
+  CFlowFluxOptions BoundaryFluxOptions(const CConfig* config, bool viscous, bool convective = true) const;
+
+  /*!
+   * \brief The ghost points of a marker, for the boundary kernel.
+   */
+  CFlowBoundarySidesT<VariableType> BoundarySides(const CGeometry* geometry, unsigned short marker) const;
 
   /*!
    * \brief Sum the edge fluxes for each cell to populate the residual vector, only used on coarse grids.
@@ -1137,12 +1185,10 @@ class CFVMFlowSolverBase : public CSolver {
    * \param[out] flux - nVar values.
    * \param[out] jacobian - nVar x nVar values, row-major, Jacobian w.r.t. the interior point (if implicit).
    * \return False if the solver has no kernel (nothing is computed).
+   * \note The kernel is created with the edge numerics, this errors if it is used before.
    */
-  inline virtual bool BoundaryKernelFlux(CGeometry* geometry, const CConfig* config, unsigned short marker,
-                                         unsigned long iVertex, bool convective, bool viscous, su2double* flux,
-                                         su2double* jacobian) {
-    return false;
-  }
+  bool BoundaryKernelFlux(CGeometry* geometry, const CConfig* config, unsigned short marker, unsigned long iVertex,
+                          bool convective, bool viscous, su2double* flux, su2double* jacobian);
 
   /*!
    * \author T. Kattmann

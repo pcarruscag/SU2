@@ -1658,8 +1658,12 @@ void CIncEulerSolver::InstantiateEdgeNumerics(const CSolver* const* solvers, con
   SU2_ZONE_SCOPED
 
   BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
-    edgeNumerics = CNumericsSIMD::CreateIncNumerics(*config, nDim, mgLevel, GetIncFluxData(solvers));
+    const auto data = GetIncFluxData(solvers);
+    edgeNumerics = CNumericsSIMD::CreateIncNumerics(*config, nDim, mgLevel, data);
     if (!edgeNumerics) SU2_MPI::Error("The numerical scheme has no flux kernel.", CURRENT_FUNCTION);
+    delete boundaryNumerics;
+    boundaryNumerics = CIncFlowBoundaryNumerics::CreateNumerics(*config, nDim, mgLevel, data);
+    if (!boundaryNumerics) SU2_MPI::Error("The boundary fluxes have no flux kernel.", CURRENT_FUNCTION);
   }
   END_SU2_OMP_SAFE_GLOBAL_ACCESS
 }
@@ -2599,10 +2603,9 @@ void CIncEulerSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer,
   SU2_ZONE_SCOPED
 
   CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
-  CNumerics* viscNumerics = numericsContainer.Get(VISC_BOUND_TERM);
 
   unsigned short iDim;
-  unsigned long iVertex, iPoint, pointNormal;
+  unsigned long iVertex, iPoint;
 
   const bool implicit = config->GetKindTimeIntScheme() == EULER_IMPLICIT;
   const bool viscous = config->GetViscous();
@@ -2619,21 +2622,17 @@ void CIncEulerSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer,
 
     /*--- Check if the node belongs to the domain (i.e, not a halo node) ---*/
 
-    if (!geometry->nodes->GetDomain(iPoint)) continue;
+    ghostSkip[iVertex] = !geometry->nodes->GetDomain(iPoint);
+    if (ghostSkip[iVertex]) continue;
 
     /*--- Allocate the value at the infinity ---*/
 
     auto vInfty = GetCharacPrimVar(marker, iVertex);
 
-    /*--- Index of the closest interior node ---*/
-
-    pointNormal = geometry->vertex[marker][iVertex]->GetNormalNeighbor();
-
     /*--- normal vector for this vertex (negate for outward convention) ---*/
 
     geometry->vertex[marker][iVertex]->GetNormal(normal);
     for (iDim = 0; iDim < nDim; iDim++) normal[iDim] = -normal[iDim];
-    convNumerics->SetNormal(normal);
 
     /*--- Retrieve solution at the farfield boundary node ---*/
 
@@ -2669,123 +2668,81 @@ void CIncEulerSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer,
 
     vInfty[primIdx.CpTotal()] = nodes->GetSpecificHeatCp(iPoint);
 
+    if (!pressureBased) {
+      /*--- Transport properties of the interior for the viscous flux, the flux is computed by the kernel. ---*/
+      vInfty[primIdx.LaminarViscosity()] = nodes->GetLaminarViscosity(iPoint);
+      vInfty[primIdx.EddyViscosity()] = nodes->GetEddyViscosity(iPoint);
+      vInfty[primIdx.ThermalConductivity()] = nodes->GetThermalConductivity(iPoint);
+      continue;
+    }
+
     /*--- Set various quantities in the numerics class ---*/
 
+    convNumerics->SetNormal(normal);
     convNumerics->SetPrimitive(vDomain, vInfty);
 
     if (dynamicGrid) convNumerics->SetGridVel(geometry->nodes->GetGridVel(iPoint), geometry->nodes->GetGridVel(iPoint));
 
-    if (pressureBased) {
-      /*--- Decide if the boundary should be an inlet or an outlet ---*/
+    /*--- Decide if the boundary should be an inlet or an outlet ---*/
 
-      su2double faceFlux = 0.0;
-      if (dynamicGrid)
-        for (iDim = 0; iDim < nDim; iDim++)
-          faceFlux += nodes->GetDensity(iPoint) * (vDomain[iDim + 1] - geometry->nodes->GetGridVel(iPoint)[iDim]) *
-                      normal[iDim];
-      else
-        for (iDim = 0; iDim < nDim; iDim++) faceFlux += nodes->GetDensity(iPoint) * vDomain[iDim + 1] * normal[iDim];
+    su2double faceFlux = 0.0;
+    if (dynamicGrid)
+      for (iDim = 0; iDim < nDim; iDim++)
+        faceFlux +=
+            nodes->GetDensity(iPoint) * (vDomain[iDim + 1] - geometry->nodes->GetGridVel(iPoint)[iDim]) * normal[iDim];
+    else
+      for (iDim = 0; iDim < nDim; iDim++) faceFlux += nodes->GetDensity(iPoint) * vDomain[iDim + 1] * normal[iDim];
 
-      bool inflow = false;
-      if ((faceFlux < 0.0) && (fabs(faceFlux) > EPS)) inflow = true;
+    bool inflow = false;
+    if ((faceFlux < 0.0) && (fabs(faceFlux) > EPS)) inflow = true;
 
-      if (inflow) {
-        /*--- Set this face as an inlet via a strong BC, the free-stream velocity and enthalpy are imposed. ---*/
+    if (inflow) {
+      /*--- Set this face as an inlet via a strong BC, the free-stream velocity and enthalpy are imposed. ---*/
 
-        nodes->SetVelocityOld(iPoint, vInfty + primIdx.Velocity());
-        if (config->GetEnergyEquation()) nodes->SetSolutionOld(iPoint, nDim + 1, vInfty[primIdx.Enthalpy()]);
+      nodes->SetVelocityOld(iPoint, vInfty + primIdx.Velocity());
+      if (config->GetEnergyEquation()) nodes->SetSolutionOld(iPoint, nDim + 1, vInfty[primIdx.Enthalpy()]);
 
-        linSysRes.SetBlockZero(iPoint);
+      linSysRes.SetBlockZero(iPoint);
 
-        /*--- Mark as a strong BC which is important for deciding if a velocity correction should be applied ---*/
+      /*--- Mark as a strong BC which is important for deciding if a velocity correction should be applied ---*/
 
-        nodes->SetStrongBC(iPoint);
+      nodes->SetStrongBC(iPoint);
 
-        if (implicit) {
-          for (iDim = 0; iDim < nDim; iDim++) jacobian.DeleteValsRowi(iPoint, iDim + 1);
-          if (config->GetEnergyEquation()) jacobian.DeleteValsRowi(iPoint, nDim + 1);
-        }
-
-      } else {
-        /*--- Set the edge mass flux ---*/
-
-        convNumerics->SetMassFlux(faceFlux);
-
-        /*--- Compute the residual using an upwind scheme ---*/
-
-        convNumerics->SetPrimitive(vDomain, vDomain);
-
-        auto valResidual = convNumerics->ComputeResidual(config);
-
-        linSysRes.AddBlock(iPoint, valResidual);
-        nodes->SetSolution(iPoint, 0, GetPressureInf());
-        nodes->SetPressure(iPoint);
-
-        if (implicit) jacobian.AddBlock2Diag(iPoint, valResidual.jacobianI);
+      if (implicit) {
+        for (iDim = 0; iDim < nDim; iDim++) jacobian.DeleteValsRowi(iPoint, iDim + 1);
+        if (config->GetEnergyEquation()) jacobian.DeleteValsRowi(iPoint, nDim + 1);
       }
+
     } else {
-      /*--- Compute the convective residual using an upwind scheme ---*/
+      /*--- Set the edge mass flux ---*/
+
+      convNumerics->SetMassFlux(faceFlux);
+
+      /*--- Compute the residual using an upwind scheme ---*/
+
+      convNumerics->SetPrimitive(vDomain, vDomain);
 
       auto valResidual = convNumerics->ComputeResidual(config);
 
-      /*--- Update valResidual value ---*/
-
       linSysRes.AddBlock(iPoint, valResidual);
-
-      /*--- Convective Jacobian contribution for implicit integration ---*/
+      nodes->SetSolution(iPoint, 0, GetPressureInf());
+      nodes->SetPressure(iPoint);
 
       if (implicit) jacobian.AddBlock2Diag(iPoint, valResidual.jacobianI);
     }
-
-    /*--- Viscous residual contribution ---*/
-
-    if (!viscous || energyMulticomponent || pressureBased) continue;
-
-    /*--- Set transport properties at infinity. ---*/
-
-    vInfty[primIdx.LaminarViscosity()] = nodes->GetLaminarViscosity(iPoint);
-    vInfty[primIdx.EddyViscosity()] = nodes->GetEddyViscosity(iPoint);
-    vInfty[primIdx.ThermalConductivity()] = nodes->GetThermalConductivity(iPoint);
-
-    /*--- Set the normal vector and the coordinates ---*/
-
-    viscNumerics->SetNormal(normal);
-    su2double coordReflected[MAXNDIM];
-    GeometryToolbox::PointPointReflect(nDim, geometry->nodes->GetCoord(pointNormal), geometry->nodes->GetCoord(iPoint),
-                                       coordReflected);
-    viscNumerics->SetCoord(geometry->nodes->GetCoord(iPoint), coordReflected);
-
-    /*--- Primitive variables, and gradient ---*/
-
-    viscNumerics->SetPrimitive(vDomain, vInfty);
-    viscNumerics->SetPrimVarGradient(nodes->GetGradientPrimitive(iPoint), nodes->GetGradientPrimitive(iPoint));
-
-    /*--- Turbulent kinetic energy ---*/
-
-    if (config->GetKindTurbModel() == TurbModel::SST)
-      viscNumerics->SetTurbKineticEnergy(solverContainer[TURB_SOL]->GetNodes()->GetSolution(iPoint, 0),
-                                         solverContainer[TURB_SOL]->GetNodes()->GetSolution(iPoint, 0));
-
-    /*--- Compute and update viscous residual ---*/
-
-    auto residualV = viscNumerics->ComputeResidual(config);
-    linSysRes.SubtractBlock(iPoint, residualV);
-
-    /*--- Viscous Jacobian contribution for implicit integration ---*/
-
-    if (implicit) jacobian.SubtractBlock2Diag(iPoint, residualV.jacobianI);
   }
   END_SU2_OMP_FOR
+
+  /*--- Weak boundary condition of the artificial compressibility method, the viscous flux is not imposed for
+   * multicomponent fluids with energy (nor by the pressure-based method). ---*/
+
+  if (!pressureBased) BoundaryFluxResidual(geometry, solverContainer, config, marker, viscous && !energyMulticomponent);
 }
 
 void CIncEulerSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
-  CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
-  CNumerics* viscNumerics = numericsContainer.Get(VISC_BOUND_TERM);
-
   unsigned short iDim;
   unsigned long iVertex, iPoint;
-  unsigned long pointNormal;
   su2double *flowDir, flowDirMag, velMag, area, pTotal, pDomain, vn;
   su2double *vInlet, *vDomain;
   su2double unitFlowDir[MAXNDIM] = {0.0}, dV[MAXNDIM] = {0.0};
@@ -2810,21 +2767,17 @@ void CIncEulerSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CC
 
     /*--- Check if the node belongs to the domain (i.e., not a halo node) ---*/
 
-    if (!geometry->nodes->GetDomain(iPoint)) continue;
+    ghostSkip[iVertex] = !geometry->nodes->GetDomain(iPoint);
+    if (ghostSkip[iVertex]) continue;
 
     /*--- Allocate the value at the inlet ---*/
 
     vInlet = GetCharacPrimVar(marker, iVertex);
 
-    /*--- Index of the closest interior node ---*/
-
-    pointNormal = geometry->vertex[marker][iVertex]->GetNormalNeighbor();
-
     /*--- normal vector for this vertex (negate for outward convention) ---*/
 
     geometry->vertex[marker][iVertex]->GetNormal(normal);
     for (iDim = 0; iDim < nDim; iDim++) normal[iDim] = -normal[iDim];
-    convNumerics->SetNormal(normal);
 
     area = GeometryToolbox::Norm(nDim, normal);
 
@@ -3009,66 +2962,19 @@ void CIncEulerSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CC
 
       vInlet[primIdx.CpTotal()] = nodes->GetSpecificHeatCp(iPoint);
 
-      /*--- Set various quantities in the solver class ---*/
-
-      convNumerics->SetPrimitive(vDomain, vInlet);
-
-      if (dynamicGrid)
-        convNumerics->SetGridVel(geometry->nodes->GetGridVel(iPoint), geometry->nodes->GetGridVel(iPoint));
-
-      /*--- Compute the residual using an upwind scheme ---*/
-
-      auto valResidual = convNumerics->ComputeResidual(config);
-
-      /*--- Update valResidual value ---*/
-
-      linSysRes.AddBlock(iPoint, valResidual);
-
-      /*--- Jacobian contribution for implicit integration ---*/
-
-      if (implicit) jacobian.AddBlock2Diag(iPoint, valResidual.jacobianI);
-
-      /*--- Viscous contribution, commented out because serious convergence problems ---*/
-
-      if (!viscous || energyMulticomponent) continue;
-
-      /*--- Set transport properties at the inlet ---*/
+      /*--- Transport properties of the interior for the viscous flux, the flux is computed by the kernel. ---*/
 
       vInlet[primIdx.LaminarViscosity()] = nodes->GetLaminarViscosity(iPoint);
       vInlet[primIdx.EddyViscosity()] = nodes->GetEddyViscosity(iPoint);
       vInlet[primIdx.ThermalConductivity()] = nodes->GetThermalConductivity(iPoint);
-
-      /*--- Set the normal vector and the coordinates ---*/
-
-      viscNumerics->SetNormal(normal);
-      su2double coordReflected[MAXNDIM];
-      GeometryToolbox::PointPointReflect(nDim, geometry->nodes->GetCoord(pointNormal),
-                                         geometry->nodes->GetCoord(iPoint), coordReflected);
-      viscNumerics->SetCoord(geometry->nodes->GetCoord(iPoint), coordReflected);
-
-      /*--- Primitive variables, and gradient ---*/
-
-      viscNumerics->SetPrimitive(vDomain, vInlet);
-      viscNumerics->SetPrimVarGradient(nodes->GetGradientPrimitive(iPoint), nodes->GetGradientPrimitive(iPoint));
-
-      /*--- Turbulent kinetic energy ---*/
-
-      if (config->GetKindTurbModel() == TurbModel::SST)
-        viscNumerics->SetTurbKineticEnergy(solverContainer[TURB_SOL]->GetNodes()->GetSolution(iPoint, 0),
-                                           solverContainer[TURB_SOL]->GetNodes()->GetSolution(iPoint, 0));
-
-      /*--- Compute and update valResidual ---*/
-
-      auto residualV = viscNumerics->ComputeResidual(config);
-
-      linSysRes.SubtractBlock(iPoint, residualV);
-
-      /*--- Jacobian contribution for implicit integration ---*/
-
-      if (implicit) jacobian.SubtractBlock2Diag(iPoint, residualV.jacobianI);
     }
   }
   END_SU2_OMP_FOR
+
+  /*--- Weak boundary condition of the artificial compressibility method, the viscous flux is not imposed for
+   * multicomponent fluids with energy. ---*/
+
+  if (!pressureBased) BoundaryFluxResidual(geometry, solverContainer, config, marker, viscous && !energyMulticomponent);
 }
 
 void CIncEulerSolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) {
@@ -3099,7 +3005,8 @@ void CIncEulerSolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, C
 
     /*--- Check if the node belongs to the domain (i.e., not a halo node) ---*/
 
-    if (!geometry->nodes->GetDomain(iPoint)) continue;
+    ghostSkip[iVertex] = !geometry->nodes->GetDomain(iPoint);
+    if (ghostSkip[iVertex]) continue;
 
     /*--- Allocate the value at the outlet ---*/
 
@@ -3113,7 +3020,6 @@ void CIncEulerSolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, C
 
     geometry->vertex[marker][iVertex]->GetNormal(normal);
     for (iDim = 0; iDim < nDim; iDim++) normal[iDim] = -normal[iDim];
-    convNumerics->SetNormal(normal);
 
     /*--- Current solution at this boundary node ---*/
 
@@ -3216,26 +3122,32 @@ void CIncEulerSolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, C
     /*-- Neumann condition for Enthalpy in energy equation. ---*/
     vOutlet[primIdx.Enthalpy()] = nodes->GetEnthalpy(iPoint);
 
+    if (!pressureBased) {
+      /*--- Transport properties of the interior for the viscous flux, the flux is computed by the kernel. ---*/
+      vOutlet[primIdx.LaminarViscosity()] = nodes->GetLaminarViscosity(iPoint);
+      vOutlet[primIdx.EddyViscosity()] = nodes->GetEddyViscosity(iPoint);
+      vOutlet[primIdx.ThermalConductivity()] = nodes->GetThermalConductivity(iPoint);
+      continue;
+    }
+
     /*--- Set various quantities in the solver class ---*/
 
+    convNumerics->SetNormal(normal);
     convNumerics->SetPrimitive(vDomain, vOutlet);
 
     if (dynamicGrid) convNumerics->SetGridVel(geometry->nodes->GetGridVel(iPoint), geometry->nodes->GetGridVel(iPoint));
 
     /*--- Set the edge mass flux ---*/
 
-    if (pressureBased) {
-      su2double projVelocity = 0.0;
-      if (dynamicGrid)
-        for (iDim = 0; iDim < nDim; iDim++)
-          projVelocity +=
-              (vDomain[iDim + primIdx.Velocity()] - geometry->nodes->GetGridVel(iPoint)[iDim]) * normal[iDim];
-      else
-        for (iDim = 0; iDim < nDim; iDim++) projVelocity += vDomain[iDim + primIdx.Velocity()] * normal[iDim];
-      su2double meanDensity = 0.5 * (vDomain[primIdx.Density()] + vOutlet[primIdx.Density()]);
-      su2double massFlux = meanDensity * projVelocity;
-      convNumerics->SetMassFlux(massFlux);
-    }
+    su2double projVelocity = 0.0;
+    if (dynamicGrid)
+      for (iDim = 0; iDim < nDim; iDim++)
+        projVelocity += (vDomain[iDim + primIdx.Velocity()] - geometry->nodes->GetGridVel(iPoint)[iDim]) * normal[iDim];
+    else
+      for (iDim = 0; iDim < nDim; iDim++) projVelocity += vDomain[iDim + primIdx.Velocity()] * normal[iDim];
+    su2double meanDensity = 0.5 * (vDomain[primIdx.Density()] + vOutlet[primIdx.Density()]);
+    su2double massFlux = meanDensity * projVelocity;
+    convNumerics->SetMassFlux(massFlux);
 
     /*--- Compute the residual using an upwind scheme ---*/
 
@@ -3290,6 +3202,11 @@ void CIncEulerSolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, C
     if (implicit) jacobian.SubtractBlock2Diag(iPoint, residualV.jacobianI);
   }
   END_SU2_OMP_FOR
+
+  /*--- Weak boundary condition of the artificial compressibility method (the pressure-based method uses CNumerics
+   * above), the viscous flux is not imposed for multicomponent fluids with energy. ---*/
+
+  if (!pressureBased) BoundaryFluxResidual(geometry, solverContainer, config, marker, viscous && !energyMulticomponent);
 }
 
 void CIncEulerSolver::SetResidualDualTime(CGeometry* geometry, CSolver** solverContainer, CConfig* config,

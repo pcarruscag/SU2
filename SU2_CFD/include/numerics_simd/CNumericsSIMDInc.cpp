@@ -67,10 +67,29 @@ CNumericsSIMD* CreateIncNumericsNDim(const CConfig& config, int iMesh, const CIn
   return nullptr;
 }
 
+template <int nDim>
+CIncFlowBoundaryNumerics* CreateIncBoundaryNumericsNDim(const CConfig& config, int iMesh, const CIncFluxData& data) {
+  /*--- The pressure-based solver has no kernel yet. ---*/
+  if (config.GetKindIncompSystem() == IncompSystem::PRESSURE_BASED) return nullptr;
+
+  /*--- Scalar kernels, the vertices of a marker are computed one by one. ---*/
+  if (config.GetViscous()) {
+    return new CFlowBoundaryKernel<CIncFDSScheme<CIncompressibleViscousFlux<nDim, su2double> > >(config, iMesh, data);
+  }
+  return new CFlowBoundaryKernel<CIncFDSScheme<CNoViscousFlux<nDim, su2double> > >(config, iMesh, data);
+}
+
 }  // namespace
 
 CNumericsSIMD* CNumericsSIMD::CreateIncNumerics(const CConfig& config, int nDim, int iMesh, const CIncFluxData& data) {
   if (nDim == 2) return CreateIncNumericsNDim<2>(config, iMesh, data);
   if (nDim == 3) return CreateIncNumericsNDim<3>(config, iMesh, data);
+  return nullptr;
+}
+
+CIncFlowBoundaryNumerics* CIncFlowBoundaryNumerics::CreateNumerics(const CConfig& config, int nDim, int iMesh,
+                                                                   const CIncFluxData& data) {
+  if (nDim == 2) return CreateIncBoundaryNumericsNDim<2>(config, iMesh, data);
+  if (nDim == 3) return CreateIncBoundaryNumericsNDim<3>(config, iMesh, data);
   return nullptr;
 }

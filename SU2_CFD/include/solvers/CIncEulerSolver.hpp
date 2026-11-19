@@ -229,9 +229,15 @@ class CIncEulerSolver : public CFVMFlowSolverBase<CIncEulerVariable, EnumRegime:
   virtual CIncFluxData GetIncFluxData(const CSolver* const* solvers) const;
 
   /*!
-   * \brief Instantiate the flux kernel of the edges.
+   * \brief Instantiate the flux kernels of the edges and of the boundaries.
    */
   void InstantiateEdgeNumerics(const CSolver* const* solvers, const CConfig* config) final;
+
+  /*!
+   * \brief Whether the boundary fluxes are computed by a flux kernel (see CFVMFlowSolverBase::BoundaryKernelFlux).
+   * \note The pressure-based solver uses CNumerics.
+   */
+  inline bool HasBoundaryKernel() const override { return !pressureBased; }
 
   /*!
    * \brief Source term integration.

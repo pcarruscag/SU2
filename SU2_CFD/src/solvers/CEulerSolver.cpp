@@ -179,12 +179,8 @@ CEulerSolver::CEulerSolver(CGeometry* geometry, CConfig* config, unsigned short 
 
   AllocVectorOfMatrices(nVertex, (rans ? nPrimVar + 2 : nPrimVar), donorPrimVar);
 
-  /*--- Shared by the boundaries, which are imposed one marker at a time (see BoundaryFluxResidual). ---*/
-  const auto maxMarkerVertices = nMarker > 0 ? *max_element(nVertex.begin(), nVertex.end()) : 0ul;
-  ghostSkip.resize(maxMarkerVertices);
-  ghostPoint.resize(maxMarkerVertices);
-  ghostNormal.resize(maxMarkerVertices, nDim);
-  ghostCoord.resize(maxMarkerVertices, nDim);
+  /*--- Secondary variables of the ghost points of the boundaries (see BoundaryFluxResidual). ---*/
+  const auto maxMarkerVertices = ghostPoint.size();
   const bool idealGas = (config->GetKindFluidModel() == STANDARD_AIR) || (config->GetKindFluidModel() == IDEAL_GAS);
   if (!idealGas) ghostSecondary.resize(maxMarkerVertices, nSecondaryVar);
 
@@ -374,7 +370,6 @@ CEulerSolver::CEulerSolver(CGeometry* geometry, CConfig* config, unsigned short 
 
 CEulerSolver::~CEulerSolver() {
   for (auto& model : fluidModel) delete model;
-  delete boundaryNumerics;
 }
 
 void CEulerSolver::InstantiateNumerics(const CGeometry*, CConfig* config, unsigned short iMesh) {
@@ -4866,69 +4861,6 @@ void CEulerSolver::KeepPhysicalGhostStates(const CGeometry* geometry, unsigned s
     if (physical) continue;
     const auto* vDomain = nodes->GetPrimitive(geometry->vertex[marker][iVertex]->GetNode());
     for (auto iVar = 0u; iVar < nPrimVar; iVar++) vGhost[iVar] = vDomain[iVar];
-  }
-  END_SU2_OMP_FOR
-}
-
-CFlowFluxOptions CEulerSolver::BoundaryFluxOptions(const CConfig* config, bool viscous, bool convective) const {
-  /*--- First order, no low dissipation, and no gradient correction, as the CNumerics of the boundaries. ---*/
-  CFlowFluxOptions opt;
-  opt.implicit = config->GetKindTimeIntScheme() == EULER_IMPLICIT;
-  opt.muscl = false;
-  opt.lowDissipation = false;
-  opt.convective = convective;
-  opt.viscous = viscous;
-  opt.correctGradient = false;
-  return opt;
-}
-
-CFlowBoundarySides CEulerSolver::BoundarySides(const CGeometry* geometry, unsigned short marker) const {
-  return {
-      *nodes, *geometry, {*nodes, characPrimVar[marker], ghostSecondary, ghostPoint.data()}, ghostNormal, ghostCoord};
-}
-
-void CEulerSolver::SetGhostState(const CGeometry* geometry, unsigned short marker, unsigned long iVertex) {
-  /*--- Outward normal, and the interior point reflected about the boundary. ---*/
-  const auto* vertex = geometry->vertex[marker][iVertex];
-  const auto iPoint = vertex->GetNode();
-  ghostPoint[iVertex] = iPoint;
-  for (auto iDim = 0u; iDim < nDim; iDim++) ghostNormal(iVertex, iDim) = -vertex->GetNormal(iDim);
-  GeometryToolbox::PointPointReflect(nDim, geometry->nodes->GetCoord(vertex->GetNormalNeighbor()),
-                                     geometry->nodes->GetCoord(iPoint), ghostCoord[iVertex]);
-
-  /*--- Secondary variables of the ghost state, from the fluid model (the layout of the variables). ---*/
-  if (ghostSecondary.cols() == 0) return;
-  const auto* vGhost = GetCharacPrimVar(marker, iVertex);
-  auto* fluidModel = GetFluidModel();
-  fluidModel->SetTDStatePrho(vGhost[nDim + 1], vGhost[nDim + 2]);
-  const su2double sec[] = {fluidModel->GetdPdrhoE(), fluidModel->GetdPdeRho(), fluidModel->GetdTdrhoE(),
-                           fluidModel->GetdTdeRho()};
-  for (auto iVar = 0ul; iVar < ghostSecondary.cols(); iVar++)
-    ghostSecondary(iVertex, iVar) = iVar < 4 ? sec[iVar] : 0.0;
-}
-
-bool CEulerSolver::BoundaryKernelFlux(CGeometry* geometry, const CConfig* config, unsigned short marker,
-                                      unsigned long iVertex, bool convective, bool viscous, su2double* flux,
-                                      su2double* jacobian) {
-  if (!boundaryNumerics) SU2_MPI::Error("The boundary fluxes are computed after the edge fluxes.", CURRENT_FUNCTION);
-  SetGhostState(geometry, marker, iVertex);
-  boundaryNumerics->ComputeFlux(iVertex, BoundarySides(geometry, marker),
-                                BoundaryFluxOptions(config, viscous, convective), flux, jacobian);
-  return true;
-}
-
-void CEulerSolver::BoundaryFluxResidual(CGeometry* geometry, CSolver** solverContainer, const CConfig* config,
-                                        unsigned short marker, bool viscousTerm) {
-  if (!boundaryNumerics) SU2_MPI::Error("The boundary fluxes are computed after the edge fluxes.", CURRENT_FUNCTION);
-
-  const auto opt = BoundaryFluxOptions(config, viscousTerm);
-  const auto sides = BoundarySides(geometry, marker);
-
-  SU2_OMP_FOR_STAT(OMP_MIN_SIZE)
-  for (auto iVertex = 0ul; iVertex < geometry->nVertex[marker]; iVertex++) {
-    if (ghostSkip[iVertex]) continue;
-    SetGhostState(geometry, marker, iVertex);
-    boundaryNumerics->ComputeResidual(iVertex, sides, opt, linSysRes, jacobian);
   }
   END_SU2_OMP_FOR
 }

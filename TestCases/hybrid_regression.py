@@ -493,7 +493,7 @@ def main():
     inc_turb_naca0012.cfg_dir   = "incomp_rans/naca0012"
     inc_turb_naca0012.cfg_file  = "naca0012.cfg"
     inc_turb_naca0012.test_iter = 20
-    inc_turb_naca0012.test_vals = [-4.757837, -10.972872, -0.000006, -0.028914, 3.000000, -4.044388, 2.000000, -4.491087]
+    inc_turb_naca0012.test_vals = [-4.757837, -10.972872, -0.000006, -0.028914, 3.000000, -4.043618, 2.000000, -4.484973]
     test_list.append(inc_turb_naca0012)
 
     # NACA0012, SST_SUST

@@ -130,12 +130,27 @@ class CIndirectView {
 };
 
 /*!
+ * \brief The Navier-Stokes variables of each type of flow variables.
+ */
+template <class VariableType>
+struct CNSVariableOf;
+template <>
+struct CNSVariableOf<CEulerVariable> {
+  using type = CNSVariable;
+};
+template <>
+struct CNSVariableOf<CIncEulerVariable> {
+  using type = CIncNSVariable;
+};
+
+/*!
  * \brief The ghost points of the vertices of a marker, whose primitives are imposed by the boundary
  * condition (see CFVMFlowSolverBase::characPrimVar), and whose secondary variables (real gas only) are
  * those of the ghost state, all other data mirrors the interior points.
  */
-struct CFlowGhostNodes {
-  const CEulerVariable& nodes;
+template <class VariableType>
+struct CFlowGhostNodesT {
+  const VariableType& nodes;
   const su2activematrix& primitive;
   const su2activematrix& secondary; /*!< \brief Indexed by vertex, not read for ideal gas. */
   const unsigned long* point;       /*!< \brief Interior point of each vertex. */
@@ -144,7 +159,8 @@ struct CFlowGhostNodes {
   FORCEINLINE CIndirectView<Container> Map(const Container& container) const {
     return {container, point};
   }
-  FORCEINLINE const CNSVariable& NS() const { return static_cast<const CNSVariable&>(nodes); }
+  /*--- The type is looked up on use, the flow variables of solvers without boundary kernels (NEMO) have none. ---*/
+  FORCEINLINE const auto& NS() const { return static_cast<const typename CNSVariableOf<VariableType>::type&>(nodes); }
 
   FORCEINLINE const su2activematrix& GetPrimitive() const { return primitive; }
   FORCEINLINE auto GetGradientPrimitive() const { return Map(nodes.GetGradientPrimitive()); }
@@ -155,35 +171,40 @@ struct CFlowGhostNodes {
   FORCEINLINE auto GetTauWall() const { return Map(NS().GetTauWall()); }
   FORCEINLINE uint8_t outlierMitigation(unsigned long iVertex) const { return nodes.outlierMitigation(point[iVertex]); }
 };
+using CFlowGhostNodes = CFlowGhostNodesT<CEulerVariable>;
 
 /*!
- * \brief Access to the members of CNSVariable through the variables of a side.
+ * \brief Access to the members of the Navier-Stokes variables through the variables of a side.
  */
 FORCEINLINE const CNSVariable& NSNodes(const CEulerVariable& nodes) { return static_cast<const CNSVariable&>(nodes); }
-FORCEINLINE const CFlowGhostNodes& NSNodes(const CFlowGhostNodes& nodes) { return nodes; }
 FORCEINLINE const CIncNSVariable& NSNodes(const CIncEulerVariable& nodes) {
   return static_cast<const CIncNSVariable&>(nodes);
+}
+template <class VariableType>
+FORCEINLINE const CFlowGhostNodesT<VariableType>& NSNodes(const CFlowGhostNodesT<VariableType>& nodes) {
+  return nodes;
 }
 
 /*!
  * \brief The sides of the vertices of a marker, i is the interior point and j its ghost.
  * \note The faces are the vertices, the normals point out of the domain and the coordinates of the
- * ghosts are those of the interior points reflected about the boundary (see CEulerSolver::BoundaryFluxResidual).
+ * ghosts are those of the interior points reflected about the boundary (see CFVMFlowSolverBase::SetGhostState).
  */
-struct CFlowBoundarySides {
-  using VariableI = CEulerVariable;
-  using VariableJ = CFlowGhostNodes;
+template <class VariableType>
+struct CFlowBoundarySidesT {
+  using VariableI = VariableType;
+  using VariableJ = CFlowGhostNodesT<VariableType>;
 
-  const CEulerVariable& nodes;
+  const VariableType& nodes;
   const CGeometry& geometry;
-  const CFlowGhostNodes ghost;
+  const VariableJ ghost;
   const su2activematrix& normals;
   const su2activematrix& ghostCoord;
 
   FORCEINLINE unsigned long PointI(unsigned long iVertex) const { return ghost.point[iVertex]; }
   FORCEINLINE unsigned long PointJ(unsigned long iVertex) const { return iVertex; }
-  FORCEINLINE const CEulerVariable& NodesI() const { return nodes; }
-  FORCEINLINE const CFlowGhostNodes& NodesJ() const { return ghost; }
+  FORCEINLINE const VariableType& NodesI() const { return nodes; }
+  FORCEINLINE const VariableJ& NodesJ() const { return ghost; }
   FORCEINLINE const su2activematrix& CoordI() const { return geometry.nodes->GetCoord(); }
   FORCEINLINE const su2activematrix& CoordJ() const { return ghostCoord; }
   FORCEINLINE const su2activematrix& GridVelI() const { return geometry.nodes->GetGridVel(); }
@@ -194,3 +215,5 @@ struct CFlowBoundarySides {
     return ghost.Map(container);
   }
 };
+using CFlowBoundarySides = CFlowBoundarySidesT<CEulerVariable>;
+using CIncFlowBoundarySides = CFlowBoundarySidesT<CIncEulerVariable>;

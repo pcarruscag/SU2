@@ -96,17 +96,26 @@ class CNumericsSIMD {
 };
 
 /*--- Defined in flow/sides.hpp. ---*/
-struct CFlowBoundarySides;
+class CEulerVariable;
+class CIncEulerVariable;
+template <class VariableType>
+struct CFlowBoundarySidesT;
+using CFlowBoundarySides = CFlowBoundarySidesT<CEulerVariable>;
+using CIncFlowBoundarySides = CFlowBoundarySidesT<CIncEulerVariable>;
 struct CFlowFluxOptions;
 
 /*!
- * \class CFlowBoundaryNumerics
+ * \class CFlowBoundaryNumericsBase
  * \ingroup ConvDiscr
  * \brief Interface for the flux of a boundary vertex between its interior point and its ghost point.
  * \note Implemented by CFlowBoundaryKernel (CNumericsSIMDKernel.hpp).
+ * \tparam Sides - The sides of the boundary vertices (CFlowBoundarySidesT of the flow variables).
  */
-class CFlowBoundaryNumerics {
+template <class Sides>
+class CFlowBoundaryNumericsBase {
  public:
+  using SidesType = Sides;
+
   /*!
    * \brief Compute the flux of a vertex and add it, and its Jacobian w.r.t. the interior point, to the linear system.
    * \param[in] iVertex - Vertex of the marker of the sides.
@@ -115,7 +124,7 @@ class CFlowBoundaryNumerics {
    * \param[in,out] vector - Target for the flux, at the row of the interior point.
    * \param[in,out] matrix - Target for the flux Jacobian, at the diagonal block of the interior point.
    */
-  virtual void ComputeResidual(unsigned long iVertex, const CFlowBoundarySides& sides, const CFlowFluxOptions& opt,
+  virtual void ComputeResidual(unsigned long iVertex, const Sides& sides, const CFlowFluxOptions& opt,
                                CSysVector<su2double>& vector, SparseMatrixType& matrix) const = 0;
 
   /*!
@@ -123,12 +132,20 @@ class CFlowBoundaryNumerics {
    * \param[out] flux - nVar values.
    * \param[out] jacobian - nVar x nVar values, row-major (only written if opt.implicit).
    */
-  virtual void ComputeFlux(unsigned long iVertex, const CFlowBoundarySides& sides, const CFlowFluxOptions& opt,
-                           su2double* flux, su2double* jacobian) const = 0;
+  virtual void ComputeFlux(unsigned long iVertex, const Sides& sides, const CFlowFluxOptions& opt, su2double* flux,
+                           su2double* jacobian) const = 0;
 
   /*! \brief Destructor of the class. */
-  virtual ~CFlowBoundaryNumerics(void) = default;
+  virtual ~CFlowBoundaryNumericsBase(void) = default;
+};
 
+/*!
+ * \class CFlowBoundaryNumerics
+ * \ingroup ConvDiscr
+ * \brief Boundary fluxes of compressible flow.
+ */
+class CFlowBoundaryNumerics : public CFlowBoundaryNumericsBase<CFlowBoundarySides> {
+ public:
   /*!
    * \brief Factory method, the convective scheme of the interior (without low dissipation), the Roe scheme for
    * centered schemes, and the viscous flux if the problem is viscous (the options can turn it off).
@@ -137,4 +154,19 @@ class CFlowBoundaryNumerics {
   static CFlowBoundaryNumerics* CreateNumerics(const CConfig& config, int nDim, int iMesh,
                                                const CVariable* turbVars = nullptr,
                                                CFluidModel* const* fluidModels = nullptr);
+};
+
+/*!
+ * \class CIncFlowBoundaryNumerics
+ * \ingroup ConvDiscr
+ * \brief Boundary fluxes of incompressible flow (defined in CNumericsSIMDInc.cpp).
+ */
+class CIncFlowBoundaryNumerics : public CFlowBoundaryNumericsBase<CIncFlowBoundarySides> {
+ public:
+  /*!
+   * \brief Factory method, the FDS scheme for all interior schemes (as the CNumerics of the boundaries), and the
+   * viscous flux if the problem is viscous (the options can turn it off).
+   * \return nullptr if the solver has no boundary kernel (pressure-based).
+   */
+  static CIncFlowBoundaryNumerics* CreateNumerics(const CConfig& config, int nDim, int iMesh, const CIncFluxData& data);
 };
