@@ -35,6 +35,7 @@
 #include "../../../SU2_CFD/include/numerics_simd/CNumericsSIMDKernel.hpp"
 #include "../../../SU2_CFD/include/numerics/flow/convection/fds.hpp"
 #include "../../../SU2_CFD/include/numerics/flow/convection/centered.hpp"
+#include "../../../SU2_CFD/include/numerics/flow/convection/pressure_based.hpp"
 #include "../../../SU2_CFD/include/numerics/flow/flow_diffusion.hpp"
 #include "../../../SU2_CFD/include/limiters/CLimiterDetails.hpp"
 
@@ -532,11 +533,40 @@ struct CIncCase {
 };
 
 /*!
- * \brief Compares the incompressible FDS kernel, edge by edge, with the legacy numerics (CUpwFDSIncFlow and
- * CAvgGradIncFlow) fed as by the solver loop, including its MUSCL reconstruction.
+ * \brief Mass flux of the faces of the pressure-based method, the flux of the mean velocity perturbed so that its
+ * sign changes (the upwind side changes).
+ */
+template <class Normals>
+su2activevector IncPBMassFluxes(CIncCase& c, const Normals& normals, const su2vector<unsigned long>& pointI,
+                                const su2vector<unsigned long>& pointJ, unsigned short nDim, su2double amplitude) {
+  const auto& nodes = *c.testCase.solver[FLOW_SOL]->GetNodes();
+  su2activevector massFluxes(pointI.size());
+  for (auto iFace = 0ul; iFace < pointI.size(); ++iFace) {
+    const auto iPoint = pointI[iFace], jPoint = pointJ[iFace];
+    su2double projVel = 0, area = 0;
+    for (auto iDim = 0u; iDim < nDim; ++iDim) {
+      const su2double meanVel = 0.5 * (nodes.GetPrimitive(iPoint, iDim + 1) + nodes.GetPrimitive(jPoint, iDim + 1));
+      projVel += meanVel * normals[iFace][iDim];
+      area += pow(normals[iFace][iDim], 2);
+    }
+    const su2double density = 0.5 * (nodes.GetPrimitive(iPoint, nDim + 2) + nodes.GetPrimitive(jPoint, nDim + 2));
+    massFluxes[iFace] = density * projVel * (1 + 0.5 * sin(iFace)) - amplitude * sqrt(area) * cos(3.0 * iFace);
+  }
+  return massFluxes;
+}
+
+/*!
+ * \brief Kinds of legacy convective numerics of the comparisons with the kernels.
+ */
+enum class IncLegacy { AC, PB_UPWIND, PB_CENTRAL };
+
+/*!
+ * \brief Compares an incompressible kernel, edge by edge, with the legacy numerics (CUpwFDSIncFlow, CCentJSTIncFlow,
+ * CCentLaxIncFlow, CPBConvectionUpwind or CPBConvectionCentral, and CAvgGradIncFlow) fed as by the solver loops,
+ * including their MUSCL reconstruction. The pressure-based numerics use mass fluxes of mixed sign.
  */
 template <class Kernel>
-void CompareIncLegacy(CIncCase& c, passivedouble tol) {
+void CompareIncLegacy(CIncCase& c, passivedouble tol, IncLegacy kind = IncLegacy::AC) {
   auto& config = *c.testCase.config;
   auto& geometry = *c.testCase.geometry;
   auto& nodes = *static_cast<CIncEulerVariable*>(c.testCase.solver[FLOW_SOL]->GetNodes());
@@ -544,18 +574,32 @@ void CompareIncLegacy(CIncCase& c, passivedouble tol) {
   constexpr unsigned short nDim = 3, nVar = nDim + 2;
   REQUIRE(geometry.GetnDim() == nDim);
 
+  const bool pb = kind != IncLegacy::AC;
+  const auto nEdge = geometry.GetnEdge();
+  su2vector<unsigned long> pointI(nEdge), pointJ(nEdge);
+  for (auto iEdge = 0ul; iEdge < nEdge; ++iEdge) {
+    pointI[iEdge] = geometry.edges->GetNode(iEdge, 0);
+    pointJ[iEdge] = geometry.edges->GetNode(iEdge, 1);
+  }
+  const auto massFluxes = IncPBMassFluxes(c, geometry.edges->GetNormal(), pointI, pointJ, nDim, 0.6);
+
   int iMesh = MESH_0;
-  const CIncFluxData data;
+  CIncFluxData data;
+  if (pb) data.massFluxes = &massFluxes;
   const Kernel kernel(config, iMesh, data);
   const auto opt = kernel.InteriorOptions(config);
   const CFlowInteriorSides<CIncEulerVariable> sides{nodes, geometry};
   constexpr unsigned short nPrimVar = nDim + 10;
 
-  const bool centered = config.GetKindConvNumSchemeFlow() == SPACE_CENTERED;
-  const bool lax = centered && config.GetKindCenteredFlow() == CENTERED::LAX;
-  const bool ld2 = centered && config.GetKindCenteredFlow() == CENTERED::LD2;
+  const bool centered = pb ? kind == IncLegacy::PB_CENTRAL : config.GetKindConvNumSchemeFlow() == SPACE_CENTERED;
+  const bool lax = !pb && centered && config.GetKindCenteredFlow() == CENTERED::LAX;
+  const bool ld2 = !pb && centered && config.GetKindCenteredFlow() == CENTERED::LD2;
   std::unique_ptr<CNumerics> convPtr;
-  if (!centered)
+  if (kind == IncLegacy::PB_UPWIND)
+    convPtr.reset(new CPBConvectionUpwind(nDim, nVar, &config));
+  else if (kind == IncLegacy::PB_CENTRAL)
+    convPtr.reset(new CPBConvectionCentral(nDim, nVar, &config));
+  else if (!centered)
     convPtr.reset(new CUpwFDSIncFlow(nDim, nVar, &config));
   else if (lax)
     convPtr.reset(new CCentLaxIncFlow(nDim, nVar, &config));
@@ -564,7 +608,8 @@ void CompareIncLegacy(CIncCase& c, passivedouble tol) {
   auto& conv = *convPtr;
   CAvgGradIncFlow visc(nDim, nVar, true, &config);
 
-  const bool muscl = config.GetMUSCLFlow();
+  /*--- The centered loops do not reconstruct. ---*/
+  const bool muscl = config.GetMUSCLFlow() && !centered;
   const bool limiter = config.GetKindSlopeLimitFlow() != LIMITER::NONE;
   const su2double kappa = config.GetMUSCLKappaFlow();
   const auto nPrimVarGrad = nDim + 4;
@@ -613,7 +658,8 @@ void CompareIncLegacy(CIncCase& c, passivedouble tol) {
     }
     conv.SetNormal(geometry.edges->GetNormal(iEdge));
     conv.SetPrimitive(primI, primJ);
-    if (centered) {
+    if (pb) conv.SetMassFlux(massFluxes[iEdge]);
+    if (centered && !pb) {
       conv.SetNeighbor(geometry.nodes->GetnNeighbor(iPoint), geometry.nodes->GetnNeighbor(jPoint));
       conv.SetLambda(nodes.GetLambda(iPoint), nodes.GetLambda(jPoint));
       if (!lax) {
@@ -677,7 +723,7 @@ void SetIncGridVelocity(CIncCase& c) {
  * that differ from the interior states. \param[in] viscous - Whether the viscous flux is added (the options of the
  * boundaries can turn it off).
  */
-void CompareIncBoundaryLegacy(CIncCase& c, bool viscous, passivedouble tol) {
+void CompareIncBoundaryLegacy(CIncCase& c, bool viscous, passivedouble tol, bool pb = false) {
   auto& config = *c.testCase.config;
   auto& geometry = *c.testCase.geometry;
   auto& nodes = *static_cast<CIncEulerVariable*>(c.testCase.solver[FLOW_SOL]->GetNodes());
@@ -709,9 +755,20 @@ void CompareIncBoundaryLegacy(CIncCase& c, bool viscous, passivedouble tol) {
                                        geometry.nodes->GetCoord(iPoint), ghostCoord[iVertex]);
   }
 
+  /*--- The pressure-based method gives the mass flux of the faces (CPBConvectionUpwind as by the boundaries), the
+   * flow enters the domain through this marker, the perturbation makes some faces outflow. ---*/
+  const auto massFluxes = IncPBMassFluxes(c, ghostNormal, ghostPoint, ghostPoint, nDim, 3.0);
+
   int iMesh = MESH_0;
-  const CIncFluxData data;
-  const CFlowBoundaryKernel<CIncFDSScheme<CIncompressibleViscousFlux<nDim, su2double> > > kernel(config, iMesh, data);
+  CIncFluxData data;
+  if (pb) data.massFluxes = &massFluxes;
+  using Viscous = CIncompressibleViscousFlux<nDim, su2double>;
+  std::unique_ptr<const CIncFlowBoundaryNumerics> kernelPtr;
+  if (pb)
+    kernelPtr.reset(new CFlowBoundaryKernel<CIncPBUpwindScheme<Viscous> >(config, iMesh, data));
+  else
+    kernelPtr.reset(new CFlowBoundaryKernel<CIncFDSScheme<Viscous> >(config, iMesh, data));
+  const auto& kernel = *kernelPtr;
   const su2activematrix ghostSecondary;
   const CIncFlowBoundarySides sides{
       nodes, geometry, {nodes, ghost, ghostSecondary, ghostPoint.data()}, ghostNormal, ghostCoord};
@@ -722,7 +779,12 @@ void CompareIncBoundaryLegacy(CIncCase& c, bool viscous, passivedouble tol) {
   opt.viscous = viscous;
   opt.correctGradient = false;
 
-  CUpwFDSIncFlow conv(nDim, nVar, &config);
+  std::unique_ptr<CNumerics> convPtr;
+  if (pb)
+    convPtr.reset(new CPBConvectionUpwind(nDim, nVar, &config));
+  else
+    convPtr.reset(new CUpwFDSIncFlow(nDim, nVar, &config));
+  auto& conv = *convPtr;
   CAvgGradIncFlow visc(nDim, nVar, false, &config);
 
   passivedouble maxFlux = 0, maxJac = 0, maxDiffFlux = 0, maxDiffJac = 0;
@@ -735,6 +797,7 @@ void CompareIncBoundaryLegacy(CIncCase& c, bool viscous, passivedouble tol) {
     const su2double* vJ = &ghost(iVertex, 0);
     conv.SetNormal(ghostNormal[iVertex]);
     conv.SetPrimitive(vI, vJ);
+    if (pb) conv.SetMassFlux(massFluxes[iVertex]);
     if (config.GetDynamicGrid()) {
       conv.SetGridVel(geometry.nodes->GetGridVel(iPoint), geometry.nodes->GetGridVel(iPoint));
     }
@@ -941,6 +1004,33 @@ TEST_CASE("Incompressible centered kernels match the legacy numerics", "[Numeric
   }
 }
 
+TEST_CASE("Pressure-based kernels match the legacy numerics", "[NumericsSIMD]") {
+  using Viscous = CIncompressibleViscousFlux<3, su2double>;
+  SECTION("Upwind, first order") {
+    CIncCase c("MUSCL_FLOW= NO");
+    CompareIncLegacy<CIncPBUpwindScheme<Viscous> >(c, 1e-12, IncLegacy::PB_UPWIND);
+  }
+  SECTION("Upwind, MUSCL, Venkatakrishnan limiter") {
+    CIncCase c("MUSCL_FLOW= YES\nSLOPE_LIMITER_FLOW= VENKATAKRISHNAN\nVENKAT_LIMITER_COEFF= 0.05");
+    CompareIncLegacy<CIncPBUpwindScheme<Viscous> >(c, 1e-12, IncLegacy::PB_UPWIND);
+  }
+  SECTION("Upwind, constant density, no energy equation") {
+    CIncCase c("MUSCL_FLOW= YES",
+               "INC_ENERGY_EQUATION= NO\nINC_DENSITY_MODEL= CONSTANT\nFLUID_MODEL= CONSTANT_DENSITY");
+    CompareIncLegacy<CIncPBUpwindScheme<Viscous> >(c, 1e-12, IncLegacy::PB_UPWIND);
+  }
+  SECTION("Central (not reconstructed)") {
+    CIncCase c("MUSCL_FLOW= YES");
+    CompareIncLegacy<CIncPBCentralScheme<Viscous> >(c, 1e-12, IncLegacy::PB_CENTRAL);
+  }
+  for (const bool viscous : {false, true}) {
+    DYNAMIC_SECTION("Boundary, viscous " << viscous) {
+      CIncCase c("MUSCL_FLOW= NO");
+      CompareIncBoundaryLegacy(c, viscous, 1e-12, true);
+    }
+  }
+}
+
 TEST_CASE("Incompressible boundary kernel matches the legacy numerics", "[NumericsSIMD]") {
   for (const bool viscous : {false, true}) {
     DYNAMIC_SECTION("Variable density, viscous " << viscous) {
@@ -964,14 +1054,23 @@ TEST_CASE("Incompressible boundary kernel matches the legacy numerics", "[Numeri
  * \brief Compares the SIMD and scalar versions of an incompressible kernel.
  */
 template <template <class> class Scheme>
-void CompareIncKernels(const std::string& options) {
+void CompareIncKernels(const std::string& options, bool pb = false) {
   CIncCase c(options);
   auto& config = *c.testCase.config;
   auto& geometry = *c.testCase.geometry;
   auto* solver = c.testCase.solver[FLOW_SOL];
 
+  const auto nEdge = geometry.GetnEdge();
+  su2vector<unsigned long> pointI(nEdge), pointJ(nEdge);
+  for (auto iEdge = 0ul; iEdge < nEdge; ++iEdge) {
+    pointI[iEdge] = geometry.edges->GetNode(iEdge, 0);
+    pointJ[iEdge] = geometry.edges->GetNode(iEdge, 1);
+  }
+  const auto massFluxes = IncPBMassFluxes(c, geometry.edges->GetNormal(), pointI, pointJ, 3, 0.6);
+
   int iMesh = MESH_0;
-  const CIncFluxData data;
+  CIncFluxData data;
+  if (pb) data.massFluxes = &massFluxes;
   const CNumericsSIMDKernel<Scheme<CIncompressibleViscousFlux<3, Double> > > simd(config, iMesh, data);
   const CNumericsSIMDKernel<Scheme<CIncompressibleViscousFlux<3, su2double> > > scalar(config, iMesh, data);
 
@@ -996,4 +1095,8 @@ TEST_CASE("Scalar and SIMD versions of the incompressible flow kernels give the 
   SECTION("FDS") { CompareIncKernels<CIncFDSScheme>("MUSCL_FLOW= YES\nSLOPE_LIMITER_FLOW= VENKATAKRISHNAN"); }
   SECTION("JST") { CompareIncKernels<CIncJSTScheme>("CONV_NUM_METHOD_FLOW= JST"); }
   SECTION("Lax-Friedrichs") { CompareIncKernels<CIncLaxScheme>("CONV_NUM_METHOD_FLOW= LAX-FRIEDRICH"); }
+  SECTION("Pressure-based upwind") {
+    CompareIncKernels<CIncPBUpwindScheme>("MUSCL_FLOW= YES\nSLOPE_LIMITER_FLOW= VENKATAKRISHNAN", true);
+  }
+  SECTION("Pressure-based central") { CompareIncKernels<CIncPBCentralScheme>("MUSCL_FLOW= NO", true); }
 }

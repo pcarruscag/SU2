@@ -228,6 +228,10 @@ CIncEulerSolver::CIncEulerSolver(CGeometry* geometry, CConfig* config, unsigned 
 
   /*--- Pressure based solver specific allocations ---*/
   if (pressureBased) {
+    /*--- Mass flux of the boundary faces, set by the boundary conditions for the boundary kernel. ---*/
+
+    ghostMassFlux.resize(ghostPoint.size()) = su2double(0.0);
+
     /*--- Initialize the edge mass flux array ---*/
 
     for (unsigned long iEdge = 0; iEdge < geometry->GetnEdge(); iEdge++) {
@@ -1557,93 +1561,9 @@ void CIncEulerSolver::CenteredResidual(CGeometry* geometry, CSolver** solverCont
                                        unsigned short iMesh, unsigned short iRKStep) {
   SU2_ZONE_SCOPED
 
-  /*--- The centered schemes of the artificial compressibility method (JST, LD2, Lax-Friedrichs) are implemented by
-   *    flux kernels, the pressure-based method (CDS) uses the loop below. ---*/
-  if (!pressureBased) {
-    EdgeFluxResidual(geometry, solverContainer, config);
-    return;
-  }
-
-  CNumerics* numerics = numericsContainer.Get(CONV_TERM);
-
-  unsigned long iPoint, jPoint;
-
-  const bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
-  const bool boundedScalar = config->GetBoundedScalar();
-
-  /*--- For hybrid parallel AD, pause preaccumulation if there is shared reading of
-   * variables, otherwise switch to the faster adjoint evaluation mode. ---*/
-  bool pausePreacc = false;
-  if (reducerStrategy)
-    pausePreacc = AD::PausePreaccumulation();
-  else
-    AD::StartNoSharedReading();
-
-  /*--- Loop over edge colors. ---*/
-  for (auto color : edgeColoring) {
-    /*--- Chunk size is at least OMP_MIN_SIZE and a multiple of the color group size. ---*/
-    SU2_OMP_FOR_DYN(NextMultiple(OMP_MIN_SIZE, color.groupSize))
-    for (auto k = 0ul; k < color.size; ++k) {
-      auto iEdge = color.indices[k];
-
-      /*--- Points in edge, set normal vectors, and number of neighbors ---*/
-
-      iPoint = geometry->edges->GetNode(iEdge, 0);
-      jPoint = geometry->edges->GetNode(iEdge, 1);
-      numerics->SetNormal(geometry->edges->GetNormal(iEdge));
-      numerics->SetNeighbor(geometry->nodes->GetnNeighbor(iPoint), geometry->nodes->GetnNeighbor(jPoint));
-
-      /*--- Set primitive variables w/o reconstruction ---*/
-
-      numerics->SetPrimitive(nodes->GetPrimitive(iPoint), nodes->GetPrimitive(jPoint));
-
-      /*--- Set the largest convective eigenvalue ---*/
-
-      numerics->SetLambda(nodes->GetLambda(iPoint), nodes->GetLambda(jPoint));
-
-      /*--- Grid movement ---*/
-
-      if (dynamicGrid) {
-        numerics->SetGridVel(geometry->nodes->GetGridVel(iPoint), geometry->nodes->GetGridVel(jPoint));
-      }
-
-      /*--- Set the edge mass flux ---*/
-
-      numerics->SetMassFlux(edgeMassFluxes[iEdge]);
-
-      /*--- Compute residuals, and Jacobians ---*/
-
-      auto convResidual = numerics->ComputeResidual(config);
-
-      if (boundedScalar) edgeMassFluxes[iEdge] = convResidual[0];
-
-      /*--- Update residual value ---*/
-
-      if (reducerStrategy) {
-        edgeFluxes.SetBlock(iEdge, convResidual);
-      } else {
-        linSysRes.AddBlock(iPoint, convResidual);
-        linSysRes.SubtractBlock(jPoint, convResidual);
-      }
-
-      /*--- Viscous contribution, returns its Jacobians so that the matrix is updated once. ---*/
-
-      const auto viscResidual =
-          Viscous_Residual(iEdge, geometry, solverContainer, numericsContainer.Get(VISC_TERM), config);
-
-      if (implicit) UpdateJacobian(iEdge, iPoint, jPoint, convResidual, viscResidual);
-    }
-    END_SU2_OMP_FOR
-  }  // end color loop
-
-  /*--- Restore preaccumulation and adjoint evaluation state. ---*/
-  AD::ResumePreaccumulation(pausePreacc);
-  if (!reducerStrategy) AD::EndNoSharedReading();
-
-  if (reducerStrategy) {
-    SumEdgeFluxes(geometry);
-    if (implicit) jacobian.SetDiagonalAsColumnSum();
-  }
+  /*--- The centered schemes (JST, LD2 and Lax-Friedrichs of the artificial compressibility method, CDS of the
+   * pressure-based method) are implemented by flux kernels. ---*/
+  EdgeFluxResidual(geometry, solverContainer, config);
 }
 
 CIncFluxData CIncEulerSolver::GetIncFluxData(const CSolver* const* solvers) const {
@@ -1658,9 +1578,12 @@ void CIncEulerSolver::InstantiateEdgeNumerics(const CSolver* const* solvers, con
   SU2_ZONE_SCOPED
 
   BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
-    const auto data = GetIncFluxData(solvers);
+    /*--- The pressure-based method gives the mass flux of the edges and of the ghost points of the boundaries. ---*/
+    auto data = GetIncFluxData(solvers);
+    if (pressureBased) data.massFluxes = &edgeMassFluxes;
     edgeNumerics = CNumericsSIMD::CreateIncNumerics(*config, nDim, mgLevel, data);
     if (!edgeNumerics) SU2_MPI::Error("The numerical scheme has no flux kernel.", CURRENT_FUNCTION);
+    if (pressureBased) data.massFluxes = &ghostMassFlux;
     delete boundaryNumerics;
     boundaryNumerics = CIncFlowBoundaryNumerics::CreateNumerics(*config, nDim, mgLevel, data);
     if (!boundaryNumerics) SU2_MPI::Error("The boundary fluxes have no flux kernel.", CURRENT_FUNCTION);
@@ -1672,177 +1595,9 @@ void CIncEulerSolver::UpwindResidual(CGeometry* geometry, CSolver** solverContai
                                      unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
-  /*--- The upwind scheme of the artificial compressibility method (FDS) is implemented by a flux kernel. ---*/
-  if (!pressureBased) {
-    EdgeFluxResidual(geometry, solverContainer, config);
-    return;
-  }
-
-  CNumerics* numerics = numericsContainer.Get(CONV_TERM);
-
-  /*--- Static arrays of MUSCL-reconstructed primitives and secondaries (thread safety). ---*/
-  su2double primitiveI[MAXNVAR] = {0.0}, primitiveJ[MAXNVAR] = {0.0};
-
-  unsigned long iPoint, jPoint, counterLocal = 0;
-
-  SU2_OMP_MASTER
-  errorCounter = 0;
-  END_SU2_OMP_MASTER
-
-  const bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
-  const bool muscl = (config->GetMUSCLFlow() && (iMesh == MESH_0));
-  const bool limiter = (config->GetKindSlopeLimitFlow() != LIMITER::NONE);
-  const bool vanAlbada = (config->GetKindSlopeLimitFlow() == LIMITER::VAN_ALBADA_EDGE);
-  const bool boundedScalar = config->GetBoundedScalar();
-  const bool multicomponent = config->GetMulticomponentFluid();
-
-  const su2double kappa = config->GetMUSCLKappaFlow();
-  const su2double musclRamp = config->GetMUSCLRampValue() * config->GetNewtonKrylovRelaxation();
-
-  /*--- For hybrid parallel AD, pause preaccumulation if there is shared reading of
-   * variables, otherwise switch to the faster adjoint evaluation mode. ---*/
-  bool pausePreacc = false;
-  if (reducerStrategy)
-    pausePreacc = AD::PausePreaccumulation();
-  else
-    AD::StartNoSharedReading();
-
-  /*--- Loop over edge colors. ---*/
-  for (auto color : edgeColoring) {
-    /*--- Chunk size is at least OMP_MIN_SIZE and a multiple of the color group size. ---*/
-    SU2_OMP_FOR_DYN(NextMultiple(OMP_MIN_SIZE, color.groupSize))
-    for (auto k = 0ul; k < color.size; ++k) {
-      auto iEdge = color.indices[k];
-
-      /*--- Points in edge and normal vectors ---*/
-
-      iPoint = geometry->edges->GetNode(iEdge, 0);
-      jPoint = geometry->edges->GetNode(iEdge, 1);
-      numerics->SetNormal(geometry->edges->GetNormal(iEdge));
-
-      /*--- Grid movement ---*/
-
-      if (dynamicGrid) numerics->SetGridVel(geometry->nodes->GetGridVel(iPoint), geometry->nodes->GetGridVel(jPoint));
-
-      /*--- Get primitive variables ---*/
-
-      auto vI = nodes->GetPrimitive(iPoint);
-      auto vJ = nodes->GetPrimitive(jPoint);
-
-      /*--- High order reconstruction using MUSCL strategy ---*/
-
-      if (muscl) {
-        auto coordI = geometry->nodes->GetCoord(iPoint);
-        auto coordJ = geometry->nodes->GetCoord(jPoint);
-
-        su2double vectorIj[MAXNDIM] = {0.0};
-        GeometryToolbox::Distance(nDim, coordJ, coordI, vectorIj);
-
-        auto gradientI = nodes->GetGradientReconstruction(iPoint);
-        auto gradientJ = nodes->GetGradientReconstruction(jPoint);
-
-        for (auto iVar = 0u; iVar < nPrimVarGrad; iVar++) {
-          const su2double vIj = vJ[iVar] - vI[iVar];
-
-          const su2double projectGradI = MUSCLReconstruction(gradientI[iVar], vectorIj, vIj, kappa, musclRamp);
-          const su2double projectGradJ = MUSCLReconstruction(gradientJ[iVar], vectorIj, vIj, kappa, musclRamp);
-
-          su2double limI = 1.0;
-          su2double limJ = 1.0;
-          if (vanAlbada) {
-            limI = LimiterHelpers<>::VanAlbadaFunction(projectGradI, vIj, EPS);
-            limJ = LimiterHelpers<>::VanAlbadaFunction(projectGradJ, vIj, EPS);
-          } else if (limiter) {
-            limI = nodes->GetLimiterPrimitive(iPoint, iVar);
-            limJ = nodes->GetLimiterPrimitive(jPoint, iVar);
-          }
-
-          primitiveI[iVar] = vI[iVar] + 0.5 * limI * projectGradI;
-          primitiveJ[iVar] = vJ[iVar] - 0.5 * limJ * projectGradJ;
-        }
-
-        for (auto iVar = nPrimVarGrad; iVar < nPrimVar; iVar++) {
-          primitiveI[iVar] = vI[iVar];
-          primitiveJ[iVar] = vJ[iVar];
-        }
-        /*--- A failed evaluation of the fluid state is a non-physical reconstruction, like a negative temperature.
-         * ---*/
-        bool temperatureFailed = false;
-        if (multicomponent) {
-          const su2double* scalarI = solverContainer[SPECIES_SOL]->GetNodes()->GetSolution(iPoint);
-          const su2double* scalarJ = solverContainer[SPECIES_SOL]->GetNodes()->GetSolution(jPoint);
-          const bool failedI = IncompressibleFlow::ConsistentExtrapolation(GetFluidModel(), nDim, scalarI, primitiveI);
-          const bool failedJ = IncompressibleFlow::ConsistentExtrapolation(GetFluidModel(), nDim, scalarJ, primitiveJ);
-          temperatureFailed = failedI || failedJ;
-        }
-
-        /*--- Check for non-physical solutions after reconstruction. If found,
-         use the cell-average value of the solution. This results in a locally
-         first-order approximation, but this is typically only active
-         during the start-up of a calculation or difficult transients. For
-         incompressible flow, only the temperature and density need to be
-         checked. Pressure is the dynamic pressure (can be negative). ---*/
-
-        if (config->GetEnergyEquation() || temperatureFailed) {
-          bool badRecon = temperatureFailed;
-          if (config->GetEnergyEquation()) {
-            const bool negTemperatureI = (primitiveI[primIdx.Temperature()] < 0.0);
-            const bool negTemperatureJ = (primitiveJ[primIdx.Temperature()] < 0.0);
-
-            const bool negDensityI = (primitiveI[primIdx.Density()] < 0.0);
-            const bool negDensityJ = (primitiveJ[primIdx.Density()] < 0.0);
-
-            badRecon = badRecon || negTemperatureI || negTemperatureJ || negDensityI || negDensityJ;
-          }
-          badRecon = nodes->UpdateNonPhysicalEdgeCounter(iEdge, badRecon);
-          counterLocal += badRecon;
-
-          if (badRecon) {
-            for (auto iVar = 0u; iVar < nPrimVar; iVar++) {
-              primitiveI[iVar] = vI[iVar];
-              primitiveJ[iVar] = vJ[iVar];
-            }
-          }
-        }
-
-        numerics->SetPrimitive(primitiveI, primitiveJ);
-
-      } else {
-        /*--- Set primitive variables without reconstruction ---*/
-
-        numerics->SetPrimitive(vI, vJ);
-      }
-
-      /*--- Set the edge mass flux ---*/
-
-      if (pressureBased) numerics->SetMassFlux(edgeMassFluxes[iEdge]);
-
-      /*--- Compute the residual ---*/
-
-      auto convResidual = numerics->ComputeResidual(config);
-
-      if (boundedScalar) edgeMassFluxes[iEdge] = convResidual[0];
-
-      /*--- Update residual value ---*/
-
-      if (reducerStrategy) {
-        edgeFluxes.SetBlock(iEdge, convResidual);
-      } else {
-        linSysRes.AddBlock(iPoint, convResidual);
-        linSysRes.SubtractBlock(jPoint, convResidual);
-      }
-
-      /*--- Viscous contribution, returns its Jacobians so that the matrix is updated once. ---*/
-
-      const auto viscResidual =
-          Viscous_Residual(iEdge, geometry, solverContainer, numericsContainer.Get(VISC_TERM), config);
-
-      if (implicit) UpdateJacobian(iEdge, iPoint, jPoint, convResidual, viscResidual);
-    }
-    END_SU2_OMP_FOR
-  }  // end color loop
-
-  FinalizeResidualComputation(geometry, pausePreacc, counterLocal, config);
+  /*--- The upwind schemes (FDS of the artificial compressibility method, UDS of the pressure-based method) are
+   * implemented by flux kernels. ---*/
+  EdgeFluxResidual(geometry, solverContainer, config);
 }
 
 void CIncEulerSolver::SourceResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
@@ -2602,8 +2357,6 @@ void CIncEulerSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer,
                                  unsigned short marker) {
   SU2_ZONE_SCOPED
 
-  CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
-
   unsigned short iDim;
   unsigned long iVertex, iPoint;
 
@@ -2668,22 +2421,15 @@ void CIncEulerSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer,
 
     vInfty[primIdx.CpTotal()] = nodes->GetSpecificHeatCp(iPoint);
 
-    if (!pressureBased) {
-      /*--- Transport properties of the interior for the viscous flux, the flux is computed by the kernel. ---*/
-      vInfty[primIdx.LaminarViscosity()] = nodes->GetLaminarViscosity(iPoint);
-      vInfty[primIdx.EddyViscosity()] = nodes->GetEddyViscosity(iPoint);
-      vInfty[primIdx.ThermalConductivity()] = nodes->GetThermalConductivity(iPoint);
-      continue;
-    }
+    /*--- Transport properties of the interior for the viscous flux, the flux is computed by the kernel. ---*/
 
-    /*--- Set various quantities in the numerics class ---*/
+    vInfty[primIdx.LaminarViscosity()] = nodes->GetLaminarViscosity(iPoint);
+    vInfty[primIdx.EddyViscosity()] = nodes->GetEddyViscosity(iPoint);
+    vInfty[primIdx.ThermalConductivity()] = nodes->GetThermalConductivity(iPoint);
 
-    convNumerics->SetNormal(normal);
-    convNumerics->SetPrimitive(vDomain, vInfty);
+    if (!pressureBased) continue;
 
-    if (dynamicGrid) convNumerics->SetGridVel(geometry->nodes->GetGridVel(iPoint), geometry->nodes->GetGridVel(iPoint));
-
-    /*--- Decide if the boundary should be an inlet or an outlet ---*/
+    /*--- Pressure-based method, decide if the boundary should be an inlet or an outlet ---*/
 
     su2double faceFlux = 0.0;
     if (dynamicGrid)
@@ -2699,6 +2445,7 @@ void CIncEulerSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer,
     if (inflow) {
       /*--- Set this face as an inlet via a strong BC, the free-stream velocity and enthalpy are imposed. ---*/
 
+      ghostSkip[iVertex] = true;
       nodes->SetVelocityOld(iPoint, vInfty + primIdx.Velocity());
       if (config->GetEnergyEquation()) nodes->SetSolutionOld(iPoint, nDim + 1, vInfty[primIdx.Enthalpy()]);
 
@@ -2714,29 +2461,19 @@ void CIncEulerSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer,
       }
 
     } else {
-      /*--- Set the edge mass flux ---*/
+      /*--- Outflow, the upwind flux (from the interior) of the face mass flux, and the far-field pressure. ---*/
 
-      convNumerics->SetMassFlux(faceFlux);
-
-      /*--- Compute the residual using an upwind scheme ---*/
-
-      convNumerics->SetPrimitive(vDomain, vDomain);
-
-      auto valResidual = convNumerics->ComputeResidual(config);
-
-      linSysRes.AddBlock(iPoint, valResidual);
+      ghostMassFlux[iVertex] = faceFlux;
       nodes->SetSolution(iPoint, 0, GetPressureInf());
       nodes->SetPressure(iPoint);
-
-      if (implicit) jacobian.AddBlock2Diag(iPoint, valResidual.jacobianI);
     }
   }
   END_SU2_OMP_FOR
 
-  /*--- Weak boundary condition of the artificial compressibility method, the viscous flux is not imposed for
-   * multicomponent fluids with energy (nor by the pressure-based method). ---*/
+  /*--- Weak boundary condition, the viscous flux is not imposed for multicomponent fluids with energy, nor by the
+   * pressure-based method. ---*/
 
-  if (!pressureBased) BoundaryFluxResidual(geometry, solverContainer, config, marker, viscous && !energyMulticomponent);
+  BoundaryFluxResidual(geometry, solverContainer, config, marker, viscous && !energyMulticomponent && !pressureBased);
 }
 
 void CIncEulerSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) {
@@ -2979,16 +2716,13 @@ void CIncEulerSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CC
 
 void CIncEulerSolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
-  CNumerics* convNumerics = numericsContainer.Get(CONV_BOUND_TERM);
-  CNumerics* viscNumerics = numericsContainer.Get(VISC_BOUND_TERM);
 
   unsigned short iDim;
-  unsigned long iVertex, iPoint, pointNormal;
+  unsigned long iVertex, iPoint;
   su2double *vOutlet, *vDomain, pOutlet = 0.0, pDomain;
   su2double mDotTarget, mDotOld, dP, densityAvg, areaOutlet;
   su2double damping = config->GetIncOutletDamping();
 
-  const bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
   const bool viscous = config->GetViscous();
   const bool energyMulticomponent = config->GetMulticomponentFluid() && config->GetEnergyEquation();
   string markerTag = config->GetMarkerAllTagBound(marker);
@@ -3011,10 +2745,6 @@ void CIncEulerSolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, C
     /*--- Allocate the value at the outlet ---*/
 
     vOutlet = GetCharacPrimVar(marker, iVertex);
-
-    /*--- Index of the closest interior node ---*/
-
-    pointNormal = geometry->vertex[marker][iVertex]->GetNormalNeighbor();
 
     /*--- normal vector for this vertex (negate for outward convention) ---*/
 
@@ -3122,91 +2852,30 @@ void CIncEulerSolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, C
     /*-- Neumann condition for Enthalpy in energy equation. ---*/
     vOutlet[primIdx.Enthalpy()] = nodes->GetEnthalpy(iPoint);
 
-    if (!pressureBased) {
-      /*--- Transport properties of the interior for the viscous flux, the flux is computed by the kernel. ---*/
-      vOutlet[primIdx.LaminarViscosity()] = nodes->GetLaminarViscosity(iPoint);
-      vOutlet[primIdx.EddyViscosity()] = nodes->GetEddyViscosity(iPoint);
-      vOutlet[primIdx.ThermalConductivity()] = nodes->GetThermalConductivity(iPoint);
-      continue;
-    }
-
-    /*--- Set various quantities in the solver class ---*/
-
-    convNumerics->SetNormal(normal);
-    convNumerics->SetPrimitive(vDomain, vOutlet);
-
-    if (dynamicGrid) convNumerics->SetGridVel(geometry->nodes->GetGridVel(iPoint), geometry->nodes->GetGridVel(iPoint));
-
-    /*--- Set the edge mass flux ---*/
-
-    su2double projVelocity = 0.0;
-    if (dynamicGrid)
-      for (iDim = 0; iDim < nDim; iDim++)
-        projVelocity += (vDomain[iDim + primIdx.Velocity()] - geometry->nodes->GetGridVel(iPoint)[iDim]) * normal[iDim];
-    else
-      for (iDim = 0; iDim < nDim; iDim++) projVelocity += vDomain[iDim + primIdx.Velocity()] * normal[iDim];
-    su2double meanDensity = 0.5 * (vDomain[primIdx.Density()] + vOutlet[primIdx.Density()]);
-    su2double massFlux = meanDensity * projVelocity;
-    convNumerics->SetMassFlux(massFlux);
-
-    /*--- Compute the residual using an upwind scheme ---*/
-
-    auto valResidual = convNumerics->ComputeResidual(config);
-
-    /*--- Update valResidual value ---*/
-
-    linSysRes.AddBlock(iPoint, valResidual);
-
-    /*--- Jacobian contribution for implicit integration ---*/
-
-    if (implicit) {
-      jacobian.AddBlock2Diag(iPoint, valResidual.jacobianI);
-    }
-
-    /*--- Viscous contribution, commented out because serious convergence problems ---*/
-
-    if (!viscous || energyMulticomponent) continue;
-
-    /*--- Set transport properties at the outlet. ---*/
+    /*--- Transport properties of the interior for the viscous flux, the flux is computed by the kernel. ---*/
 
     vOutlet[primIdx.LaminarViscosity()] = nodes->GetLaminarViscosity(iPoint);
     vOutlet[primIdx.EddyViscosity()] = nodes->GetEddyViscosity(iPoint);
     vOutlet[primIdx.ThermalConductivity()] = nodes->GetThermalConductivity(iPoint);
 
-    /*--- Set the normal vector and the coordinates ---*/
+    if (!pressureBased) continue;
 
-    viscNumerics->SetNormal(normal);
-    su2double coordReflected[MAXNDIM];
-    GeometryToolbox::PointPointReflect(nDim, geometry->nodes->GetCoord(pointNormal), geometry->nodes->GetCoord(iPoint),
-                                       coordReflected);
-    viscNumerics->SetCoord(geometry->nodes->GetCoord(iPoint), coordReflected);
+    /*--- Mass flux of the pressure-based method, the upwind state is the interior or the outlet (backflow). ---*/
 
-    /*--- Primitive variables, and gradient ---*/
-
-    viscNumerics->SetPrimitive(vDomain, vOutlet);
-    viscNumerics->SetPrimVarGradient(nodes->GetGradientPrimitive(iPoint), nodes->GetGradientPrimitive(iPoint));
-
-    /*--- Turbulent kinetic energy ---*/
-
-    if (config->GetKindTurbModel() == TurbModel::SST)
-      viscNumerics->SetTurbKineticEnergy(solverContainer[TURB_SOL]->GetNodes()->GetSolution(iPoint, 0),
-                                         solverContainer[TURB_SOL]->GetNodes()->GetSolution(iPoint, 0));
-
-    /*--- Compute and update valResidual ---*/
-
-    auto residualV = viscNumerics->ComputeResidual(config);
-
-    linSysRes.SubtractBlock(iPoint, residualV);
-
-    /*--- Jacobian contribution for implicit integration ---*/
-    if (implicit) jacobian.SubtractBlock2Diag(iPoint, residualV.jacobianI);
+    su2double projVelocity = 0.0;
+    for (iDim = 0; iDim < nDim; iDim++) {
+      su2double vel = vDomain[iDim + primIdx.Velocity()];
+      if (dynamicGrid) vel -= geometry->nodes->GetGridVel(iPoint)[iDim];
+      projVelocity += vel * normal[iDim];
+    }
+    const su2double meanDensity = 0.5 * (vDomain[primIdx.Density()] + vOutlet[primIdx.Density()]);
+    ghostMassFlux[iVertex] = meanDensity * projVelocity;
   }
   END_SU2_OMP_FOR
 
-  /*--- Weak boundary condition of the artificial compressibility method (the pressure-based method uses CNumerics
-   * above), the viscous flux is not imposed for multicomponent fluids with energy. ---*/
+  /*--- Weak boundary condition, the viscous flux is not imposed for multicomponent fluids with energy. ---*/
 
-  if (!pressureBased) BoundaryFluxResidual(geometry, solverContainer, config, marker, viscous && !energyMulticomponent);
+  BoundaryFluxResidual(geometry, solverContainer, config, marker, viscous && !energyMulticomponent);
 }
 
 void CIncEulerSolver::SetResidualDualTime(CGeometry* geometry, CSolver** solverContainer, CConfig* config,

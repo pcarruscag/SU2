@@ -46,8 +46,15 @@ CNumericsSIMD* CreateIncKernel(const CConfig& config, int iMesh, const CIncFluxD
 
 template <int nDim>
 CNumericsSIMD* CreateIncNumericsNDim(const CConfig& config, int iMesh, const CIncFluxData& data) {
-  /*--- The pressure-based solver has no kernel yet. ---*/
-  if (config.GetKindIncompSystem() == IncompSystem::PRESSURE_BASED) return nullptr;
+  if (config.GetKindIncompSystem() == IncompSystem::PRESSURE_BASED) {
+    if (config.GetKindConvNumSchemeFlow() == SPACE_UPWIND && config.GetKindUpwindFlow() == UPWIND::UDS) {
+      return CreateIncKernel<CIncPBUpwindScheme, nDim>(config, iMesh, data);
+    }
+    if (config.GetKindConvNumSchemeFlow() == SPACE_CENTERED && config.GetKindCenteredFlow() == CENTERED::CDS) {
+      return CreateIncKernel<CIncPBCentralScheme, nDim>(config, iMesh, data);
+    }
+    return nullptr;
+  }
 
   if (config.GetKindConvNumSchemeFlow() == SPACE_UPWIND && config.GetKindUpwindFlow() == UPWIND::FDS) {
     return CreateIncKernel<CIncFDSScheme, nDim>(config, iMesh, data);
@@ -67,16 +74,25 @@ CNumericsSIMD* CreateIncNumericsNDim(const CConfig& config, int iMesh, const CIn
   return nullptr;
 }
 
+/*!
+ * \brief The boundary kernel of a scheme, with the viscous decorator if the problem is viscous.
+ */
+template <template <class> class Scheme, int nDim>
+CIncFlowBoundaryNumerics* CreateIncBoundaryKernel(const CConfig& config, int iMesh, const CIncFluxData& data) {
+  if (config.GetViscous()) {
+    return new CFlowBoundaryKernel<Scheme<CIncompressibleViscousFlux<nDim, su2double> > >(config, iMesh, data);
+  }
+  return new CFlowBoundaryKernel<Scheme<CNoViscousFlux<nDim, su2double> > >(config, iMesh, data);
+}
+
 template <int nDim>
 CIncFlowBoundaryNumerics* CreateIncBoundaryNumericsNDim(const CConfig& config, int iMesh, const CIncFluxData& data) {
-  /*--- The pressure-based solver has no kernel yet. ---*/
-  if (config.GetKindIncompSystem() == IncompSystem::PRESSURE_BASED) return nullptr;
-
-  /*--- Scalar kernels, the vertices of a marker are computed one by one. ---*/
-  if (config.GetViscous()) {
-    return new CFlowBoundaryKernel<CIncFDSScheme<CIncompressibleViscousFlux<nDim, su2double> > >(config, iMesh, data);
+  /*--- Scalar kernels, the vertices of a marker are computed one by one. The pressure-based method uses the upwind
+   * scheme with the mass flux given by the boundary conditions. ---*/
+  if (config.GetKindIncompSystem() == IncompSystem::PRESSURE_BASED) {
+    return CreateIncBoundaryKernel<CIncPBUpwindScheme, nDim>(config, iMesh, data);
   }
-  return new CFlowBoundaryKernel<CIncFDSScheme<CNoViscousFlux<nDim, su2double> > >(config, iMesh, data);
+  return CreateIncBoundaryKernel<CIncFDSScheme, nDim>(config, iMesh, data);
 }
 
 }  // namespace

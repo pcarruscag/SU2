@@ -48,6 +48,7 @@ class CIncEulerSolver : public CFVMFlowSolverBase<CIncEulerVariable, EnumRegime:
   su2activevector pressureCorrection;
   su2activematrix momentumCorrection;
   su2activevector edgeMassFluxCorrection;
+  su2activevector ghostMassFlux; /*!< \brief Mass flux of the ghost points of a marker (pressure-based method). */
 
   /*!
    * \brief Preprocessing actions common to the Euler and NS solvers.

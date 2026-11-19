@@ -58,6 +58,7 @@ struct CIncFluxData {
   CFluidModel* const* fluidModels = nullptr;              /*!< \brief One per thread (multicomponent fluids). */
   const su2activematrix* enthalpyDiffusion = nullptr;     /*!< \brief Per point and species (multicomponent). */
   const su2activematrix* gradEnthalpyDiffusion = nullptr; /*!< \brief Its derivative w.r.t. the energy variable. */
+  const su2activevector* massFluxes = nullptr;            /*!< \brief Per face (pressure-based method). */
 };
 
 /*--- The data of the two points of a face (edge or boundary vertex) is accessed through a "Sides" type:

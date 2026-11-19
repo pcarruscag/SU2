@@ -201,7 +201,7 @@ class CIncUpwindBase : public Base {
     Vector<Double, N_VAR> flux;
     Matrix<Double, N_VAR, N_VAR> jacI, jacJ;
     if (opt.convective) {
-      derived->FinalizeFlux(flux, jacI, jacJ, opt, area, unitNormal, normal, v, iPoint, jPoint, sides);
+      derived->FinalizeFlux(flux, jacI, jacJ, opt, area, unitNormal, normal, v, iFace, iPoint, jPoint, sides);
     } else {
       ZeroFluxAndJacobians(opt.implicit, flux, jacI, jacJ);
     }
@@ -384,7 +384,7 @@ class CIncFDSScheme : public CIncUpwindBase<CIncFDSScheme<Decorator>, Decorator>
   FORCEINLINE void FinalizeFlux(Vector<Double, N_VAR>& flux, Matrix<Double, N_VAR, N_VAR>& jacI,
                                 Matrix<Double, N_VAR, N_VAR>& jacJ, const CFlowFluxOptions& opt, const Double& area,
                                 const Vector<Double, N_DIM>& unitNormal, const Vector<Double, N_DIM>& normal,
-                                const CPair<PrimVarType>& v, const Int& iPoint, const Int& jPoint,
+                                const CPair<PrimVarType>& v, const Int&, const Int& iPoint, const Int& jPoint,
                                 const Sides& sides) const {
     const bool implicit = opt.implicit;
 
@@ -497,6 +497,106 @@ class CIncFDSScheme : public CIncUpwindBase<CIncFDSScheme<Decorator>, Decorator>
     if (!energy) IncRemoveEnergy(implicit, flux, jacI, jacJ);
   }
 };
+
+/*!
+ * \class CIncPBScheme
+ * \ingroup ConvDiscr
+ * \brief Convective flux of the momentum and energy equations of the pressure-based method, the mass flux of each
+ * face is given (Rhie-Chow interpolation for the edges) and the velocity and enthalpy are advected with an upwind
+ * (UDS, with the MUSCL reconstruction of the base) or a central (CDS, without reconstruction) scheme.
+ * \note The mass flux is frozen, the Jacobian of the continuity row is not used by the method (it is the Jacobian
+ * of the mass flux w.r.t. the velocity and enthalpy).
+ */
+template <class Decorator, bool UPWIND>
+class CIncPBScheme : public CIncUpwindBase<CIncPBScheme<Decorator, UPWIND>, Decorator> {
+ public:
+  using Base = CIncUpwindBase<CIncPBScheme<Decorator, UPWIND>, Decorator>;
+  using Double = typename Base::Double;
+  using Int = typename Base::Int;
+
+ private:
+  using Base::energy;
+  using Base::N_DIM;
+  using Base::N_VAR;
+
+  const bool variableDensity;
+  const su2activevector& massFluxes;
+
+ public:
+  /*!
+   * \brief Constructor, store some constants and forward to base.
+   */
+  template <class... Ts>
+  CIncPBScheme(const CConfig& config, unsigned iMesh, const CIncFluxData& data, Ts&... args)
+      : Base(config, iMesh, data, args...),
+        variableDensity(config.GetVariableDensityModel()),
+        massFluxes(*data.massFluxes) {}
+
+  /*!
+   * \brief Options of the interior edges, the central scheme is not reconstructed.
+   */
+  FORCEINLINE CFlowFluxOptions InteriorOptions(const CConfig& config) const {
+    auto opt = Base::InteriorOptions(config);
+    opt.muscl = opt.muscl && UPWIND;
+    return opt;
+  }
+
+  /*!
+   * \brief Flux of the advected velocity and enthalpy, and its Jacobians.
+   */
+  template <class PrimVarType, class Sides>
+  FORCEINLINE void FinalizeFlux(Vector<Double, N_VAR>& flux, Matrix<Double, N_VAR, N_VAR>& jacI,
+                                Matrix<Double, N_VAR, N_VAR>& jacJ, const CFlowFluxOptions& opt, const Double&,
+                                const Vector<Double, N_DIM>&, const Vector<Double, N_DIM>& normal,
+                                const CPair<PrimVarType>& v, const Int& iFace, const Int&, const Int&,
+                                const Sides&) const {
+    const Double massFlux = GatherVariables(iFace, massFluxes);
+
+    /*--- Weights of each side in the advected quantities. ---*/
+    Double weightI = 0.5, weightJ = 0.5;
+    if constexpr (UPWIND) {
+      weightI = massFlux > 0.0;
+      weightJ = 1 - weightI;
+    }
+
+    flux(0) = massFlux;
+    for (size_t iDim = 0; iDim < N_DIM; ++iDim) {
+      flux(iDim + 1) = massFlux * (weightI * v.i.Velocity(iDim) + weightJ * v.j.Velocity(iDim));
+    }
+    flux(N_DIM + 1) = massFlux * (weightI * v.i.Enthalpy() + weightJ * v.j.Enthalpy());
+
+    if (opt.implicit) {
+      Double dRhodhI = 0.0, dRhodhJ = 0.0;
+      if (variableDensity) {
+        dRhodhI = -v.i.Density() / (v.i.Temperature() * v.i.Cp());
+        dRhodhJ = -v.j.Density() / (v.j.Temperature() * v.j.Cp());
+      }
+      const Double projVel = massFlux / (0.5 * (v.i.Density() + v.j.Density()));
+
+      auto jacobian = [&](const Double& weight, const Double& density, const Double& dRhodh, auto& jac) {
+        for (size_t iVar = 0; iVar < N_VAR; ++iVar) {
+          for (size_t jVar = 0; jVar < N_VAR; ++jVar) jac(iVar, jVar) = 0.0;
+        }
+        for (size_t iDim = 0; iDim < N_DIM; ++iDim) {
+          jac(0, iDim + 1) = weight * normal(iDim) * density;
+          jac(iDim + 1, iDim + 1) = weight * massFlux;
+        }
+        jac(0, N_DIM + 1) = weight * dRhodh * projVel;
+        jac(N_DIM + 1, N_DIM + 1) = weight * massFlux;
+      };
+      jacobian(weightI, v.i.Density(), dRhodhI, jacI);
+      jacobian(weightJ, v.j.Density(), dRhodhJ, jacJ);
+    }
+
+    if (!energy) IncRemoveEnergy(opt.implicit, flux, jacI, jacJ);
+  }
+};
+
+/*--- The two schemes of the pressure-based method. ---*/
+template <class Decorator>
+using CIncPBUpwindScheme = CIncPBScheme<Decorator, true>;
+template <class Decorator>
+using CIncPBCentralScheme = CIncPBScheme<Decorator, false>;
 
 /*!
  * \class CIncCenteredBase
