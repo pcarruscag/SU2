@@ -106,7 +106,6 @@ CNumerics::ResidualType<> CUpwFDSIncFlow::ComputeResidual(const CConfig* config)
 
   for (iDim = 0; iDim < nDim; iDim++) {
     unitNormal[iDim] = normal[iDim] / area;
-    if (fabs(unitNormal[iDim]) < EPS) unitNormal[iDim] = EPS;
   }
 
   /*--- Set primitive variables at points iPoint and jPoint ---*/
@@ -253,17 +252,20 @@ CNumerics::ResidualType<> CUpwFDSIncFlow::ComputeResidual(const CConfig* config)
     /*--- Residual contributions ---*/
     for (iVar = 0; iVar < nVar; iVar++) {
       flux[iVar] -= projVelocity * 0.5 * (valUI[iVar] + valUJ[iVar]);
+    }
 
-      /*--- Jacobian contributions ---*/
-      /*--- Implicit terms ---*/
-      if (implicit) {
-        for (iDim = 0; iDim < nDim; iDim++) {
-          jacobianI[iDim + 1][iDim + 1] -= 0.5 * projVelocity * densityIncI;
-          jacobianJ[iDim + 1][iDim + 1] -= 0.5 * projVelocity * densityIncJ;
-        }
-        jacobianI[nDim + 1][nDim + 1] -= 0.5 * projVelocity * densityIncI;
-        jacobianJ[nDim + 1][nDim + 1] -= 0.5 * projVelocity * densityIncJ;
+    /*--- Jacobian contributions w.r.t. (p, u, h) ---*/
+    if (implicit) {
+      jacobianI[0][nDim + 1] -= 0.5 * projVelocity * dRhodhI;
+      jacobianJ[0][nDim + 1] -= 0.5 * projVelocity * dRhodhJ;
+      for (iDim = 0; iDim < nDim; iDim++) {
+        jacobianI[iDim + 1][iDim + 1] -= 0.5 * projVelocity * densityIncI;
+        jacobianJ[iDim + 1][iDim + 1] -= 0.5 * projVelocity * densityIncJ;
+        jacobianI[iDim + 1][nDim + 1] -= 0.5 * projVelocity * dRhodhI * velocityI[iDim];
+        jacobianJ[iDim + 1][nDim + 1] -= 0.5 * projVelocity * dRhodhJ * velocityJ[iDim];
       }
+      jacobianI[nDim + 1][nDim + 1] -= 0.5 * projVelocity * (densityIncI + dRhodhI * enthalpyI);
+      jacobianJ[nDim + 1][nDim + 1] -= 0.5 * projVelocity * (densityIncJ + dRhodhJ * enthalpyJ);
     }
   }
 

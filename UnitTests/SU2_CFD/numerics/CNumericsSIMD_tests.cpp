@@ -601,6 +601,9 @@ void CompareIncLegacy(CIncCase& c, passivedouble tol) {
     }
     conv.SetNormal(geometry.edges->GetNormal(iEdge));
     conv.SetPrimitive(primI, primJ);
+    if (config.GetDynamicGrid()) {
+      conv.SetGridVel(geometry.nodes->GetGridVel(iPoint), geometry.nodes->GetGridVel(jPoint));
+    }
     const auto convRes = conv.ComputeResidual(&config);
 
     visc.SetCoord(geometry.nodes->GetCoord(iPoint), geometry.nodes->GetCoord(jPoint));
@@ -767,6 +770,16 @@ TEST_CASE("Incompressible FDS kernel matches the legacy numerics", "[NumericsSIM
   SECTION("Constant density, no energy equation") {
     CIncCase c("MUSCL_FLOW= YES",
                "INC_ENERGY_EQUATION= NO\nINC_DENSITY_MODEL= CONSTANT\nFLUID_MODEL= CONSTANT_DENSITY");
+    CompareIncLegacy<CIncFDSScheme<Viscous> >(c, 1e-12);
+  }
+  SECTION("Grid motion") {
+    CIncCase c("MUSCL_FLOW= YES\nGRID_MOVEMENT= STEADY_TRANSLATION");
+    auto& geometry = *c.testCase.geometry;
+    for (auto iPoint = 0ul; iPoint < geometry.GetnPoint(); ++iPoint) {
+      const auto* x = geometry.nodes->GetCoord(iPoint);
+      const su2double gridVel[] = {0.3 * x[1] - 0.1, 0.2 * x[2] + 0.4 * x[0], -0.25 * x[0] * x[1]};
+      geometry.nodes->SetGridVel(iPoint, gridVel);
+    }
     CompareIncLegacy<CIncFDSScheme<Viscous> >(c, 1e-12);
   }
 }

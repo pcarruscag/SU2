@@ -371,15 +371,10 @@ class CIncFDSScheme : public CIncUpwindBase<CIncFDSScheme<Decorator>, Decorator>
     precon(0, N_DIM + 1) = meandRhodh;
     precon(N_DIM + 1, N_DIM + 1) = meandRhodh * meanEnthalpy + meanDensity;
 
-    /*--- |A_precon| = P x |Lambda| x inv(P), where P diagonalizes inv(Precon) x dF/dV, built with the unit
-     * normal whose components are bounded away from zero.
-     * NOTE: As in the legacy implementation, the tangential eigenvalue of the diagonal terms is doubled. ---*/
+    /*--- |A_precon| = P x |Lambda| x inv(P), where P diagonalizes inv(Precon) x dF/dV. The velocity block is
+     * lambda_0 (I - n n^T) + (lambda_- + lambda_+) / 2 n n^T. ---*/
 
-    Vector<Double, N_DIM> n;
-    for (size_t iDim = 0; iDim < N_DIM; ++iDim) {
-      const Double small = abs(unitNormal(iDim)) < EPS;
-      n(iDim) = small * EPS + (1 - small) * unitNormal(iDim);
-    }
+    const auto& n = unitNormal;
     const Double beta = sqrt(meanBeta2);
     const Double& lambdaM = lambda(N_DIM);
     const Double& lambdaP = lambda(N_DIM + 1);
@@ -395,7 +390,7 @@ class CIncFDSScheme : public CIncUpwindBase<CIncFDSScheme<Decorator>, Decorator>
         if (iDim == jDim) {
           invPreconA(iDim + 1, jDim + 1) = (lambdaM + lambdaP) * n(iDim) * n(iDim) / 2.0;
           for (size_t kDim = 0; kDim < N_DIM; ++kDim) {
-            if (kDim != iDim) invPreconA(iDim + 1, jDim + 1) += 2.0 * lambda(0) * n(kDim) * n(kDim);
+            if (kDim != iDim) invPreconA(iDim + 1, jDim + 1) += lambda(0) * n(kDim) * n(kDim);
           }
         } else {
           invPreconA(iDim + 1, jDim + 1) = n(iDim) * n(jDim) * (-2.0 * lambda(0) + lambdaM + lambdaP) / 2.0;
@@ -435,8 +430,8 @@ class CIncFDSScheme : public CIncUpwindBase<CIncFDSScheme<Decorator>, Decorator>
       }
     }
 
-    /*--- Corrections due to grid motion.
-     * NOTE: As in the legacy implementation, the Jacobian correction is applied N_VAR times. ---*/
+    /*--- Corrections due to grid motion, the flux of the conservative variables U = rho (1, u, h) with the
+     * grid velocity, and its Jacobian w.r.t. (p, u, h). ---*/
 
     if (dynamicGrid) {
       Vector<Double, N_VAR> uI, uJ;
@@ -449,16 +444,20 @@ class CIncFDSScheme : public CIncUpwindBase<CIncFDSScheme<Decorator>, Decorator>
       uI(N_DIM + 1) = v.i.Density() * v.i.Enthalpy();
       uJ(N_DIM + 1) = v.j.Density() * v.j.Enthalpy();
 
-      for (size_t iVar = 0; iVar < N_VAR; ++iVar) {
-        flux(iVar) -= projGridVel * 0.5 * (uI(iVar) + uJ(iVar));
-        if (implicit) {
+      for (size_t iVar = 0; iVar < N_VAR; ++iVar) flux(iVar) -= projGridVel * 0.5 * (uI(iVar) + uJ(iVar));
+
+      if (implicit) {
+        auto gridMotionJac = [&](const PrimVarType& vk, const Double& dRhodh, Matrix<Double, N_VAR, N_VAR>& jac) {
+          const Double factor = 0.5 * projGridVel;
+          jac(0, N_DIM + 1) -= factor * dRhodh;
           for (size_t iDim = 0; iDim < N_DIM; ++iDim) {
-            jacI(iDim + 1, iDim + 1) -= 0.5 * projGridVel * v.i.Density();
-            jacJ(iDim + 1, iDim + 1) -= 0.5 * projGridVel * v.j.Density();
+            jac(iDim + 1, iDim + 1) -= factor * vk.Density();
+            jac(iDim + 1, N_DIM + 1) -= factor * dRhodh * vk.Velocity(iDim);
           }
-          jacI(N_DIM + 1, N_DIM + 1) -= 0.5 * projGridVel * v.i.Density();
-          jacJ(N_DIM + 1, N_DIM + 1) -= 0.5 * projGridVel * v.j.Density();
-        }
+          jac(N_DIM + 1, N_DIM + 1) -= factor * (vk.Density() + dRhodh * vk.Enthalpy());
+        };
+        gridMotionJac(v.i, dRhodhI, jacI);
+        gridMotionJac(v.j, dRhodhJ, jacJ);
       }
     }
 

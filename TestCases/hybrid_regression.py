@@ -51,7 +51,7 @@ def main():
     cfd_flamelet_ch4.cfg_dir = "flamelet/01_laminar_premixed_ch4_flame_cfd"
     cfd_flamelet_ch4.cfg_file = "lam_prem_ch4_cfd.cfg"
     cfd_flamelet_ch4.test_iter = 10
-    cfd_flamelet_ch4.test_vals = [-10.540768, -12.636252, -5.648494, -13.455936, -17.235451, 95.802000]
+    cfd_flamelet_ch4.test_vals = [-10.534417, -12.588741, -5.452478, -13.386578, -17.278386, 90.111000]
     cfd_flamelet_ch4.new_output = True
     test_list.append(cfd_flamelet_ch4)
 
@@ -401,7 +401,7 @@ def main():
     inc_euler_naca0012.cfg_dir   = "incomp_euler/naca0012"
     inc_euler_naca0012.cfg_file  = "incomp_NACA0012.cfg"
     inc_euler_naca0012.test_iter = 20
-    inc_euler_naca0012.test_vals = [-6.668256, -5.851153, 0.531532, 0.008487]
+    inc_euler_naca0012.test_vals = [-6.767164, -6.037188, 0.534201, 0.007660]
     test_list.append(inc_euler_naca0012)
 
     # NACA0012 Hydrofoil, pressure-based. Exercises the OpenMP path of the Poisson
@@ -444,7 +444,7 @@ def main():
     inc_nozzle.cfg_dir   = "incomp_euler/nozzle"
     inc_nozzle.cfg_file  = "inv_nozzle.cfg"
     inc_nozzle.test_iter = 20
-    inc_nozzle.test_vals = [-6.121917, -5.432144, 0.000056, 0.125551]
+    inc_nozzle.test_vals = [-5.836349, -5.111543, -0.000100, 0.123087]
     test_list.append(inc_nozzle)
 
     #############################
@@ -456,7 +456,7 @@ def main():
     inc_lam_cylinder.cfg_dir   = "incomp_navierstokes/cylinder"
     inc_lam_cylinder.cfg_file  = "incomp_cylinder.cfg"
     inc_lam_cylinder.test_iter = 10
-    inc_lam_cylinder.test_vals = [-4.814160, -5.008238, 0.001269, 3.114987]
+    inc_lam_cylinder.test_vals = [-4.814718, -5.074738, 0.001172, 3.107043]
     test_list.append(inc_lam_cylinder)
 
     # Buoyancy-driven cavity
@@ -464,7 +464,7 @@ def main():
     inc_buoyancy.cfg_dir   = "incomp_navierstokes/buoyancy_cavity"
     inc_buoyancy.cfg_file  = "lam_buoyancy_cavity.cfg"
     inc_buoyancy.test_iter = 20
-    inc_buoyancy.test_vals = [-3.860465, -3.122402, 1.322722, -23.413000]
+    inc_buoyancy.test_vals = [-3.863311, -3.123697, 1.322256, -23.147000]
     test_list.append(inc_buoyancy)
 
     # Laminar heated cylinder with polynomial fluid model
@@ -472,7 +472,7 @@ def main():
     inc_poly_cylinder.cfg_dir   = "incomp_navierstokes/cylinder"
     inc_poly_cylinder.cfg_file  = "poly_cylinder.cfg"
     inc_poly_cylinder.test_iter = 20
-    inc_poly_cylinder.test_vals         = [-8.230355, -2.426276, 0.018487, 1.902089, -173.000000]
+    inc_poly_cylinder.test_vals         = [-8.166977, -2.429259, 0.019673, 1.891462, -172.650000]
     inc_poly_cylinder.test_vals_aarch64 = [-8.260165, -2.445453, 0.027209, 1.915447, -171.620000]
     test_list.append(inc_poly_cylinder)
 
@@ -481,7 +481,7 @@ def main():
     inc_lam_bend.cfg_dir   = "incomp_navierstokes/bend"
     inc_lam_bend.cfg_file  = "lam_bend.cfg"
     inc_lam_bend.test_iter = 10
-    inc_lam_bend.test_vals = [-3.558795, -3.051040, -0.014118, 1.101254]
+    inc_lam_bend.test_vals = [-3.602042, -3.113826, -0.014938, 1.134757]
     test_list.append(inc_lam_bend)
 
     ############################
@@ -493,7 +493,7 @@ def main():
     inc_turb_naca0012.cfg_dir   = "incomp_rans/naca0012"
     inc_turb_naca0012.cfg_file  = "naca0012.cfg"
     inc_turb_naca0012.test_iter = 20
-    inc_turb_naca0012.test_vals = [-4.758114, -10.974548, -0.000004, -0.028637, 5.000000, -4.082894, 2.000000, -4.493209]
+    inc_turb_naca0012.test_vals = [-4.757837, -10.972872, -0.000006, -0.028914, 3.000000, -4.044388, 2.000000, -4.491087]
     test_list.append(inc_turb_naca0012)
 
     # NACA0012, SST_SUST
@@ -501,7 +501,7 @@ def main():
     inc_turb_naca0012_sst_sust.cfg_dir   = "incomp_rans/naca0012"
     inc_turb_naca0012_sst_sust.cfg_file  = "naca0012_SST_SUST.cfg"
     inc_turb_naca0012_sst_sust.test_iter = 20
-    inc_turb_naca0012_sst_sust.test_vals = [-7.170018, 0.332638, 0.000002, 0.312117]
+    inc_turb_naca0012_sst_sust.test_vals = [-7.171296, 0.333885, 0.000006, 0.312504]
     test_list.append(inc_turb_naca0012_sst_sust)
 
     # Weakly coupled heat equation
@@ -509,7 +509,7 @@ def main():
     inc_weakly_coupled.cfg_dir = "disc_adj_heat"
     inc_weakly_coupled.cfg_file = "primal.cfg"
     inc_weakly_coupled.test_iter = 10
-    inc_weakly_coupled.test_vals = [-18.106270, -16.302974, -16.484882, -15.006575, -17.858050, -14.024836, 5.609100]
+    inc_weakly_coupled.test_vals = [-15.537231, -13.805838, -13.864773, -14.989794, -17.857847, -1.041218, 5.609100]
     test_list.append(inc_weakly_coupled)
 
     ######################################
@@ -779,7 +779,7 @@ def main():
     slinc_steady.cfg_dir   = "sliding_interface/incompressible_steady"
     slinc_steady.cfg_file  = "config.cfg"
     slinc_steady.test_iter = 19
-    slinc_steady.test_vals         = [19.000000, -1.144102, -1.424986]
+    slinc_steady.test_vals         = [19.000000, -1.195456, -1.807970]
     slinc_steady.test_vals_aarch64 = [19.000000, -1.154874, -1.378120]
     slinc_steady.multizone = True
     test_list.append(slinc_steady)
@@ -862,7 +862,7 @@ def main():
     mms_fvm_inc_ns.cfg_dir   = "mms/fvm_incomp_navierstokes"
     mms_fvm_inc_ns.cfg_file  = "lam_mms_fds.cfg"
     mms_fvm_inc_ns.test_iter = 20
-    mms_fvm_inc_ns.test_vals = [-7.414944, -7.631546, 0.000000, 0.000000]
+    mms_fvm_inc_ns.test_vals = [-7.417541, -7.645541, 0.000000, 0.000000]
     test_list.append(mms_fvm_inc_ns)
 
     ##########################

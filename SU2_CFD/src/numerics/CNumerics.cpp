@@ -213,7 +213,7 @@ void CNumerics::GetPreconditionedProjJac(const su2double* density, const su2doub
         valInvPreconA[iDim + 1][jDim + 1] =
             (valLambda[nDim] + valLambda[nDim + 1]) * valNormal[iDim] * valNormal[iDim] / 2.0;
         for (kDim = 0; kDim < nDim; kDim++) {
-          if (kDim != iDim) valInvPreconA[iDim + 1][jDim + 1] += 2.0 * valLambda[0] * valNormal[kDim] * valNormal[kDim];
+          if (kDim != iDim) valInvPreconA[iDim + 1][jDim + 1] += valLambda[0] * valNormal[kDim] * valNormal[kDim];
         }
       } else {
         valInvPreconA[iDim + 1][jDim + 1] =
