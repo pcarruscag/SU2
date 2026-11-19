@@ -236,9 +236,14 @@ class CIncEulerSolver : public CFVMFlowSolverBase<CIncEulerVariable, EnumRegime:
 
   /*!
    * \brief Whether the boundary fluxes are computed by a flux kernel (see CFVMFlowSolverBase::BoundaryKernelFlux).
-   * \note The pressure-based solver uses CNumerics.
    */
-  inline bool HasBoundaryKernel() const override { return !pressureBased; }
+  inline bool HasBoundaryKernel() const override { return true; }
+
+  /*!
+   * \brief Mass flux of the ghost face of a vertex for the pressure-based method, from the average of the
+   *        interior and ghost states (see CFVMFlowSolverBase::BoundaryKernelFlux).
+   */
+  void SetGhostFluxData(const CGeometry* geometry, unsigned short marker, unsigned long iVertex) final;
 
   /*!
    * \brief Source term integration.

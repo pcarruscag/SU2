@@ -36,10 +36,6 @@
 #include "../../include/fluid/CFluidCantera.hpp"
 #include "../../include/fluid/CFluidFlamelet.hpp"
 #include "../../include/fluid/CFluidModel.hpp"
-#include "../../include/numerics/flow/convection/centered.hpp"
-#include "../../include/numerics/flow/convection/fds.hpp"
-#include "../../include/numerics/flow/convection/pressure_based.hpp"
-#include "../../include/numerics/flow/flow_diffusion.hpp"
 #include "../../include/numerics/flow/flow_sources.hpp"
 #include "../../include/numerics/flow/incompressible_flow.hpp"
 #include "../../include/numerics_simd/CNumericsSIMD.hpp"
@@ -263,10 +259,11 @@ CIncEulerSolver::~CIncEulerSolver() {
   for (auto& model : fluidModel) delete model;
 }
 
-void CIncEulerSolver::InstantiateNumerics(const CGeometry*, CConfig* config, unsigned short iMesh) {
+void CIncEulerSolver::InstantiateNumerics(const CGeometry*, CConfig* config, unsigned short) {
   const bool pressureBased = (config->GetKindIncompSystem() == IncompSystem::PRESSURE_BASED);
 
-  /*--- Definition of the convective scheme. ---*/
+  /*--- The convective and viscous fluxes are computed by flux kernels (see InstantiateEdgeNumerics), check that
+   * the scheme is available. ---*/
   switch (config->GetKindConvNumSchemeFlow()) {
     case NO_CONVECTIVE:
       SU2_MPI::Error("Config file is missing the CONV_NUM_METHOD_FLOW option.", CURRENT_FUNCTION);
@@ -274,14 +271,11 @@ void CIncEulerSolver::InstantiateNumerics(const CGeometry*, CConfig* config, uns
 
     case SPACE_CENTERED:
       if (!pressureBased) {
-        /*--- Use the preconditioning method, with the Lax-Friedrichs scheme on the coarse meshes. ---*/
-        switch (iMesh == MESH_0 ? config->GetKindCenteredFlow() : CENTERED::LAX) {
+        /*--- The preconditioning method, with the Lax-Friedrichs scheme on the coarse meshes. ---*/
+        switch (config->GetKindCenteredFlow()) {
           case CENTERED::LAX:
-            numericsContainer.Set(CONV_TERM, [&]() { return new CCentLaxIncFlow(nDim, nVar, config); });
-            break;
           case CENTERED::LD2:
           case CENTERED::JST:
-            numericsContainer.Set(CONV_TERM, [&]() { return new CCentJSTIncFlow(nDim, nVar, config); });
             break;
           default:
             SU2_MPI::Error(
@@ -290,40 +284,26 @@ void CIncEulerSolver::InstantiateNumerics(const CGeometry*, CConfig* config, uns
                 CURRENT_FUNCTION);
             break;
         }
-        numericsContainer.Set(CONV_BOUND_TERM, [&]() { return new CUpwFDSIncFlow(nDim, nVar, config); });
-      } else {
-        /*--- Use the pressure-based method. ---*/
-        if (config->GetKindCenteredFlow() != CENTERED::CDS) {
-          SU2_MPI::Error(
-              "Invalid centered scheme or not implemented.\n Currently, only CDS is available for pressure "
-              "based incompressible flows.",
-              CURRENT_FUNCTION);
-        }
-        numericsContainer.Set(CONV_TERM, [&]() { return new CPBConvectionCentral(nDim, nVar, config); });
-        numericsContainer.Set(CONV_BOUND_TERM, [&]() { return new CPBConvectionUpwind(nDim, nVar, config); });
+      } else if (config->GetKindCenteredFlow() != CENTERED::CDS) {
+        SU2_MPI::Error(
+            "Invalid centered scheme or not implemented.\n Currently, only CDS is available for pressure "
+            "based incompressible flows.",
+            CURRENT_FUNCTION);
       }
       break;
 
     case SPACE_UPWIND:
-      if (!pressureBased) {
-        /*--- Use the artificial compressibility method. ---*/
-        if (config->GetKindUpwindFlow() != UPWIND::FDS) {
-          SU2_MPI::Error(
-              "Invalid upwind scheme or not implemented.\n Currently, only FDS is available for density based "
-              "incompressible flows.",
-              CURRENT_FUNCTION);
-        }
-        numericsContainer.Set({CONV_TERM, CONV_BOUND_TERM}, [&]() { return new CUpwFDSIncFlow(nDim, nVar, config); });
-      } else {
-        /*--- Use the pressure-based method. ---*/
-        if (config->GetKindUpwindFlow() != UPWIND::UDS) {
-          SU2_MPI::Error(
-              "Invalid upwind scheme or not implemented.\n Currently, only UDS is available for pressure based "
-              "incompressible flows.",
-              CURRENT_FUNCTION);
-        }
-        numericsContainer.Set({CONV_TERM, CONV_BOUND_TERM},
-                              [&]() { return new CPBConvectionUpwind(nDim, nVar, config); });
+      if (!pressureBased && config->GetKindUpwindFlow() != UPWIND::FDS) {
+        SU2_MPI::Error(
+            "Invalid upwind scheme or not implemented.\n Currently, only FDS is available for density based "
+            "incompressible flows.",
+            CURRENT_FUNCTION);
+      }
+      if (pressureBased && config->GetKindUpwindFlow() != UPWIND::UDS) {
+        SU2_MPI::Error(
+            "Invalid upwind scheme or not implemented.\n Currently, only UDS is available for pressure based "
+            "incompressible flows.",
+            CURRENT_FUNCTION);
       }
       break;
 
@@ -331,11 +311,6 @@ void CIncEulerSolver::InstantiateNumerics(const CGeometry*, CConfig* config, uns
       SU2_MPI::Error("Invalid convective scheme for the Euler / Navier-Stokes equations.", CURRENT_FUNCTION);
       break;
   }
-
-  /*--- Definition of the viscous scheme, with the gradient correction on the finest mesh. ---*/
-  const bool correct = (iMesh == MESH_0);
-  numericsContainer.Set(VISC_TERM, [&]() { return new CAvgGradIncFlow(nDim, nVar, correct, config); });
-  numericsContainer.Set(VISC_BOUND_TERM, [&]() { return new CAvgGradIncFlow(nDim, nVar, false, config); });
 
   /*--- Definition of the source terms. ---*/
   const bool streamwisePeriodic = (config->GetKindStreamwisePeriodic() != EnumStreamwisePeriodic::NONE);
@@ -1589,6 +1564,25 @@ void CIncEulerSolver::InstantiateEdgeNumerics(const CSolver* const* solvers, con
     if (!boundaryNumerics) SU2_MPI::Error("The boundary fluxes have no flux kernel.", CURRENT_FUNCTION);
   }
   END_SU2_OMP_SAFE_GLOBAL_ACCESS
+}
+
+void CIncEulerSolver::SetGhostFluxData(const CGeometry* geometry, unsigned short marker, unsigned long iVertex) {
+  if (!pressureBased) return;
+
+  const auto iPoint = geometry->vertex[marker][iVertex]->GetNode();
+  const auto* vDomain = nodes->GetPrimitive(iPoint);
+  const auto* vGhost = characPrimVar[marker][iVertex];
+  const auto* normal = geometry->vertex[marker][iVertex]->GetNormal();
+
+  /*--- The outward normal is the negative of the vertex normal. ---*/
+  su2double projVelocity = 0.0;
+  for (auto iDim = 0u; iDim < nDim; iDim++) {
+    su2double vel = 0.5 * (vDomain[iDim + primIdx.Velocity()] + vGhost[iDim + primIdx.Velocity()]);
+    if (dynamicGrid) vel -= geometry->nodes->GetGridVel(iPoint)[iDim];
+    projVelocity -= vel * normal[iDim];
+  }
+  const su2double meanDensity = 0.5 * (vDomain[primIdx.Density()] + vGhost[primIdx.Density()]);
+  ghostMassFlux[iVertex] = meanDensity * projVelocity;
 }
 
 void CIncEulerSolver::UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CConfig* config,

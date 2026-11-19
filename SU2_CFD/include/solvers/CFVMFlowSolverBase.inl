@@ -447,80 +447,6 @@ void CFVMFlowSolverBase<V, R>::SetPrimitiveLimiter(CGeometry* geometry, const CC
 }
 
 template <class V, EnumRegime R>
-CNumerics::ResidualType<> CFVMFlowSolverBase<V, R>::ViscousResidualImpl(unsigned long iEdge, CGeometry* geometry,
-                                                                        CSolver** solver_container, CNumerics* numerics,
-                                                                        CConfig* config) {
-  SU2_ZONE_SCOPED
-
-  const bool tkeNeeded = (config->GetKindTurbModel() == TurbModel::SST);
-  const bool backscatter = config->GetSBSParam().stochasticBackscatter;
-  const bool idealGas = (config->GetKindFluidModel() == STANDARD_AIR) || (config->GetKindFluidModel() == IDEAL_GAS);
-
-  CVariable* turbNodes = nullptr;
-  if (tkeNeeded || backscatter) turbNodes = solver_container[TURB_SOL]->GetNodes();
-
-  /*--- Points, coordinates and normal vector in edge ---*/
-
-  auto iPoint = geometry->edges->GetNode(iEdge, 0);
-  auto jPoint = geometry->edges->GetNode(iEdge, 1);
-
-  numerics->SetCoord(geometry->nodes->GetCoord(iPoint), geometry->nodes->GetCoord(jPoint));
-
-  numerics->SetNormal(geometry->edges->GetNormal(iEdge));
-
-  /*--- Primitive and secondary variables. ---*/
-
-  numerics->SetPrimitive(nodes->GetPrimitive(iPoint), nodes->GetPrimitive(jPoint));
-  if (!idealGas) {
-    numerics->SetSecondary(nodes->GetSecondary(iPoint), nodes->GetSecondary(jPoint));
-  }
-  /*--- Gradients. ---*/
-
-  numerics->SetPrimVarGradient(nodes->GetGradientPrimitive(iPoint), nodes->GetGradientPrimitive(jPoint));
-
-  /*--- Turbulent kinetic energy. ---*/
-
-  if (tkeNeeded) numerics->SetTurbKineticEnergy(turbNodes->GetSolution(iPoint, 0), turbNodes->GetSolution(jPoint, 0));
-
-  /*--- Stochastic variables from Langevin equations (Stochastic Backscatter Model). ---*/
-
-  if (backscatter) {
-    if (config->GetSBSParam().sbsCtau > 0.0) {
-      for (unsigned short iDim = 0; iDim < nDim; iDim++)
-        numerics->SetStochVar(iDim, turbNodes->GetSolution(iPoint, iDim + 1), turbNodes->GetSolution(jPoint, iDim + 1));
-    } else {
-      for (unsigned short iDim = 0; iDim < nDim; iDim++)
-        numerics->SetStochVar(iDim, turbNodes->GetLangevinSourceTerms(iPoint, iDim),
-                              turbNodes->GetLangevinSourceTerms(jPoint, iDim));
-    }
-    su2double desLengthI = max(turbNodes->GetDESLengthScale(iPoint), 1e-10);
-    su2double desLengthJ = max(turbNodes->GetDESLengthScale(jPoint), 1e-10);
-    su2double lesModeI = turbNodes->GetLESMode(iPoint);
-    su2double lesModeJ = turbNodes->GetLESMode(jPoint);
-    numerics->SetDistance(desLengthI, desLengthJ);
-    numerics->SetLESMode(lesModeI, lesModeJ);
-  }
-
-  /*--- Wall shear stress values (wall functions) ---*/
-
-  numerics->SetTauWall(nodes->GetTauWall(iPoint), nodes->GetTauWall(jPoint));
-
-  /*--- Compute and update valResidual ---*/
-
-  auto valResidual = numerics->ComputeResidual(config);
-
-  if (reducerStrategy) {
-    edgeFluxes.SubtractBlock(iEdge, valResidual);
-  } else {
-    linSysRes.SubtractBlock(iPoint, valResidual);
-    linSysRes.AddBlock(jPoint, valResidual);
-  }
-
-  /*--- The Jacobians are applied by the caller, fused with the convective contribution. ---*/
-  return valResidual;
-}
-
-template <class V, EnumRegime R>
 void CFVMFlowSolverBase<V, R>::ComputeVerificationError(CGeometry* geometry, CConfig* config) {
   SU2_ZONE_SCOPED
 
@@ -1626,6 +1552,7 @@ bool CFVMFlowSolverBase<V, R>::BoundaryKernelFlux(CGeometry* geometry, const CCo
   if (!HasBoundaryKernel()) return false;
   if (!boundaryNumerics) SU2_MPI::Error("The boundary fluxes are computed after the edge fluxes.", CURRENT_FUNCTION);
   SetGhostState(geometry, marker, iVertex);
+  SetGhostFluxData(geometry, marker, iVertex);
   boundaryNumerics->ComputeFlux(iVertex, BoundarySides(geometry, marker),
                                 BoundaryFluxOptions(config, viscous, convective), flux, jacobian);
   return true;

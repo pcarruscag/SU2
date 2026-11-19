@@ -149,8 +149,6 @@ class CNumerics {
   su2double stochReynStress[3][3] = {
       {0.0}}; /*!< \brief Stochastic contribution to Reynolds stress tensor for Backscatter Model. */
   su2double stochSource[3] = {0.0}; /*!< \brief Source term for Langevin equations in Stochastic Backscatter Model. */
-  su2double stochVarI[3] = {0.0},   /*!< \brief Stochastic variables at point i for Stochastic Backscatter Model. */
-      stochVarJ[3] = {0.0};         /*!< \brief Stochastic variables at point j for Stochastic Backscatter Model. */
   su2double lesModeI = 0.0,         /*!< \brief LES sensor at point i for hybrid RANS-LES methods. */
       lesModeJ = 0.0;               /*!< \brief LES sensor at point j for hybrid RANS-LES methods. */
   int8_t sbsInBoxI = 0; /*!< \brief Sensor to assess if point i lies inside the box where the Stochastic Backscatter
@@ -798,17 +796,6 @@ class CNumerics {
   }
 
   /*!
-   * \brief Set the stochastic variables from Langevin equations (Stochastic Backscatter Model).
-   * \param[in] stochvarI - Value of the stochastic variable at point i.
-   * \param[in] stochvarJ - Value of the stochastic variable at point j.
-   * \param[in] iDim - Index of Langevin equation.
-   */
-  inline void SetStochVar(unsigned short iDim, su2double stochvarI, su2double stochvarJ) {
-    stochVarI[iDim] = stochvarI;
-    stochVarJ[iDim] = stochvarJ;
-  }
-
-  /*!
    * \brief Set the sensor to locate the box where the Stochastic Backscatter Model is active.
    * \param[in] valSbsInBoxI - 1 if point i lies inside the box where the model is active.
    */
@@ -978,57 +965,6 @@ class CNumerics {
    * \param[in] avgvolume AvgVolume Variable.
    */
   inline void SetAvgVolume(su2double avgvolume) { avgVolume = avgvolume; }
-
-  /*!
-   * \brief Compute the projected inviscid flux vector for incompresible simulations
-   * \param[in] density - Pointer to the density.
-   * \param[in] velocity - Pointer to the velocity.
-   * \param[in] pressure - Pointer to the pressure.
-   * \param[in] betainc2 - Value of the artificial compresibility factor.
-   * \param[in] valNormal - Normal vector, the norm of the vector is the area of the face.
-   * \param[out] projFlux - Pointer to the projected flux.
-   */
-  void GetInviscidIncProjFlux(const su2double* density, const su2double* velocity, const su2double* pressure,
-                              const su2double* betainc2, const su2double* enthalpy, const su2double* valNormal,
-                              su2double* projFlux) const;
-
-  /*!
-   * \brief Compute the projection of the inviscid Jacobian matrices (overload for low speed preconditioner version).
-   * \param[in] density - Value of the density.
-   * \param[in] velocity - Pointer to the velocity.
-   * \param[in] betainc2 - Value of the artificial compresibility factor.
-   * \param[in] enthalpy - Value of the enthalpy.
-   * \param[in] dRhodh - Value of the derivative of density w.r.t. enthalpy.
-   * \param[in] valNormal - Normal vector, the norm of the vector is the area of the face.
-   * \param[in] scale - Scale of the projection.
-   * \param[out] projJacTensor - Pointer to the projected inviscid Jacobian.
-   */
-  void GetInviscidIncProjJac(const su2double* density, const su2double* velocity, const su2double* betainc2,
-                             const su2double* enthalpy, const su2double* dRhodh, const su2double* valNormal,
-                             su2double scale, su2double** projJacTensor) const;
-
-  /*!
-   * \brief Compute the low speed preconditioning matrix.
-   * \param[in] density - Value of the density.
-   * \param[in] velocity - Pointer to the velocity.
-   * \param[in] betainc2 - Value of the artificial compresibility factor.
-   * \param[in] enthalpy - Value of the enthalpy.
-   * \param[in] val_dRhodh - Value of the derivative of density w.r.t. enthalpy.
-   * \param[out] precon - Pointer to the preconditioning matrix.
-   */
-  void GetPreconditioner(const su2double* density, const su2double* velocity, const su2double* betainc2,
-                         const su2double* enthalpy, const su2double* drhodh, su2double** precon) const;
-
-  /*!
-   * \brief Compute the projection of the preconditioned inviscid Jacobian matrices.
-   * \param[in] density - Value of the density.
-   * \param[in] valLambda - Pointer to the velocity.
-   * \param[in] betainc2 - Value of the artificial compresibility factor.
-   * \param[in] valNormal - Normal vector, the norm of the vector is the area of the face.
-   * \param[out] valProjJacTensor - Pointer to the projected inviscid Jacobian.
-   */
-  void GetPreconditionedProjJac(const su2double* density, const su2double* valLambda, const su2double* betainc2,
-                                const su2double* valNormal, su2double** valProjJacTensor) const;
 
   /*!
    * \brief Compute the numerical residual.

@@ -301,21 +301,6 @@ void CIncNSSolver::ComputeStreamwisePeriodicRecoveredValues(CConfig* config, con
   SU2_OMP_SAFE_GLOBAL_ACCESS(GetStreamwisePeriodicProperties(geometry, config, iMesh);)
 }
 
-CNumerics::ResidualType<> CIncNSSolver::Viscous_Residual(unsigned long iEdge, CGeometry* geometry,
-                                                         CSolver** solverContainer, CNumerics* numerics,
-                                                         CConfig* config) {
-  const bool energyMulticomponent = config->GetMulticomponentFluid() && config->GetEnergyEquation();
-
-  /*--- Contribution to heat flux due to enthalpy diffusion for multicomponent and reacting flows ---*/
-  if (energyMulticomponent) {
-    const bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
-    const int nSpecies = config->GetnSpecies();
-    ComputeEnthalpyDiffusion(iEdge, geometry, solverContainer, numerics, nSpecies, implicit);
-  }
-
-  return ViscousResidualImpl(iEdge, geometry, solverContainer, numerics, config);
-}
-
 CIncFluxData CIncNSSolver::GetIncFluxData(const CSolver* const* solvers) const {
   auto data = CIncEulerSolver::GetIncFluxData(solvers);
   if (enthalpyDiffusion.rows() > 0) {
@@ -323,60 +308,6 @@ CIncFluxData CIncNSSolver::GetIncFluxData(const CSolver* const* solvers) const {
     data.gradEnthalpyDiffusion = &gradEnthalpyDiffusion;
   }
   return data;
-}
-
-void CIncNSSolver::ComputeEnthalpyDiffusion(unsigned long iEdge, CGeometry* geometry, CSolver** solverContainer,
-                                            CNumerics* numerics, const int nSpecies, const bool implicit) {
-  SU2_ZONE_SCOPED
-
-  CVariable* speciesNodes = solverContainer[SPECIES_SOL]->GetNodes();
-  /*--- Points in edge ---*/
-
-  auto iPoint = geometry->edges->GetNode(iEdge, 0);
-  auto jPoint = geometry->edges->GetNode(iEdge, 1);
-
-  /*--- Points coordinates, and normal vector ---*/
-
-  const su2double* normal = geometry->edges->GetNormal(iEdge);
-  const su2double* coordI = geometry->nodes->GetCoord(iPoint);
-  const su2double* coordJ = geometry->nodes->GetCoord(jPoint);
-
-  /*--- set maximum static array ---*/
-
-  /*--- Species variables, and its gradients ---*/
-  const su2double* speciesI = speciesNodes->GetSolution(iPoint);
-  const su2double* speciesJ = speciesNodes->GetSolution(jPoint);
-  CMatrixView<const su2double> speciesGradI = speciesNodes->GetGradient(iPoint);
-  CMatrixView<const su2double> speciesGradJ = speciesNodes->GetGradient(jPoint);
-
-  /*--- Compute Projected gradient for species variables ---*/
-  su2double projGradScalarVarNoCorr[MAX_TRANSPORTED_SPECIES]{0.0};
-  su2double projMeanGradScalarVar[MAX_TRANSPORTED_SPECIES]{0.0};
-  numerics->ComputeProjectedGradient(nDim, nSpecies, normal, coordI, coordJ, speciesGradI, speciesGradJ, true, speciesI,
-                                     speciesJ, projGradScalarVarNoCorr, projMeanGradScalarVar);
-
-  /*--- Enthalpy diffusion terms and their gradient (for implicit) were stored per point in Preprocessing. ---*/
-
-  const su2double* enthalpyDiffusionI = enthalpyDiffusion[iPoint];
-  const su2double* enthalpyDiffusionJ = enthalpyDiffusion[jPoint];
-  const su2double* gradEnthalpyDiffusionI = gradEnthalpyDiffusion[iPoint];
-  const su2double* gradEnthalpyDiffusionJ = gradEnthalpyDiffusion[jPoint];
-
-  /*--- Compute Enthalpy diffusion flux and its jacobian (for implicit iterations) ---*/
-  su2double fluxEnthalpyDiffusion = 0.0;
-  su2double jacFluxEnthalpyDiffusion = 0.0;
-  for (int iSpecies = 0; iSpecies < nSpecies; iSpecies++) {
-    fluxEnthalpyDiffusion +=
-        0.5 * (enthalpyDiffusionI[iSpecies] + enthalpyDiffusionJ[iSpecies]) * projMeanGradScalarVar[iSpecies];
-    if (implicit)
-      jacFluxEnthalpyDiffusion +=
-          0.5 * (gradEnthalpyDiffusionI[iSpecies] + gradEnthalpyDiffusionJ[iSpecies]) * projMeanGradScalarVar[iSpecies];
-  }
-
-  /*--- Set heat flux and jacobian (for implicit) due to enthalpy diffusion ---*/
-
-  numerics->SetHeatFluxDiffusion(fluxEnthalpyDiffusion);
-  if (implicit) numerics->SetJacHeatFluxDiffusion(jacFluxEnthalpyDiffusion);
 }
 
 void CIncNSSolver::ComputeEnthalpyDiffusionTerms(CSolver** solverContainer, const CConfig* config) {

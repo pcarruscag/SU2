@@ -322,14 +322,14 @@ FORCEINLINE void IncGridMotionFlux(const CPair<PrimVarType>& v, const Double& dR
 
   if (!implicit) return;
 
+  /*--- dU/dV is the preconditioning matrix, with the artificial compressibility (d rho / dp = 1 / beta^2) as the
+   * Jacobian of the convective flux, so that the pressure terms depend on the velocity relative to the grid. ---*/
   auto jacobian = [&](const PrimVarType& vk, const Double& dRhodh, Matrix<Double, nVar, nVar>& jac) {
-    const Double factor = 0.5 * projGridVel;
-    jac(0, nDim + 1) -= factor * dRhodh;
-    for (size_t iDim = 0; iDim < nDim; ++iDim) {
-      jac(iDim + 1, iDim + 1) -= factor * vk.Density();
-      jac(iDim + 1, nDim + 1) -= factor * dRhodh * vk.Velocity(iDim);
-    }
-    jac(nDim + 1, nDim + 1) -= factor * (vk.Density() + dRhodh * vk.Enthalpy());
+    Vector<Double, nDim> velocity;
+    for (size_t iDim = 0; iDim < nDim; ++iDim) velocity(iDim) = vk.Velocity(iDim);
+    const auto dUdV = IncPreconditioner(vk.Density(), velocity, vk.Beta2(), vk.Enthalpy(), dRhodh);
+    for (size_t iVar = 0; iVar < nVar; ++iVar)
+      for (size_t jVar = 0; jVar < nVar; ++jVar) jac(iVar, jVar) -= 0.5 * projGridVel * dUdV(iVar, jVar);
   };
   jacobian(v.i, dRhodhI, jacI);
   jacobian(v.j, dRhodhJ, jacJ);

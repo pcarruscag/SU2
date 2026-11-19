@@ -37,7 +37,6 @@
 #include "../../include/numerics_simd/CNumericsSIMD.hpp"
 #include "../../include/numerics_simd/flow/sides.hpp"
 #include "../../include/numerics/flow/compressible_flow.hpp"
-#include "../../include/numerics/flow/flow_diffusion.hpp"
 #include "../../include/numerics/flow/flow_sources.hpp"
 #include "../../include/limiters/CLimiterDetails.hpp"
 #include "../../include/output/COutput.hpp"

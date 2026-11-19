@@ -36,7 +36,7 @@
  * \brief Diffusion of the pressure correction, with a diagonal (single-equation) coefficient.
  * \note The equation has no convective term at all, so the solver runs this kernel with
  *       ScalarFluxOptions::convective cleared and the inherited CUpwScalarFlux::finalizeFlux
- *       is never reached; see CPoissonSolver::Viscous_Residual.
+ *       is never reached; see CPoissonSolver::ViscousResidual.
  * \note The diffusion coefficient is the momentum coefficient vol/A_p carried by the solver's
  *       own variables, not a flow primitive, so nothing here reads the flow's primitive row;
  *       the flow variables are only asked which points carry a strong velocity BC.

@@ -70,18 +70,6 @@ class CIncNSSolver final : public CIncEulerSolver {
   unsigned long SetPrimitiveVariables(CSolver** solverContainer, const CConfig* config) override;
 
   /*!
-   * \brief Compute the viscous contribution for a particular edge.
-   * \param[in] iEdge - Edge for which the flux and Jacobians are to be computed.
-   * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numerics - Description of the numerical method.
-   * \param[in] config - Definition of the particular problem.
-   * \return The viscous Jacobians, to be applied by the caller together with the convective part.
-   */
-  CNumerics::ResidualType<> Viscous_Residual(unsigned long iEdge, CGeometry* geometry, CSolver** solverContainer,
-                                             CNumerics* numerics, CConfig* config) override;
-
-  /*!
    * \brief Data of other solvers used by the flux kernels, and the enthalpy diffusion of multicomponent fluids.
    */
   CIncFluxData GetIncFluxData(const CSolver* const* solvers) const override;
@@ -110,17 +98,6 @@ class CIncNSSolver final : public CIncEulerSolver {
    * \param[in] iMesh - current mesh level for the multigrid.
    */
   void ComputeStreamwisePeriodicRecoveredValues(CConfig* config, const CGeometry* geometry, const unsigned short iMesh);
-  /*!
-   * \brief Compute the enthalpy due to species diffusion contribution for multicomponent and reacting flows.
-   * \param[in] iEdge - Edge for which the flux and Jacobians are to be computed.
-   * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numerics - Description of the numerical method.
-   * \param[in] nSpecies - Number of species in the mixture that a transport equation is solved.
-   * \param[in] implicit - Boolean for implicit iterations.
-   */
-  void ComputeEnthalpyDiffusion(unsigned long iEdge, CGeometry* geometry, CSolver** solverContainer,
-                                CNumerics* numerics, const int nSpecies, const bool implicit);
 
  public:
   /*!

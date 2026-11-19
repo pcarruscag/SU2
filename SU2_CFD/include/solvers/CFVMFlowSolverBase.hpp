@@ -328,6 +328,12 @@ class CFVMFlowSolverBase : public CSolver {
   void SetGhostState(const CGeometry* geometry, unsigned short marker, unsigned long iVertex);
 
   /*!
+   * \brief Set what else the boundary kernel needs for the flux of one vertex (see BoundaryKernelFlux), the
+   *        boundary conditions that use BoundaryFluxResidual set it themselves.
+   */
+  inline virtual void SetGhostFluxData(const CGeometry* geometry, unsigned short marker, unsigned long iVertex) {}
+
+  /*!
    * \brief Options of the boundary fluxes: first order, no low dissipation, and no gradient correction.
    */
   CFlowFluxOptions BoundaryFluxOptions(const CConfig* config, bool viscous, bool convective = true) const;
@@ -388,63 +394,7 @@ class CFVMFlowSolverBase : public CSolver {
    */
   inline virtual void InstantiateEdgeNumerics(const CSolver* const* solvers, const CConfig* config) {}
 
-  /*!
-   * \brief Compute the viscous contribution for a particular edge.
-   * \note The convective residual methods include a call to this for each edge, this allows convective and
-   *       viscous loops to be "fused". Only the residual is applied here, the Jacobians are returned so that
-   *       the caller can update the system matrix in a single operation together with the convective part
-   *       (a requirement of quantized matrix storage).
-   * \param[in] iEdge - Edge for which the flux and Jacobians are to be computed.
-   * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numerics - Description of the numerical method.
-   * \param[in] config - Definition of the particular problem.
-   * \return The viscous Jacobians (null for inviscid solvers).
-   */
-  inline virtual CNumerics::ResidualType<> Viscous_Residual(unsigned long iEdge, CGeometry* geometry,
-                                                            CSolver** solverContainer, CNumerics* numerics,
-                                                            CConfig* config) {
-    return CNumerics::ResidualType<>(nullptr, nullptr, nullptr);
-  }
-  CNumerics::ResidualType<> ViscousResidualImpl(unsigned long iEdge, CGeometry* geometry, CSolver** solverContainer,
-                                                CNumerics* numerics, CConfig* config);
   using CSolver::ViscousResidual; /*--- Silence warning ---*/
-
-  /*!
-   * \brief Update the Jacobian for one edge with the fused convective and viscous contributions.
-   * \note Both contributions must be applied at once because in quantized mode the
-   *       off-diagonal blocks of the matrix can only be overwritten, not accumulated.
-   * \param[in] iEdge - Edge index for the off-diagonal blocks.
-   * \param[in] iPoint, jPoint - Points connected by the edge (diagonal blocks).
-   * \param[in] conv - Convective residual/Jacobians (added to i, subtracted from j).
-   * \param[in] visc - Viscous residual/Jacobians (subtracted from i, added to j), may hold null Jacobians.
-   */
-  inline void UpdateJacobian(unsigned long iEdge, unsigned long iPoint, unsigned long jPoint,
-                             const CNumerics::ResidualType<>& conv, const CNumerics::ResidualType<>& visc) {
-    /*--- Lazy element-wise difference, presented with the [i][j] access the matrix expects. ---*/
-    struct CJacobianDifference {
-      const su2double* const* conv;
-      const su2double* const* visc;
-      struct Row {
-        const su2double *c, *v;
-        su2double operator[](unsigned long j) const { return c[j] - v[j]; }
-      };
-      Row operator[](unsigned long i) const { return {conv[i], visc[i]}; }
-    };
-    if (visc.jacobianI != nullptr) {
-      const CJacobianDifference jacI{conv.jacobianI, visc.jacobianI};
-      const CJacobianDifference jacJ{conv.jacobianJ, visc.jacobianJ};
-      if (reducerStrategy)
-        jacobian.SetBlocks(iEdge, jacI, jacJ);
-      else
-        jacobian.UpdateBlocks<true>(iEdge, iPoint, jPoint, jacI, jacJ);
-    } else {
-      if (reducerStrategy)
-        jacobian.SetBlocks(iEdge, conv.jacobianI, conv.jacobianJ);
-      else
-        jacobian.UpdateBlocks<true>(iEdge, iPoint, jPoint, conv.jacobianI, conv.jacobianJ);
-    }
-  }
 
   /*!
    * \brief Compute a suitable under-relaxation parameter to limit the change in the solution variables over a nonlinear

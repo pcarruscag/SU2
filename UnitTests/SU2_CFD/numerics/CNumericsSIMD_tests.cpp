@@ -33,10 +33,6 @@
 #include "../../../SU2_CFD/include/numerics_simd/flow/convection/incompressible.hpp"
 #include "../../../SU2_CFD/include/numerics_simd/flow/diffusion/inc_viscous_flux.hpp"
 #include "../../../SU2_CFD/include/numerics_simd/CNumericsSIMDKernel.hpp"
-#include "../../../SU2_CFD/include/numerics/flow/convection/fds.hpp"
-#include "../../../SU2_CFD/include/numerics/flow/convection/centered.hpp"
-#include "../../../SU2_CFD/include/numerics/flow/convection/pressure_based.hpp"
-#include "../../../SU2_CFD/include/numerics/flow/flow_diffusion.hpp"
 #include "../../../SU2_CFD/include/limiters/CLimiterDetails.hpp"
 
 #include "catch.hpp"
@@ -490,9 +486,20 @@ passivedouble RealGasRoeFormsDifference(passivedouble delta) {
 struct CIncCase {
   UnitQuadTestCase testCase;
 
-  explicit CIncCase(const std::string& options, const std::string& thermo =
-                                                    "INC_ENERGY_EQUATION= YES\nINC_DENSITY_MODEL= VARIABLE\n"
-                                                    "FLUID_MODEL= INC_IDEAL_GAS") {
+  static constexpr const char* VARIABLE_DENSITY =
+      "INC_ENERGY_EQUATION= YES\nINC_DENSITY_MODEL= VARIABLE\nFLUID_MODEL= INC_IDEAL_GAS";
+  static constexpr const char* CONSTANT_DENSITY =
+      "INC_ENERGY_EQUATION= NO\nINC_DENSITY_MODEL= CONSTANT\nFLUID_MODEL= CONSTANT_DENSITY";
+
+  /*! \brief Smooth non-uniform flow, the uniform initial conditions, or a linear flow (constant gradients). */
+  enum class Field { SMOOTH, UNIFORM, LINEAR };
+
+  /*--- Gradients of the velocity and of the enthalpy of the linear flow. ---*/
+  const su2double linearGradVel[3][3] = {{0.3, -0.2, 0.1}, {0.15, 0.25, -0.1}, {-0.05, 0.2, -0.4}};
+  su2double linearGradH[3] = {};
+
+  explicit CIncCase(const std::string& options, const std::string& thermo = VARIABLE_DENSITY,
+                    Field field = Field::SMOOTH) {
     auto& s = testCase.configOptions;
     auto erase = [&](const std::string& line) { s.erase(s.find(line), line.size()); };
     erase("KIND_VERIFICATION_SOLUTION=MMS_NS_UNIT_QUAD\n");
@@ -515,7 +522,23 @@ struct CIncCase {
     auto* nodes = solver->GetNodes();
     const auto nDim = geometry.GetnDim();
 
-    for (auto iPoint = 0ul; iPoint < geometry.GetnPoint(); ++iPoint) {
+    /*--- A few percent of the (nondimensional) initial temperature across the box. ---*/
+    const su2double temperature = config.GetIncTemperatureInit() / config.GetTemperatureRef();
+    const su2double linearGradT[] = {0.02 * temperature, 0.04 * temperature, -0.015 * temperature};
+    for (auto iDim = 0u; iDim < nDim; ++iDim) linearGradH[iDim] = config.GetSpecificHeatCpND() * linearGradT[iDim];
+    for (auto iPoint = 0ul; iPoint < geometry.GetnPoint() && field == Field::LINEAR; ++iPoint) {
+      const auto* x = geometry.nodes->GetCoord(iPoint);
+      nodes->SetSolution(iPoint, 0, nodes->GetSolution(iPoint, 0) + 0.2 * (x[0] - 0.5 * x[1] + 0.3 * x[2]));
+      for (auto iDim = 0u; iDim < nDim; ++iDim) {
+        const su2double vel =
+            nodes->GetSolution(iPoint, iDim + 1) + GeometryToolbox::DotProduct(nDim, linearGradVel[iDim], x);
+        nodes->SetSolution(iPoint, iDim + 1, vel);
+      }
+      if (config.GetEnergyEquation())
+        nodes->SetSolution(iPoint, nDim + 1,
+                           nodes->GetSolution(iPoint, nDim + 1) + GeometryToolbox::DotProduct(nDim, linearGradH, x));
+    }
+    for (auto iPoint = 0ul; iPoint < geometry.GetnPoint() && field == Field::SMOOTH; ++iPoint) {
       const auto* x = geometry.nodes->GetCoord(iPoint);
       nodes->SetSolution(iPoint, 0, nodes->GetSolution(iPoint, 0) + 0.2 * sin(3 * x[0] + 2 * x[1]) * cos(2 * x[2] + 1));
       for (auto iDim = 0u; iDim < nDim; ++iDim) {
@@ -556,25 +579,50 @@ su2activevector IncPBMassFluxes(CIncCase& c, const Normals& normals, const su2ve
 }
 
 /*!
- * \brief Kinds of legacy convective numerics of the comparisons with the kernels.
+ * \brief Non-uniform grid velocity, for the cases with GRID_MOVEMENT= STEADY_TRANSLATION.
  */
-enum class IncLegacy { AC, PB_UPWIND, PB_CENTRAL };
+void SetIncGridVelocity(CIncCase& c) {
+  auto& geometry = *c.testCase.geometry;
+  for (auto iPoint = 0ul; iPoint < geometry.GetnPoint(); ++iPoint) {
+    const auto* x = geometry.nodes->GetCoord(iPoint);
+    const su2double gridVel[] = {0.3 * x[1] - 0.1, 0.2 * x[2] + 0.4 * x[0], -0.25 * x[0] * x[1]};
+    geometry.nodes->SetGridVel(iPoint, gridVel);
+  }
+}
 
 /*!
- * \brief Compares an incompressible kernel, edge by edge, with the legacy numerics (CUpwFDSIncFlow, CCentJSTIncFlow,
- * CCentLaxIncFlow, CPBConvectionUpwind or CPBConvectionCentral, and CAvgGradIncFlow) fed as by the solver loops,
- * including their MUSCL reconstruction. The pressure-based numerics use mass fluxes of mixed sign.
+ * \brief Exact projected flux of an incompressible primitive state, relative to a grid velocity. The artificial
+ * compressibility method has the mass flux of the state and the pressure, the pressure-based method advects the
+ * velocity and enthalpy with a given mass flux. Without the energy equation its flux is zero.
+ */
+void IncExactFlux(const su2double* v, const su2double* normal, const su2double* gridVel, const su2double* massFlux,
+                  bool energy, su2double* flux) {
+  constexpr unsigned short nDim = 3;
+  const CIncEulerVariable::CIndices<unsigned short> idx(nDim, 0);
+  su2double mdot = 0;
+  for (auto iDim = 0u; iDim < nDim; ++iDim)
+    mdot += v[idx.Density()] * (v[idx.Velocity() + iDim] - gridVel[iDim]) * normal[iDim];
+  if (massFlux) mdot = *massFlux;
+  flux[0] = mdot;
+  for (auto iDim = 0u; iDim < nDim; ++iDim) {
+    flux[iDim + 1] = mdot * v[idx.Velocity() + iDim] + (massFlux ? 0.0 : v[idx.Pressure()] * normal[iDim]);
+  }
+  flux[nDim + 1] = energy ? mdot * v[idx.Enthalpy()] : 0.0;
+}
+
+/*!
+ * \brief In a uniform flow the dissipation, the reconstruction, and the viscous flux vanish, the flux of each edge
+ * computed by an incompressible kernel is the exact flux (relative to the mean grid velocity of the edge).
+ * \param[in] pb - Whether the kernel is of the pressure-based method (mass fluxes of mixed sign).
  */
 template <class Kernel>
-void CompareIncLegacy(CIncCase& c, passivedouble tol, IncLegacy kind = IncLegacy::AC) {
+void CheckIncUniformFlow(CIncCase& c, bool pb) {
   auto& config = *c.testCase.config;
   auto& geometry = *c.testCase.geometry;
-  auto& nodes = *static_cast<CIncEulerVariable*>(c.testCase.solver[FLOW_SOL]->GetNodes());
-  const auto& ns = static_cast<const CIncNSVariable&>(nodes);
+  const auto& nodes = *static_cast<CIncEulerVariable*>(c.testCase.solver[FLOW_SOL]->GetNodes());
   constexpr unsigned short nDim = 3, nVar = nDim + 2;
   REQUIRE(geometry.GetnDim() == nDim);
 
-  const bool pb = kind != IncLegacy::AC;
   const auto nEdge = geometry.GetnEdge();
   su2vector<unsigned long> pointI(nEdge), pointJ(nEdge);
   for (auto iEdge = 0ul; iEdge < nEdge; ++iEdge) {
@@ -589,252 +637,259 @@ void CompareIncLegacy(CIncCase& c, passivedouble tol, IncLegacy kind = IncLegacy
   const Kernel kernel(config, iMesh, data);
   const auto opt = kernel.InteriorOptions(config);
   const CFlowInteriorSides<CIncEulerVariable> sides{nodes, geometry};
-  constexpr unsigned short nPrimVar = nDim + 10;
 
-  const bool centered = pb ? kind == IncLegacy::PB_CENTRAL : config.GetKindConvNumSchemeFlow() == SPACE_CENTERED;
-  const bool lax = !pb && centered && config.GetKindCenteredFlow() == CENTERED::LAX;
-  const bool ld2 = !pb && centered && config.GetKindCenteredFlow() == CENTERED::LD2;
-  std::unique_ptr<CNumerics> convPtr;
-  if (kind == IncLegacy::PB_UPWIND)
-    convPtr.reset(new CPBConvectionUpwind(nDim, nVar, &config));
-  else if (kind == IncLegacy::PB_CENTRAL)
-    convPtr.reset(new CPBConvectionCentral(nDim, nVar, &config));
-  else if (!centered)
-    convPtr.reset(new CUpwFDSIncFlow(nDim, nVar, &config));
-  else if (lax)
-    convPtr.reset(new CCentLaxIncFlow(nDim, nVar, &config));
-  else
-    convPtr.reset(new CCentJSTIncFlow(nDim, nVar, &config));
-  auto& conv = *convPtr;
-  CAvgGradIncFlow visc(nDim, nVar, true, &config);
-
-  /*--- The centered loops do not reconstruct. ---*/
-  const bool muscl = config.GetMUSCLFlow() && !centered;
-  const bool limiter = config.GetKindSlopeLimitFlow() != LIMITER::NONE;
-  const su2double kappa = config.GetMUSCLKappaFlow();
-  const auto nPrimVarGrad = nDim + 4;
-
-  passivedouble maxFlux = 0, maxJac = 0, maxDiffFlux = 0, maxDiffJac = 0;
-
-  for (auto iEdge = 0ul; iEdge < geometry.GetnEdge(); ++iEdge) {
-    const auto iPoint = geometry.edges->GetNode(iEdge, 0);
-    const auto jPoint = geometry.edges->GetNode(iEdge, 1);
-
-    /*--- Kernel. ---*/
-    su2double flux[nVar], jacI[nVar][nVar], jacJ[nVar][nVar];
-    kernel.ComputeFlux(opt, iEdge, sides,
-                       [&](unsigned long, unsigned long, const auto& f, const auto& jI, const auto& jJ) {
-                         for (auto iVar = 0u; iVar < nVar; ++iVar) {
-                           flux[iVar] = f(iVar);
-                           for (auto jVar = 0u; jVar < nVar; ++jVar) {
-                             jacI[iVar][jVar] = jI(iVar, jVar);
-                             jacJ[iVar][jVar] = jJ(iVar, jVar);
-                           }
-                         }
-                       });
-
-    /*--- Legacy, reconstruction as in the solver loop. ---*/
-    const su2double* vI = nodes.GetPrimitive(iPoint);
-    const su2double* vJ = nodes.GetPrimitive(jPoint);
-    su2double primI[nPrimVar] = {0.0}, primJ[nPrimVar] = {0.0};
-    for (auto iVar = 0u; iVar < nPrimVar; ++iVar) {
-      primI[iVar] = vI[iVar];
-      primJ[iVar] = vJ[iVar];
-    }
-    if (muscl) {
-      su2double vectorIj[nDim];
-      GeometryToolbox::Distance(nDim, geometry.nodes->GetCoord(jPoint), geometry.nodes->GetCoord(iPoint), vectorIj);
-      for (auto iVar = 0u; iVar < nPrimVarGrad; ++iVar) {
-        const su2double vIj = vJ[iVar] - vI[iVar];
-        const su2double projI = LimiterHelpers<>::UmusclProjection(
-            GeometryToolbox::DotProduct(nDim, nodes.GetGradientReconstruction(iPoint)[iVar], vectorIj), vIj, kappa);
-        const su2double projJ = LimiterHelpers<>::UmusclProjection(
-            GeometryToolbox::DotProduct(nDim, nodes.GetGradientReconstruction(jPoint)[iVar], vectorIj), vIj, kappa);
-        const su2double limI = limiter ? nodes.GetLimiterPrimitive(iPoint, iVar) : 1.0;
-        const su2double limJ = limiter ? nodes.GetLimiterPrimitive(jPoint, iVar) : 1.0;
-        primI[iVar] = vI[iVar] + 0.5 * limI * projI;
-        primJ[iVar] = vJ[iVar] - 0.5 * limJ * projJ;
-      }
-    }
-    conv.SetNormal(geometry.edges->GetNormal(iEdge));
-    conv.SetPrimitive(primI, primJ);
-    if (pb) conv.SetMassFlux(massFluxes[iEdge]);
-    if (centered && !pb) {
-      conv.SetNeighbor(geometry.nodes->GetnNeighbor(iPoint), geometry.nodes->GetnNeighbor(jPoint));
-      conv.SetLambda(nodes.GetLambda(iPoint), nodes.GetLambda(jPoint));
-      if (!lax) {
-        conv.SetUndividedLaplacian(nodes.GetUndividedLaplacian(iPoint), nodes.GetUndividedLaplacian(jPoint));
-        conv.SetSensor(nodes.GetSensor(iPoint), nodes.GetSensor(jPoint));
-      }
-      if (ld2) {
-        conv.SetPrimVarGradient(nodes.GetGradientPrimitive(iPoint), nodes.GetGradientPrimitive(jPoint));
-        conv.SetCoord(geometry.nodes->GetCoord(iPoint), geometry.nodes->GetCoord(jPoint));
-      }
-    }
+  passivedouble maxFlux = 0, maxDiff = 0;
+  for (auto iEdge = 0ul; iEdge < nEdge; ++iEdge) {
+    su2double flux[nVar] = {};
+    kernel.ComputeFlux(opt, iEdge, sides, [&](unsigned long, unsigned long, const auto& f, const auto&, const auto&) {
+      for (auto iVar = 0u; iVar < nVar; ++iVar) flux[iVar] = f(iVar);
+    });
+    su2double gridVel[nDim] = {};
     if (config.GetDynamicGrid()) {
-      conv.SetGridVel(geometry.nodes->GetGridVel(iPoint), geometry.nodes->GetGridVel(jPoint));
-    }
-    const auto convRes = conv.ComputeResidual(&config);
-
-    visc.SetCoord(geometry.nodes->GetCoord(iPoint), geometry.nodes->GetCoord(jPoint));
-    visc.SetNormal(geometry.edges->GetNormal(iEdge));
-    visc.SetPrimitive(vI, vJ);
-    visc.SetPrimVarGradient(nodes.GetGradientPrimitive(iPoint), nodes.GetGradientPrimitive(jPoint));
-    visc.SetTauWall(ns.GetTauWall(iPoint), ns.GetTauWall(jPoint));
-    const auto viscRes = visc.ComputeResidual(&config);
-
-    for (auto iVar = 0u; iVar < nVar; ++iVar) {
-      const passivedouble ref = SU2_TYPE::GetValue(convRes.residual[iVar] - viscRes.residual[iVar]);
-      maxFlux = std::max(maxFlux, std::abs(ref));
-      maxDiffFlux = std::max(maxDiffFlux, std::abs(SU2_TYPE::GetValue(flux[iVar]) - ref));
-      for (auto jVar = 0u; jVar < nVar; ++jVar) {
-        const passivedouble refI = SU2_TYPE::GetValue(convRes.jacobianI[iVar][jVar] - viscRes.jacobianI[iVar][jVar]);
-        const passivedouble refJ = SU2_TYPE::GetValue(convRes.jacobianJ[iVar][jVar] - viscRes.jacobianJ[iVar][jVar]);
-        maxJac = std::max(maxJac, std::max(std::abs(refI), std::abs(refJ)));
-        maxDiffJac = std::max(maxDiffJac, std::abs(SU2_TYPE::GetValue(jacI[iVar][jVar]) - refI));
-        maxDiffJac = std::max(maxDiffJac, std::abs(SU2_TYPE::GetValue(jacJ[iVar][jVar]) - refJ));
+      for (auto iDim = 0u; iDim < nDim; ++iDim) {
+        gridVel[iDim] =
+            0.5 * (geometry.nodes->GetGridVel(pointI[iEdge])[iDim] + geometry.nodes->GetGridVel(pointJ[iEdge])[iDim]);
       }
     }
+    const su2double mdot = massFluxes[iEdge];
+    su2double exact[nVar];
+    IncExactFlux(nodes.GetPrimitive()[pointI[iEdge]], geometry.edges->GetNormal(iEdge), gridVel, pb ? &mdot : nullptr,
+                 config.GetEnergyEquation(), exact);
+    for (auto iVar = 0u; iVar < nVar; ++iVar) {
+      REQUIRE(std::isfinite(SU2_TYPE::GetValue(flux[iVar])));
+      maxFlux = std::max(maxFlux, std::abs(SU2_TYPE::GetValue(exact[iVar])));
+      maxDiff = std::max(maxDiff, std::abs(SU2_TYPE::GetValue(flux[iVar] - exact[iVar])));
+    }
   }
-  INFO("max flux " << maxFlux << " max difference " << maxDiffFlux);
-  INFO("max Jacobian " << maxJac << " max difference " << maxDiffJac);
+  INFO("max flux " << maxFlux << " max difference " << maxDiff);
   REQUIRE(maxFlux > 0);
-  REQUIRE(maxJac > 0);
-  CHECK(maxDiffFlux <= tol * maxFlux);
-  CHECK(maxDiffJac <= tol * maxJac);
+  CHECK(maxDiff <= 1e-12 * maxFlux);
 }
 
 /*!
- * \brief Non-uniform grid velocity, for the cases with GRID_MOVEMENT= STEADY_TRANSLATION.
+ * \brief Ghost points of the first marker of an incompressible case (see CFVMFlowSolverBase::SetGhostState), with the
+ * interior states, or with perturbed pressure, velocity, temperature, density and enthalpy, and the transport
+ * properties of the interior (as the boundary conditions). The pressure-based method gives the mass flux of the
+ * faces, the flow enters the domain through this marker, the perturbation makes some faces outflow.
  */
-void SetIncGridVelocity(CIncCase& c) {
-  auto& geometry = *c.testCase.geometry;
-  for (auto iPoint = 0ul; iPoint < geometry.GetnPoint(); ++iPoint) {
-    const auto* x = geometry.nodes->GetCoord(iPoint);
-    const su2double gridVel[] = {0.3 * x[1] - 0.1, 0.2 * x[2] + 0.4 * x[0], -0.25 * x[0] * x[1]};
-    geometry.nodes->SetGridVel(iPoint, gridVel);
-  }
-}
-
-/*!
- * \brief Compares the incompressible boundary kernel (FDS and viscous flux, see
- * CFVMFlowSolverBase::BoundaryFluxResidual) on all the vertices of the first marker with the legacy numerics
- * (CUpwFDSIncFlow and CAvgGradIncFlow without gradient correction) fed as by the boundary conditions, for ghost states
- * that differ from the interior states. \param[in] viscous - Whether the viscous flux is added (the options of the
- * boundaries can turn it off).
- */
-void CompareIncBoundaryLegacy(CIncCase& c, bool viscous, passivedouble tol, bool pb = false) {
-  auto& config = *c.testCase.config;
-  auto& geometry = *c.testCase.geometry;
-  auto& nodes = *static_cast<CIncEulerVariable*>(c.testCase.solver[FLOW_SOL]->GetNodes());
-  constexpr unsigned short nDim = 3, nVar = nDim + 2;
-  REQUIRE(geometry.GetnDim() == nDim);
-
-  const unsigned short marker = 0;
-  const auto nVertex = geometry.GetnVertex(marker);
-  const auto nPrimVar = c.testCase.solver[FLOW_SOL]->GetnPrimVar();
-  REQUIRE(nVertex > 0);
-
-  /*--- Ghost states: the interior states with perturbed pressure, velocity, temperature, density and enthalpy, and
-   * the transport properties of the interior (as the boundary conditions). ---*/
-  su2activematrix ghost(nVertex, nPrimVar), ghostNormal(nVertex, nDim), ghostCoord(nVertex, nDim);
-  su2vector<unsigned long> ghostPoint(nVertex);
-  for (auto iVertex = 0ul; iVertex < nVertex; ++iVertex) {
-    const auto* vertex = geometry.vertex[marker][iVertex];
-    const auto iPoint = vertex->GetNode();
-    const auto* x = geometry.nodes->GetCoord(iPoint);
-    for (auto iVar = 0u; iVar < nPrimVar; ++iVar) ghost(iVertex, iVar) = nodes.GetPrimitive()(iPoint, iVar);
-    ghost(iVertex, 0) += 0.3 * cos(2 * x[0] + x[1] - x[2]);
-    for (auto iDim = 0u; iDim < nDim; ++iDim)
-      ghost(iVertex, iDim + 1) *= 1 - 0.15 * sin(x[iDim] + 2 * x[(iDim + 2) % 3]);
-    const su2double factor = 1 + 0.03 * sin(x[0] + x[1] + x[2]);
-    for (auto iVar : {nDim + 1, nDim + 2, nDim + 3}) ghost(iVertex, iVar) *= factor;
-    ghostPoint[iVertex] = iPoint;
-    for (auto iDim = 0u; iDim < nDim; ++iDim) ghostNormal(iVertex, iDim) = -vertex->GetNormal(iDim);
-    GeometryToolbox::PointPointReflect(nDim, geometry.nodes->GetCoord(vertex->GetNormalNeighbor()),
-                                       geometry.nodes->GetCoord(iPoint), ghostCoord[iVertex]);
-  }
-
-  /*--- The pressure-based method gives the mass flux of the faces (CPBConvectionUpwind as by the boundaries), the
-   * flow enters the domain through this marker, the perturbation makes some faces outflow. ---*/
-  const auto massFluxes = IncPBMassFluxes(c, ghostNormal, ghostPoint, ghostPoint, nDim, 3.0);
-
-  int iMesh = MESH_0;
-  CIncFluxData data;
-  if (pb) data.massFluxes = &massFluxes;
-  using Viscous = CIncompressibleViscousFlux<nDim, su2double>;
-  std::unique_ptr<const CIncFlowBoundaryNumerics> kernelPtr;
-  if (pb)
-    kernelPtr.reset(new CFlowBoundaryKernel<CIncPBUpwindScheme<Viscous> >(config, iMesh, data));
-  else
-    kernelPtr.reset(new CFlowBoundaryKernel<CIncFDSScheme<Viscous> >(config, iMesh, data));
-  const auto& kernel = *kernelPtr;
+struct CIncBoundary {
+  static constexpr unsigned short nDim = 3, nVar = nDim + 2, marker = 0;
+  CIncCase& c;
+  CIncEulerVariable& nodes;
+  unsigned long nVertex;
+  su2activematrix ghost, ghostNormal, ghostCoord;
   const su2activematrix ghostSecondary;
-  const CIncFlowBoundarySides sides{
-      nodes, geometry, {nodes, ghost, ghostSecondary, ghostPoint.data()}, ghostNormal, ghostCoord};
-  CFlowFluxOptions opt;
-  opt.implicit = true;
-  opt.muscl = false;
-  opt.lowDissipation = false;
+  su2vector<unsigned long> ghostPoint;
+  su2activevector massFluxes;
+
+  CIncBoundary(CIncCase& c_, bool perturbed)
+      : c(c_), nodes(*static_cast<CIncEulerVariable*>(c.testCase.solver[FLOW_SOL]->GetNodes())) {
+    const auto& geometry = *c.testCase.geometry;
+    REQUIRE(geometry.GetnDim() == nDim);
+    nVertex = geometry.GetnVertex(marker);
+    REQUIRE(nVertex > 0);
+    const auto nPrimVar = c.testCase.solver[FLOW_SOL]->GetnPrimVar();
+    ghost.resize(nVertex, nPrimVar);
+    ghostNormal.resize(nVertex, nDim);
+    ghostCoord.resize(nVertex, nDim);
+    ghostPoint.resize(nVertex);
+
+    for (auto iVertex = 0ul; iVertex < nVertex; ++iVertex) {
+      const auto* vertex = geometry.vertex[marker][iVertex];
+      const auto iPoint = vertex->GetNode();
+      const auto* x = geometry.nodes->GetCoord(iPoint);
+      for (auto iVar = 0u; iVar < nPrimVar; ++iVar) ghost(iVertex, iVar) = nodes.GetPrimitive()(iPoint, iVar);
+      if (perturbed) {
+        ghost(iVertex, 0) += 0.3 * cos(2 * x[0] + x[1] - x[2]);
+        for (auto iDim = 0u; iDim < nDim; ++iDim)
+          ghost(iVertex, iDim + 1) *= 1 - 0.15 * sin(x[iDim] + 2 * x[(iDim + 2) % 3]);
+        const su2double factor = 1 + 0.03 * sin(x[0] + x[1] + x[2]);
+        for (auto iVar : {nDim + 1, nDim + 2, nDim + 3}) ghost(iVertex, iVar) *= factor;
+      }
+      ghostPoint[iVertex] = iPoint;
+      for (auto iDim = 0u; iDim < nDim; ++iDim) ghostNormal(iVertex, iDim) = -vertex->GetNormal(iDim);
+      GeometryToolbox::PointPointReflect(nDim, geometry.nodes->GetCoord(vertex->GetNormalNeighbor()),
+                                         geometry.nodes->GetCoord(iPoint), ghostCoord[iVertex]);
+    }
+    massFluxes = IncPBMassFluxes(c, ghostNormal, ghostPoint, ghostPoint, nDim, 3.0);
+  }
+
+  CIncFlowBoundarySides Sides() const {
+    return {nodes, *c.testCase.geometry, {nodes, ghost, ghostSecondary, ghostPoint.data()}, ghostNormal, ghostCoord};
+  }
+
+  /*!
+   * \brief The FDS or pressure-based (upwind) boundary kernel, as created by the solver.
+   */
+  std::unique_ptr<const CIncFlowBoundaryNumerics> Kernel(bool pb) const {
+    int iMesh = MESH_0;
+    CIncFluxData data;
+    if (pb) data.massFluxes = &massFluxes;
+    using Viscous = CIncompressibleViscousFlux<nDim, su2double>;
+    const auto& config = *c.testCase.config;
+    if (pb) return std::make_unique<const CFlowBoundaryKernel<CIncPBUpwindScheme<Viscous> > >(config, iMesh, data);
+    return std::make_unique<const CFlowBoundaryKernel<CIncFDSScheme<Viscous> > >(config, iMesh, data);
+  }
+
+  /*!
+   * \brief Sets the solution (pressure, velocity, enthalpy) of a point, and recomputes its primitive variables.
+   */
+  void SetSolution(unsigned long iPoint, const su2double* solution) {
+    for (auto iVar = 0u; iVar < nVar; ++iVar) nodes.SetSolution(iPoint, iVar, solution[iVar]);
+    REQUIRE(nodes.SetPrimVar(iPoint, c.testCase.solver[FLOW_SOL]->GetFluidModel()));
+  }
+};
+
+/*!
+ * \brief With ghost states equal to the interior states, the flux of the boundary kernel is the exact flux, and its
+ * Jacobian (w.r.t. the solution of the interior point) matches central finite differences of the flux, the upwind
+ * dissipation of the FDS scheme does not depend on the states. The mass fluxes of the pressure-based method are
+ * frozen, and its first row is not checked (the method discards it).
+ * \param[in] viscous - Whether the viscous flux is added, then the flow must be uniform and the Jacobian is not checked
+ * (it is approximate).
+ */
+void CheckIncBoundaryZeroJump(CIncCase& c, bool pb, passivedouble tol, bool viscous = false) {
+  CIncBoundary bc(c, false);
+  constexpr auto nDim = CIncBoundary::nDim, nVar = CIncBoundary::nVar;
+  const auto& config = *c.testCase.config;
+  const auto& geometry = *c.testCase.geometry;
+  const auto kernelPtr = bc.Kernel(pb);
+  const auto& kernel = *kernelPtr;
+  const auto sides = bc.Sides();
+  auto opt = InviscidOptions(true);
   opt.viscous = viscous;
-  opt.correctGradient = false;
+  const CIncEulerVariable::CIndices<unsigned short> idx(nDim, 0);
 
-  std::unique_ptr<CNumerics> convPtr;
-  if (pb)
-    convPtr.reset(new CPBConvectionUpwind(nDim, nVar, &config));
-  else
-    convPtr.reset(new CUpwFDSIncFlow(nDim, nVar, &config));
-  auto& conv = *convPtr;
-  CAvgGradIncFlow visc(nDim, nVar, false, &config);
-
-  passivedouble maxFlux = 0, maxJac = 0, maxDiffFlux = 0, maxDiffJac = 0;
-  for (auto iVertex = 0ul; iVertex < nVertex; ++iVertex) {
-    const auto iPoint = ghostPoint[iVertex];
+  passivedouble maxFlux = 0, maxDiffFlux = 0, maxAbs = 0, maxDiff = 0, maxFd = 0, maxAnalytic = 0;
+  unsigned maxRow = 0, maxCol = 0;
+  for (auto iVertex = 0ul; iVertex < bc.nVertex; ++iVertex) {
+    const auto iPoint = bc.ghostPoint[iVertex];
     su2double flux[nVar] = {}, jac[nVar * nVar] = {};
     kernel.ComputeFlux(iVertex, sides, opt, flux, jac);
 
-    const su2double* vI = nodes.GetPrimitive(iPoint);
-    const su2double* vJ = &ghost(iVertex, 0);
-    conv.SetNormal(ghostNormal[iVertex]);
-    conv.SetPrimitive(vI, vJ);
-    if (pb) conv.SetMassFlux(massFluxes[iVertex]);
-    if (config.GetDynamicGrid()) {
-      conv.SetGridVel(geometry.nodes->GetGridVel(iPoint), geometry.nodes->GetGridVel(iPoint));
-    }
-    const auto convRes = conv.ComputeResidual(&config);
-
-    su2double ref[nVar], refJac[nVar][nVar];
+    /*--- Exact flux. ---*/
+    const su2double zero[nDim] = {};
+    const su2double* gridVel = config.GetDynamicGrid() ? geometry.nodes->GetGridVel(iPoint) : zero;
+    const su2double mdot = bc.massFluxes[iVertex];
+    su2double exact[nVar];
+    IncExactFlux(bc.nodes.GetPrimitive(iPoint), bc.ghostNormal[iVertex], gridVel, pb ? &mdot : nullptr,
+                 config.GetEnergyEquation(), exact);
     for (auto iVar = 0u; iVar < nVar; ++iVar) {
-      ref[iVar] = convRes.residual[iVar];
-      for (auto jVar = 0u; jVar < nVar; ++jVar) refJac[iVar][jVar] = convRes.jacobianI[iVar][jVar];
+      maxFlux = std::max(maxFlux, std::abs(SU2_TYPE::GetValue(exact[iVar])));
+      maxDiffFlux = std::max(maxDiffFlux, std::abs(SU2_TYPE::GetValue(flux[iVar] - exact[iVar])));
     }
-    if (viscous) {
-      visc.SetNormal(ghostNormal[iVertex]);
-      visc.SetCoord(geometry.nodes->GetCoord(iPoint), ghostCoord[iVertex]);
-      visc.SetPrimitive(vI, vJ);
-      visc.SetPrimVarGradient(nodes.GetGradientPrimitive(iPoint), nodes.GetGradientPrimitive(iPoint));
-      const auto viscRes = visc.ComputeResidual(&config);
-      for (auto iVar = 0u; iVar < nVar; ++iVar) {
-        ref[iVar] -= viscRes.residual[iVar];
-        for (auto jVar = 0u; jVar < nVar; ++jVar) refJac[iVar][jVar] -= viscRes.jacobianI[iVar][jVar];
+    if (viscous) continue;
+
+    /*--- Finite differences, the steps are relative to the scale of each variable. ---*/
+    su2double solution[nVar], perturbed[nVar];
+    for (auto iVar = 0u; iVar < nVar; ++iVar) solution[iVar] = bc.nodes.GetSolution(iPoint, iVar);
+    const su2double speed = sqrt(bc.nodes.GetVelocity2(iPoint));
+    const su2double density = bc.nodes.GetPrimitive(iPoint, idx.Density());
+    const su2double beta2 = bc.nodes.GetPrimitive(iPoint, idx.Beta());
+
+    for (auto jVar = 0u; jVar < nVar; ++jVar) {
+      su2double scale = fabs(solution[jVar]);
+      if (jVar == 0) scale += density * speed * speed;
+      if (jVar > 0 && jVar <= nDim) scale = speed;
+      const su2double step = 1e-6 * scale;
+      su2double fluxP[nVar] = {}, fluxM[nVar] = {}, dummy[nVar * nVar] = {};
+      for (const int sign : {1, -1}) {
+        for (auto iVar = 0u; iVar < nVar; ++iVar) perturbed[iVar] = solution[iVar];
+        perturbed[jVar] += sign * step;
+        bc.SetSolution(iPoint, perturbed);
+        /*--- The artificial compressibility, the Jacobians are w.r.t. a density that depends on the pressure. ---*/
+        if (jVar == 0) REQUIRE(!bc.nodes.SetDensity(iPoint, density + sign * step / beta2));
+        kernel.ComputeFlux(iVertex, sides, opt, sign > 0 ? fluxP : fluxM, dummy);
       }
-    }
+      bc.SetSolution(iPoint, solution);
 
-    for (auto iVar = 0u; iVar < nVar; ++iVar) {
-      maxFlux = std::max(maxFlux, std::abs(SU2_TYPE::GetValue(ref[iVar])));
-      maxDiffFlux = std::max(maxDiffFlux, std::abs(SU2_TYPE::GetValue(flux[iVar] - ref[iVar])));
-      for (auto jVar = 0u; jVar < nVar; ++jVar) {
-        maxJac = std::max(maxJac, std::abs(SU2_TYPE::GetValue(refJac[iVar][jVar])));
-        maxDiffJac = std::max(maxDiffJac, std::abs(SU2_TYPE::GetValue(jac[iVar * nVar + jVar] - refJac[iVar][jVar])));
+      for (auto iVar = pb ? 1u : 0u; iVar < nVar; ++iVar) {
+        const auto fd = SU2_TYPE::GetValue((fluxP[iVar] - fluxM[iVar]) / (2 * step));
+        const auto analytic = SU2_TYPE::GetValue(jac[iVar * nVar + jVar]);
+        REQUIRE(std::isfinite(analytic));
+        maxAbs = std::max(maxAbs, std::abs(fd) * SU2_TYPE::GetValue(step));
+        const auto diff = std::abs(fd - analytic) * SU2_TYPE::GetValue(step);
+        if (diff > maxDiff) {
+          maxDiff = diff;
+          maxRow = iVar;
+          maxCol = jVar;
+          maxFd = fd;
+          maxAnalytic = analytic;
+        }
       }
     }
   }
   INFO("max flux " << maxFlux << " max difference " << maxDiffFlux);
-  INFO("max Jacobian " << maxJac << " max difference " << maxDiffJac);
+  INFO("max Jacobian difference " << maxDiff << " of max value " << maxAbs << " (scaled by the steps), at row "
+                                  << maxRow << " column " << maxCol << ": finite differences " << maxFd << ", kernel "
+                                  << maxAnalytic);
   REQUIRE(maxFlux > 0);
-  REQUIRE(maxJac > 0);
-  CHECK(maxDiffFlux <= tol * maxFlux);
-  CHECK(maxDiffJac <= tol * maxJac);
+  CHECK(maxDiffFlux <= 1e-12 * maxFlux);
+  if (viscous) return;
+  REQUIRE(maxAbs > 0);
+  CHECK(maxDiff <= tol * maxAbs);
+}
+
+/*!
+ * \brief In a linear flow, with exact (least squares) gradients, the viscous flux of each edge (the difference
+ * between a kernel with and without the viscous decorator) is the exact flux of the Newtonian stress and of the
+ * heat conduction (constant viscosity and Prandtl number).
+ */
+template <template <class> class Scheme>
+void CheckIncLinearViscousFlux(CIncCase& c) {
+  auto& config = *c.testCase.config;
+  auto& geometry = *c.testCase.geometry;
+  const auto& nodes = *static_cast<CIncEulerVariable*>(c.testCase.solver[FLOW_SOL]->GetNodes());
+  constexpr unsigned short nDim = 3, nVar = nDim + 2;
+  const CIncEulerVariable::CIndices<unsigned short> idx(nDim, 0);
+  REQUIRE(geometry.GetnDim() == nDim);
+
+  int iMesh = MESH_0;
+  const CIncFluxData data;
+  const Scheme<CIncompressibleViscousFlux<nDim, su2double> > viscous(config, iMesh, data);
+  const Scheme<CNoViscousFlux<nDim, su2double> > inviscid(config, iMesh, data);
+  const auto opt = viscous.InteriorOptions(config);
+  const CFlowInteriorSides<CIncEulerVariable> sides{nodes, geometry};
+  const bool energy = config.GetEnergyEquation();
+
+  passivedouble maxFlux = 0, maxDiff = 0;
+  for (auto iEdge = 0ul; iEdge < geometry.GetnEdge(); ++iEdge) {
+    su2double fluxVisc[nVar] = {}, fluxInv[nVar] = {};
+    auto copy = [&](su2double* out) {
+      return [out](unsigned long, unsigned long, const auto& f, const auto&, const auto&) {
+        for (auto iVar = 0u; iVar < nVar; ++iVar) out[iVar] = f(iVar);
+      };
+    };
+    viscous.ComputeFlux(opt, iEdge, sides, copy(fluxVisc));
+    inviscid.ComputeFlux(opt, iEdge, sides, copy(fluxInv));
+
+    /*--- Exact flux, the transport properties and the specific heat are uniform. ---*/
+    const auto* v = nodes.GetPrimitive()[geometry.edges->GetNode(iEdge, 0)];
+    const auto* normal = geometry.edges->GetNormal(iEdge);
+    const su2double mu = v[idx.LaminarViscosity()], k = v[idx.ThermalConductivity()];
+    su2double gradVel[nDim][nDim], gradT[nDim], div = 0;
+    for (auto iDim = 0u; iDim < nDim; ++iDim) {
+      for (auto jDim = 0u; jDim < nDim; ++jDim) gradVel[iDim][jDim] = c.linearGradVel[iDim][jDim];
+      gradT[iDim] = c.linearGradH[iDim] / v[idx.CpTotal()];
+      div += gradVel[iDim][iDim];
+    }
+    su2double exact[nVar] = {};
+    for (auto iDim = 0u; iDim < nDim; ++iDim) {
+      for (auto jDim = 0u; jDim < nDim; ++jDim) {
+        const su2double tau = mu * (gradVel[iDim][jDim] + gradVel[jDim][iDim]) - (iDim == jDim) * 2.0 / 3.0 * mu * div;
+        exact[iDim + 1] -= tau * normal[jDim];
+      }
+      if (energy) exact[nDim + 1] -= k * gradT[iDim] * normal[iDim];
+    }
+    for (auto iVar = 0u; iVar < nVar; ++iVar) {
+      const auto diff = SU2_TYPE::GetValue(fluxVisc[iVar] - fluxInv[iVar]);
+      maxFlux = std::max(maxFlux, std::abs(SU2_TYPE::GetValue(exact[iVar])));
+      maxDiff = std::max(maxDiff, std::abs(diff - SU2_TYPE::GetValue(exact[iVar])));
+    }
+  }
+  INFO("max viscous flux " << maxFlux << " max difference " << maxDiff);
+  REQUIRE(maxFlux > 0);
+  CHECK(maxDiff <= 1e-10 * maxFlux);
 }
 
 }  // namespace
@@ -956,97 +1011,85 @@ TEST_CASE("Explicit and implicit forms of the real gas Roe scheme are consistent
   CHECK(diff2 < 0.25 * diff1);
 }
 
-TEST_CASE("Incompressible FDS kernel matches the legacy numerics", "[NumericsSIMD]") {
+TEST_CASE("Incompressible kernels give the exact flux of a uniform flow", "[NumericsSIMD]") {
   using Viscous = CIncompressibleViscousFlux<3, su2double>;
-  SECTION("First order") {
-    CIncCase c("MUSCL_FLOW= NO");
-    CompareIncLegacy<CIncFDSScheme<Viscous> >(c, 1e-12);
-  }
-  SECTION("MUSCL, no limiter") {
-    CIncCase c("MUSCL_FLOW= YES\nSLOPE_LIMITER_FLOW= NONE\nMUSCL_KAPPA_FLOW= 0.3");
-    CompareIncLegacy<CIncFDSScheme<Viscous> >(c, 1e-12);
-  }
-  SECTION("MUSCL, Venkatakrishnan limiter") {
-    CIncCase c("MUSCL_FLOW= YES\nSLOPE_LIMITER_FLOW= VENKATAKRISHNAN\nVENKAT_LIMITER_COEFF= 0.05");
-    CompareIncLegacy<CIncFDSScheme<Viscous> >(c, 1e-12);
-  }
-  SECTION("Constant density, no energy equation") {
-    CIncCase c("MUSCL_FLOW= YES",
-               "INC_ENERGY_EQUATION= NO\nINC_DENSITY_MODEL= CONSTANT\nFLUID_MODEL= CONSTANT_DENSITY");
-    CompareIncLegacy<CIncFDSScheme<Viscous> >(c, 1e-12);
-  }
-  SECTION("Grid motion") {
-    CIncCase c("MUSCL_FLOW= YES\nGRID_MOVEMENT= STEADY_TRANSLATION");
-    SetIncGridVelocity(c);
-    CompareIncLegacy<CIncFDSScheme<Viscous> >(c, 1e-12);
-  }
-}
+  const auto uniform = CIncCase::Field::UNIFORM;
+  const std::string muscl = "MUSCL_FLOW= YES\nSLOPE_LIMITER_FLOW= VENKATAKRISHNAN\n";
 
-TEST_CASE("Incompressible centered kernels match the legacy numerics", "[NumericsSIMD]") {
-  using Viscous = CIncompressibleViscousFlux<3, su2double>;
+  SECTION("FDS") {
+    CIncCase c(muscl, CIncCase::VARIABLE_DENSITY, uniform);
+    CheckIncUniformFlow<CIncFDSScheme<Viscous> >(c, false);
+  }
+  SECTION("FDS, constant density, no energy equation") {
+    CIncCase c(muscl, CIncCase::CONSTANT_DENSITY, uniform);
+    CheckIncUniformFlow<CIncFDSScheme<Viscous> >(c, false);
+  }
+  SECTION("FDS, grid motion") {
+    CIncCase c(muscl + "GRID_MOVEMENT= STEADY_TRANSLATION", CIncCase::VARIABLE_DENSITY, uniform);
+    SetIncGridVelocity(c);
+    CheckIncUniformFlow<CIncFDSScheme<Viscous> >(c, false);
+  }
   SECTION("JST") {
-    CIncCase c("CONV_NUM_METHOD_FLOW= JST\nJST_SENSOR_COEFF= (0.5, 0.02)");
-    CompareIncLegacy<CIncJSTScheme<Viscous> >(c, 1e-12);
-  }
-  SECTION("Lax-Friedrichs") {
-    CIncCase c("CONV_NUM_METHOD_FLOW= LAX-FRIEDRICH\nLAX_SENSOR_COEFF= 0.2");
-    CompareIncLegacy<CIncLaxScheme<Viscous> >(c, 1e-12);
-  }
-  SECTION("LD2") {
-    CIncCase c("CONV_NUM_METHOD_FLOW= LD2",
-               "INC_ENERGY_EQUATION= NO\nINC_DENSITY_MODEL= CONSTANT\nFLUID_MODEL= CONSTANT_DENSITY");
-    CompareIncLegacy<CIncJSTScheme<Viscous> >(c, 1e-12);
+    CIncCase c("CONV_NUM_METHOD_FLOW= JST", CIncCase::VARIABLE_DENSITY, uniform);
+    CheckIncUniformFlow<CIncJSTScheme<Viscous> >(c, false);
   }
   SECTION("JST, grid motion") {
-    CIncCase c("CONV_NUM_METHOD_FLOW= JST\nGRID_MOVEMENT= STEADY_TRANSLATION");
+    CIncCase c("CONV_NUM_METHOD_FLOW= JST\nGRID_MOVEMENT= STEADY_TRANSLATION", CIncCase::VARIABLE_DENSITY, uniform);
     SetIncGridVelocity(c);
-    CompareIncLegacy<CIncJSTScheme<Viscous> >(c, 1e-12);
+    CheckIncUniformFlow<CIncJSTScheme<Viscous> >(c, false);
   }
-}
-
-TEST_CASE("Pressure-based kernels match the legacy numerics", "[NumericsSIMD]") {
-  using Viscous = CIncompressibleViscousFlux<3, su2double>;
-  SECTION("Upwind, first order") {
-    CIncCase c("MUSCL_FLOW= NO");
-    CompareIncLegacy<CIncPBUpwindScheme<Viscous> >(c, 1e-12, IncLegacy::PB_UPWIND);
+  SECTION("LD2") {
+    CIncCase c("CONV_NUM_METHOD_FLOW= LD2", CIncCase::CONSTANT_DENSITY, uniform);
+    CheckIncUniformFlow<CIncJSTScheme<Viscous> >(c, false);
   }
-  SECTION("Upwind, MUSCL, Venkatakrishnan limiter") {
-    CIncCase c("MUSCL_FLOW= YES\nSLOPE_LIMITER_FLOW= VENKATAKRISHNAN\nVENKAT_LIMITER_COEFF= 0.05");
-    CompareIncLegacy<CIncPBUpwindScheme<Viscous> >(c, 1e-12, IncLegacy::PB_UPWIND);
+  SECTION("Lax-Friedrichs") {
+    CIncCase c("CONV_NUM_METHOD_FLOW= LAX-FRIEDRICH", CIncCase::VARIABLE_DENSITY, uniform);
+    CheckIncUniformFlow<CIncLaxScheme<Viscous> >(c, false);
   }
-  SECTION("Upwind, constant density, no energy equation") {
-    CIncCase c("MUSCL_FLOW= YES",
-               "INC_ENERGY_EQUATION= NO\nINC_DENSITY_MODEL= CONSTANT\nFLUID_MODEL= CONSTANT_DENSITY");
-    CompareIncLegacy<CIncPBUpwindScheme<Viscous> >(c, 1e-12, IncLegacy::PB_UPWIND);
+  SECTION("Pressure-based upwind") {
+    CIncCase c(muscl, CIncCase::VARIABLE_DENSITY, uniform);
+    CheckIncUniformFlow<CIncPBUpwindScheme<Viscous> >(c, true);
   }
-  SECTION("Central (not reconstructed)") {
-    CIncCase c("MUSCL_FLOW= YES");
-    CompareIncLegacy<CIncPBCentralScheme<Viscous> >(c, 1e-12, IncLegacy::PB_CENTRAL);
+  SECTION("Pressure-based central") {
+    CIncCase c("MUSCL_FLOW= YES", CIncCase::VARIABLE_DENSITY, uniform);
+    CheckIncUniformFlow<CIncPBCentralScheme<Viscous> >(c, true);
   }
-  for (const bool viscous : {false, true}) {
-    DYNAMIC_SECTION("Boundary, viscous " << viscous) {
-      CIncCase c("MUSCL_FLOW= NO");
-      CompareIncBoundaryLegacy(c, viscous, 1e-12, true);
+  for (const bool pb : {false, true}) {
+    DYNAMIC_SECTION("Boundary, viscous, pressure-based " << pb) {
+      CIncCase c("MUSCL_FLOW= NO", CIncCase::VARIABLE_DENSITY, uniform);
+      CheckIncBoundaryZeroJump(c, pb, 0.0, true);
     }
   }
 }
 
-TEST_CASE("Incompressible boundary kernel matches the legacy numerics", "[NumericsSIMD]") {
-  for (const bool viscous : {false, true}) {
-    DYNAMIC_SECTION("Variable density, viscous " << viscous) {
+TEST_CASE("Incompressible boundary kernels are consistent, with exact Jacobians at zero jump", "[NumericsSIMD]") {
+  for (const bool pb : {false, true}) {
+    DYNAMIC_SECTION("Variable density, pressure-based " << pb) {
       CIncCase c("MUSCL_FLOW= NO");
-      CompareIncBoundaryLegacy(c, viscous, 1e-12);
+      CheckIncBoundaryZeroJump(c, pb, 1e-6);
     }
-    DYNAMIC_SECTION("Constant density, no energy equation, viscous " << viscous) {
-      CIncCase c("MUSCL_FLOW= NO",
-                 "INC_ENERGY_EQUATION= NO\nINC_DENSITY_MODEL= CONSTANT\nFLUID_MODEL= CONSTANT_DENSITY");
-      CompareIncBoundaryLegacy(c, viscous, 1e-12);
+    DYNAMIC_SECTION("Constant density, no energy equation, pressure-based " << pb) {
+      CIncCase c("MUSCL_FLOW= NO", CIncCase::CONSTANT_DENSITY);
+      CheckIncBoundaryZeroJump(c, pb, 1e-6);
     }
-    DYNAMIC_SECTION("Grid motion, viscous " << viscous) {
+    DYNAMIC_SECTION("Grid motion, pressure-based " << pb) {
       CIncCase c("MUSCL_FLOW= NO\nGRID_MOVEMENT= STEADY_TRANSLATION");
       SetIncGridVelocity(c);
-      CompareIncBoundaryLegacy(c, viscous, 1e-12);
+      CheckIncBoundaryZeroJump(c, pb, 1e-6);
     }
+  }
+}
+
+TEST_CASE("Incompressible viscous flux is exact for a linear flow", "[NumericsSIMD]") {
+  const auto linear = CIncCase::Field::LINEAR;
+  const std::string lsq = "NUM_METHOD_GRAD= WEIGHTED_LEAST_SQUARES\nMUSCL_FLOW= NO";
+  SECTION("Variable density") {
+    CIncCase c(lsq, CIncCase::VARIABLE_DENSITY, linear);
+    CheckIncLinearViscousFlux<CIncFDSScheme>(c);
+  }
+  SECTION("Constant density, no energy equation") {
+    CIncCase c(lsq, CIncCase::CONSTANT_DENSITY, linear);
+    CheckIncLinearViscousFlux<CIncFDSScheme>(c);
   }
 }
 
