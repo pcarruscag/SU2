@@ -34,6 +34,7 @@
 #include "../../../SU2_CFD/include/numerics_simd/flow/diffusion/inc_viscous_flux.hpp"
 #include "../../../SU2_CFD/include/numerics_simd/CNumericsSIMDKernel.hpp"
 #include "../../../SU2_CFD/include/numerics/flow/convection/fds.hpp"
+#include "../../../SU2_CFD/include/numerics/flow/convection/centered.hpp"
 #include "../../../SU2_CFD/include/numerics/flow/flow_diffusion.hpp"
 #include "../../../SU2_CFD/include/limiters/CLimiterDetails.hpp"
 
@@ -499,7 +500,8 @@ struct CIncCase {
     s.replace(s.find("SOLVER= NAVIER_STOKES"), 21, "SOLVER= INC_NAVIER_STOKES");
     testCase.AddOption(
         "INC_VELOCITY_INIT= (1.0, 0.3, 0.2)\nINC_TEMPERATURE_INIT= 300.0\nMU_CONSTANT= 0.01\n"
-        "CONV_NUM_METHOD_FLOW= FDS\nTIME_DISCRE_FLOW= EULER_IMPLICIT");
+        "TIME_DISCRE_FLOW= EULER_IMPLICIT");
+    if (options.find("CONV_NUM_METHOD_FLOW") == std::string::npos) testCase.AddOption("CONV_NUM_METHOD_FLOW= FDS");
     testCase.AddOption(thermo);
     testCase.AddOption(options);
     testCase.InitConfig();
@@ -549,7 +551,17 @@ void CompareIncLegacy(CIncCase& c, passivedouble tol) {
   const CFlowInteriorSides<CIncEulerVariable> sides{nodes, geometry};
   constexpr unsigned short nPrimVar = nDim + 10;
 
-  CUpwFDSIncFlow conv(nDim, nVar, &config);
+  const bool centered = config.GetKindConvNumSchemeFlow() == SPACE_CENTERED;
+  const bool lax = centered && config.GetKindCenteredFlow() == CENTERED::LAX;
+  const bool ld2 = centered && config.GetKindCenteredFlow() == CENTERED::LD2;
+  std::unique_ptr<CNumerics> convPtr;
+  if (!centered)
+    convPtr.reset(new CUpwFDSIncFlow(nDim, nVar, &config));
+  else if (lax)
+    convPtr.reset(new CCentLaxIncFlow(nDim, nVar, &config));
+  else
+    convPtr.reset(new CCentJSTIncFlow(nDim, nVar, &config));
+  auto& conv = *convPtr;
   CAvgGradIncFlow visc(nDim, nVar, true, &config);
 
   const bool muscl = config.GetMUSCLFlow();
@@ -601,6 +613,18 @@ void CompareIncLegacy(CIncCase& c, passivedouble tol) {
     }
     conv.SetNormal(geometry.edges->GetNormal(iEdge));
     conv.SetPrimitive(primI, primJ);
+    if (centered) {
+      conv.SetNeighbor(geometry.nodes->GetnNeighbor(iPoint), geometry.nodes->GetnNeighbor(jPoint));
+      conv.SetLambda(nodes.GetLambda(iPoint), nodes.GetLambda(jPoint));
+      if (!lax) {
+        conv.SetUndividedLaplacian(nodes.GetUndividedLaplacian(iPoint), nodes.GetUndividedLaplacian(jPoint));
+        conv.SetSensor(nodes.GetSensor(iPoint), nodes.GetSensor(jPoint));
+      }
+      if (ld2) {
+        conv.SetPrimVarGradient(nodes.GetGradientPrimitive(iPoint), nodes.GetGradientPrimitive(jPoint));
+        conv.SetCoord(geometry.nodes->GetCoord(iPoint), geometry.nodes->GetCoord(jPoint));
+      }
+    }
     if (config.GetDynamicGrid()) {
       conv.SetGridVel(geometry.nodes->GetGridVel(iPoint), geometry.nodes->GetGridVel(jPoint));
     }
@@ -784,16 +808,47 @@ TEST_CASE("Incompressible FDS kernel matches the legacy numerics", "[NumericsSIM
   }
 }
 
-TEST_CASE("Scalar and SIMD versions of the incompressible flow kernels give the same fluxes", "[NumericsSIMD]") {
-  CIncCase c("MUSCL_FLOW= YES\nSLOPE_LIMITER_FLOW= VENKATAKRISHNAN");
+TEST_CASE("Incompressible centered kernels match the legacy numerics", "[NumericsSIMD]") {
+  using Viscous = CIncompressibleViscousFlux<3, su2double>;
+  SECTION("JST") {
+    CIncCase c("CONV_NUM_METHOD_FLOW= JST\nJST_SENSOR_COEFF= (0.5, 0.02)");
+    CompareIncLegacy<CIncJSTScheme<Viscous> >(c, 1e-12);
+  }
+  SECTION("Lax-Friedrichs") {
+    CIncCase c("CONV_NUM_METHOD_FLOW= LAX-FRIEDRICH\nLAX_SENSOR_COEFF= 0.2");
+    CompareIncLegacy<CIncLaxScheme<Viscous> >(c, 1e-12);
+  }
+  SECTION("LD2") {
+    CIncCase c("CONV_NUM_METHOD_FLOW= LD2",
+               "INC_ENERGY_EQUATION= NO\nINC_DENSITY_MODEL= CONSTANT\nFLUID_MODEL= CONSTANT_DENSITY");
+    CompareIncLegacy<CIncJSTScheme<Viscous> >(c, 1e-12);
+  }
+  SECTION("JST, grid motion") {
+    CIncCase c("CONV_NUM_METHOD_FLOW= JST\nGRID_MOVEMENT= STEADY_TRANSLATION");
+    auto& geometry = *c.testCase.geometry;
+    for (auto iPoint = 0ul; iPoint < geometry.GetnPoint(); ++iPoint) {
+      const auto* x = geometry.nodes->GetCoord(iPoint);
+      const su2double gridVel[] = {0.3 * x[1] - 0.1, 0.2 * x[2] + 0.4 * x[0], -0.25 * x[0] * x[1]};
+      geometry.nodes->SetGridVel(iPoint, gridVel);
+    }
+    CompareIncLegacy<CIncJSTScheme<Viscous> >(c, 1e-12);
+  }
+}
+
+/*!
+ * \brief Compares the SIMD and scalar versions of an incompressible kernel.
+ */
+template <template <class> class Scheme>
+void CompareIncKernels(const std::string& options) {
+  CIncCase c(options);
   auto& config = *c.testCase.config;
   auto& geometry = *c.testCase.geometry;
   auto* solver = c.testCase.solver[FLOW_SOL];
 
   int iMesh = MESH_0;
   const CIncFluxData data;
-  const CNumericsSIMDKernel<CIncFDSScheme<CIncompressibleViscousFlux<3, Double> > > simd(config, iMesh, data);
-  const CNumericsSIMDKernel<CIncFDSScheme<CIncompressibleViscousFlux<3, su2double> > > scalar(config, iMesh, data);
+  const CNumericsSIMDKernel<Scheme<CIncompressibleViscousFlux<3, Double> > > simd(config, iMesh, data);
+  const CNumericsSIMDKernel<Scheme<CIncompressibleViscousFlux<3, su2double> > > scalar(config, iMesh, data);
 
   const auto& nodes = *solver->GetNodes();
   const auto valuesSIMD = Assemble(simd, config, geometry, nodes, solver->linSysRes, solver->jacobian);
@@ -810,4 +865,10 @@ TEST_CASE("Scalar and SIMD versions of the incompressible flow kernels give the 
   size_t nDiff = 0;
   for (size_t i = 0; i < valuesSIMD.size(); ++i) nDiff += std::abs(valuesSIMD[i] - valuesScalar[i]) > tol;
   CHECK(nDiff == 0);
+}
+
+TEST_CASE("Scalar and SIMD versions of the incompressible flow kernels give the same fluxes", "[NumericsSIMD]") {
+  SECTION("FDS") { CompareIncKernels<CIncFDSScheme>("MUSCL_FLOW= YES\nSLOPE_LIMITER_FLOW= VENKATAKRISHNAN"); }
+  SECTION("JST") { CompareIncKernels<CIncJSTScheme>("CONV_NUM_METHOD_FLOW= JST"); }
+  SECTION("Lax-Friedrichs") { CompareIncKernels<CIncLaxScheme>("CONV_NUM_METHOD_FLOW= LAX-FRIEDRICH"); }
 }

@@ -170,15 +170,25 @@ CNumerics::ResidualType<> CCentLaxIncFlow::ComputeResidual(const CConfig* config
     /*--- Residual contributions ---*/
     for (iVar = 0; iVar < nVar; iVar++) {
       projFlux[iVar] -= projVelocity * 0.5 * (valUI[iVar] + valUJ[iVar]);
+    }
 
-      /*--- Jacobian contributions ---*/
-      /*--- Implicit terms ---*/
-      if (implicit) {
-        for (iDim = 0; iDim < nDim + 1; iDim++) {
-          jacobianI[iDim + 1][iDim + 1] -= 0.5 * projVelocity * densityIncI;
-          jacobianJ[iDim + 1][iDim + 1] -= 0.5 * projVelocity * densityIncJ;
-        }
+    /*--- Jacobian contributions w.r.t. (p, u, h) ---*/
+    if (implicit) {
+      su2double dRhodhI = 0.0, dRhodhJ = 0.0;
+      if (variableDensity) {
+        dRhodhI = -densityIncI / (temperatureI * cpI);
+        dRhodhJ = -densityIncJ / (temperatureJ * cpJ);
       }
+      jacobianI[0][nDim + 1] -= 0.5 * projVelocity * dRhodhI;
+      jacobianJ[0][nDim + 1] -= 0.5 * projVelocity * dRhodhJ;
+      for (iDim = 0; iDim < nDim; iDim++) {
+        jacobianI[iDim + 1][iDim + 1] -= 0.5 * projVelocity * densityIncI;
+        jacobianJ[iDim + 1][iDim + 1] -= 0.5 * projVelocity * densityIncJ;
+        jacobianI[iDim + 1][nDim + 1] -= 0.5 * projVelocity * dRhodhI * velocityI[iDim];
+        jacobianJ[iDim + 1][nDim + 1] -= 0.5 * projVelocity * dRhodhJ * velocityJ[iDim];
+      }
+      jacobianI[nDim + 1][nDim + 1] -= 0.5 * projVelocity * (densityIncI + dRhodhI * enthalpyI);
+      jacobianJ[nDim + 1][nDim + 1] -= 0.5 * projVelocity * (densityIncJ + dRhodhJ * enthalpyJ);
     }
   }
 
@@ -413,15 +423,25 @@ CNumerics::ResidualType<> CCentJSTIncFlow::ComputeResidual(const CConfig* config
     /*--- Residual contributions ---*/
     for (iVar = 0; iVar < nVar; iVar++) {
       projFlux[iVar] -= projVelocity * 0.5 * (valUI[iVar] + valUJ[iVar]);
+    }
 
-      /*--- Jacobian contributions ---*/
-      /*--- Implicit terms ---*/
-      if (implicit) {
-        for (iDim = 0; iDim < nDim + 1; iDim++) {
-          jacobianI[iDim + 1][iDim + 1] -= 0.5 * projVelocity * densityIncI;
-          jacobianJ[iDim + 1][iDim + 1] -= 0.5 * projVelocity * densityIncJ;
-        }
+    /*--- Jacobian contributions w.r.t. (p, u, h) ---*/
+    if (implicit) {
+      su2double dRhodhI = 0.0, dRhodhJ = 0.0;
+      if (variableDensity) {
+        dRhodhI = -densityIncI / (temperatureI * cpI);
+        dRhodhJ = -densityIncJ / (temperatureJ * cpJ);
       }
+      jacobianI[0][nDim + 1] -= 0.5 * projVelocity * dRhodhI;
+      jacobianJ[0][nDim + 1] -= 0.5 * projVelocity * dRhodhJ;
+      for (iDim = 0; iDim < nDim; iDim++) {
+        jacobianI[iDim + 1][iDim + 1] -= 0.5 * projVelocity * densityIncI;
+        jacobianJ[iDim + 1][iDim + 1] -= 0.5 * projVelocity * densityIncJ;
+        jacobianI[iDim + 1][nDim + 1] -= 0.5 * projVelocity * dRhodhI * velocityI[iDim];
+        jacobianJ[iDim + 1][nDim + 1] -= 0.5 * projVelocity * dRhodhJ * velocityJ[iDim];
+      }
+      jacobianI[nDim + 1][nDim + 1] -= 0.5 * projVelocity * (densityIncI + dRhodhI * enthalpyI);
+      jacobianJ[nDim + 1][nDim + 1] -= 0.5 * projVelocity * (densityIncJ + dRhodhJ * enthalpyJ);
     }
   }
 

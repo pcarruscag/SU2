@@ -1557,16 +1557,19 @@ void CIncEulerSolver::CenteredResidual(CGeometry* geometry, CSolver** solverCont
                                        unsigned short iMesh, unsigned short iRKStep) {
   SU2_ZONE_SCOPED
 
+  /*--- The centered schemes of the artificial compressibility method (JST, LD2, Lax-Friedrichs) are implemented by
+   *    flux kernels, the pressure-based method (CDS) uses the loop below. ---*/
+  if (!pressureBased) {
+    EdgeFluxResidual(geometry, solverContainer, config);
+    return;
+  }
+
   CNumerics* numerics = numericsContainer.Get(CONV_TERM);
 
   unsigned long iPoint, jPoint;
 
   const bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
-  const bool jstScheme =
-      ((config->GetKindCenteredFlow() == CENTERED::JST || config->GetKindCenteredFlow() == CENTERED::LD2) &&
-       (iMesh == MESH_0));
   const bool boundedScalar = config->GetBoundedScalar();
-  const bool ld2Scheme = (config->GetKindCenteredFlow() == CENTERED::LD2);
 
   /*--- For hybrid parallel AD, pause preaccumulation if there is shared reading of
    * variables, otherwise switch to the faster adjoint evaluation mode. ---*/
@@ -1598,23 +1601,6 @@ void CIncEulerSolver::CenteredResidual(CGeometry* geometry, CSolver** solverCont
 
       numerics->SetLambda(nodes->GetLambda(iPoint), nodes->GetLambda(jPoint));
 
-      /*--- Set undivided laplacian and pressure-based sensor ---*/
-
-      if (jstScheme) {
-        numerics->SetUndividedLaplacian(nodes->GetUndividedLaplacian(iPoint), nodes->GetUndividedLaplacian(jPoint));
-        numerics->SetSensor(nodes->GetSensor(iPoint), nodes->GetSensor(jPoint));
-      }
-
-      if (ld2Scheme) {
-        numerics->SetPrimVarGradient(nodes->GetGradientPrimitive(iPoint), nodes->GetGradientPrimitive(jPoint));
-        if (!geometry->nodes->GetPeriodicBoundary(iPoint) ||
-            (geometry->nodes->GetPeriodicBoundary(iPoint) && !geometry->nodes->GetPeriodicBoundary(jPoint))) {
-          numerics->SetCoord(geometry->nodes->GetCoord(iPoint), geometry->nodes->GetCoord(jPoint));
-        } else {
-          numerics->SetCoord(geometry->nodes->GetCoord(iPoint), geometry->nodes->GetCoord(iPoint));
-        }
-      }
-
       /*--- Grid movement ---*/
 
       if (dynamicGrid) {
@@ -1623,7 +1609,7 @@ void CIncEulerSolver::CenteredResidual(CGeometry* geometry, CSolver** solverCont
 
       /*--- Set the edge mass flux ---*/
 
-      if (pressureBased) numerics->SetMassFlux(edgeMassFluxes[iEdge]);
+      numerics->SetMassFlux(edgeMassFluxes[iEdge]);
 
       /*--- Compute residuals, and Jacobians ---*/
 

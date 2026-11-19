@@ -33,16 +33,36 @@
 
 namespace {
 
+/*!
+ * \brief The kernel of a scheme, with the viscous decorator if the problem is viscous.
+ */
+template <template <class> class Scheme, int nDim>
+CNumericsSIMD* CreateIncKernel(const CConfig& config, int iMesh, const CIncFluxData& data) {
+  if (config.GetViscous()) {
+    return new CNumericsSIMDKernel<Scheme<CIncompressibleViscousFlux<nDim, Double> > >(config, iMesh, data);
+  }
+  return new CNumericsSIMDKernel<Scheme<CNoViscousFlux<nDim, Double> > >(config, iMesh, data);
+}
+
 template <int nDim>
 CNumericsSIMD* CreateIncNumericsNDim(const CConfig& config, int iMesh, const CIncFluxData& data) {
   /*--- The pressure-based solver has no kernel yet. ---*/
   if (config.GetKindIncompSystem() == IncompSystem::PRESSURE_BASED) return nullptr;
 
   if (config.GetKindConvNumSchemeFlow() == SPACE_UPWIND && config.GetKindUpwindFlow() == UPWIND::FDS) {
-    if (config.GetViscous()) {
-      return new CNumericsSIMDKernel<CIncFDSScheme<CIncompressibleViscousFlux<nDim, Double> > >(config, iMesh, data);
+    return CreateIncKernel<CIncFDSScheme, nDim>(config, iMesh, data);
+  }
+  if (config.GetKindConvNumSchemeFlow() == SPACE_CENTERED) {
+    /*--- The Lax-Friedrichs scheme on the coarse meshes. ---*/
+    switch (iMesh == MESH_0 ? config.GetKindCenteredFlow() : CENTERED::LAX) {
+      case CENTERED::LAX:
+        return CreateIncKernel<CIncLaxScheme, nDim>(config, iMesh, data);
+      case CENTERED::JST:
+      case CENTERED::LD2:
+        return CreateIncKernel<CIncJSTScheme, nDim>(config, iMesh, data);
+      default:
+        break;
     }
-    return new CNumericsSIMDKernel<CIncFDSScheme<CNoViscousFlux<nDim, Double> > >(config, iMesh, data);
   }
   return nullptr;
 }
