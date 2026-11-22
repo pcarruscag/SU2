@@ -156,21 +156,24 @@ the generated code of a kernel's `ComputeFlux` was a reliable cheap proxy.
 
 ## Open items
 
-**Regression status.** The incompressible phases were compared phase to phase, but the suites have
-known failures on the development machine that were not rechecked against upstream after the flux
-kernel work. A baseline build of `a25e0ec6db` (`make_src.sh upstream a25e0ec6db`, configuration
-`BaseMPI-nocantera-nopy`) was being run for V&V and the tutorials when these notes were written; its
-results are in `build_ci/tests/upstream/`. To do:
-1. **V&V** (`vandv.py`) was not run during the flux kernel work. On the branch, 6 of 9 cases fail:
-   `30P30N`, `flatplate_sst1994m`, `bump_sst1994m`, `dsma661_sa`, `dsma661_sst`, `sandiajet_sst`. Forces
-   are identical in all of them; only residuals differ (up to 0.9 in log10 for the flat plate and 0.5
-   for DSMA661). Compare with the baseline, then update `vandv.py`. `sandiajet_sst` (incompressible,
-   partly converged) is the one to look at most closely.
-2. **Tutorials** (`tutorials.py`): `unsteady_naca0012` differs by up to 4.5e-3 (it was already off by
-   0.033 before the flux kernels, and its values were never updated on the branch); check it against the
-   baseline and update. `design_inv_naca0012` and `design_turb_rae2822` fail only because the local data
-   was a copy of Tutorials `develop`: make the data with the `remove_continuous_adjoint` branch
-   (`make_data.sh ... flux-kernels remove_continuous_adjoint`) and rerun.
+**Regression status.** The incompressible phases were compared phase to phase. A baseline build of
+upstream `a25e0ec6db` (`make_src.sh upstream a25e0ec6db`, configuration `BaseMPI-nocantera-nopy`,
+data `build_ci/data_upstream`) was run for V&V and the tutorials; its results are in
+`build_ci/tests/upstream/`. Status and what is left:
+1. **V&V** (`vandv.py`): `30P30N` and `sandiajet_sst` pass on the baseline and changed on the branch
+   (residuals of 30P30N by 1e-3 with identical forces; small changes of the sandia jet solution, from the
+   incompressible FDS dissipation fix), so their values were updated. `flatplate_sst1994m`,
+   `bump_sst1994m`, `dsma661_sa` and `dsma661_sst` already fail on the baseline on the development
+   machine and were left as they are. The branch changes their residuals further (up to 0.9 in log10 for
+   the flat plate, 0.5 for DSMA661 SST) with identical forces; check them on a machine where the
+   baseline passes.
+2. **Tutorials** (`tutorials.py`): every difference from the baseline comes from values the branch
+   updated on purpose (mostly `85183dcf36`; e.g. `sudo_bend` restarts from a solution converged with
+   the old FDS scheme, hence its higher residuals). `unsteady_naca0012` gives the same values on the
+   baseline, so it fails on the development machine only. `design_inv_naca0012` and
+   `design_turb_rae2822` fail only because the local data was a copy of Tutorials `develop`: make the data
+   with the `remove_continuous_adjoint` branch (`make_data.sh ... flux-kernels
+   remove_continuous_adjoint`) and rerun them.
 3. **Other known failures** on the development machine, unchanged across the incompressible phases but
    not compared with upstream since the flux kernels. Run the full suites on the baseline and compare:
    - parallel: `ionized`, `invwedge_msw`, `visc_cone`, `turb_naca0012_sa/sst/sst_sust/1c/2c/p1c1/p1c2`,
